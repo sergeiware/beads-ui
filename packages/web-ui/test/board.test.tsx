@@ -87,6 +87,27 @@ describe("Board", () => {
     expect(within(column()).queryByRole("button", { name: /Show \d+ more/ })).toBeNull();
   });
 
+  it("should draw only 10 cards at a time on a phone-width screen", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("max-width: 640px"),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const many = Array.from({ length: 25 }, (_, i) => issue(`n-${i}`, "closed"));
+      renderBoard(many);
+
+      const column = () => screen.getByRole("region", { name: /^closed/ });
+      expect(within(column()).getAllByRole("listitem")).toHaveLength(10);
+      await userEvent.click(within(column()).getByRole("button", { name: "Show 10 more of 15" }));
+      expect(within(column()).getAllByRole("listitem")).toHaveLength(20);
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
   it("should keep the selected card drawn even when it sits past the cap", () => {
     const many = Array.from({ length: 60 }, (_, i) => issue(`s-${i}`, "closed"));
     renderBoard(many, { selectedId: "s-55" });
