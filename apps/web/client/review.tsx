@@ -200,12 +200,10 @@ export function ReviewPage({
 
   useEffect(() => {
     load();
-    window.addEventListener("focus", load);
     window.addEventListener(REFRESH_EVENT, load);
     const onPop = () => send({ type: "open-url", query: window.location.search });
     window.addEventListener("popstate", onPop);
     return () => {
-      window.removeEventListener("focus", load);
       window.removeEventListener(REFRESH_EVENT, load);
       window.removeEventListener("popstate", onPop);
     };

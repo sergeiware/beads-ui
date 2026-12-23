@@ -313,10 +313,8 @@ function useBoard(store: string | undefined) {
   useEffect(() => {
     void load();
     const onFocus = () => void load();
-    window.addEventListener("focus", onFocus);
     window.addEventListener(REFRESH_EVENT, onFocus);
     return () => {
-      window.removeEventListener("focus", onFocus);
       window.removeEventListener(REFRESH_EVENT, onFocus);
     };
   }, [load]);
@@ -648,7 +646,6 @@ export function useViewRead<T>(
       );
     };
     load();
-    window.addEventListener("focus", load);
     window.addEventListener(REFRESH_EVENT, load);
     const timer =
       everyMilliseconds === undefined ? undefined : window.setInterval(load, everyMilliseconds);
@@ -657,7 +654,6 @@ export function useViewRead<T>(
     });
     return () => {
       live = false;
-      window.removeEventListener("focus", load);
       window.removeEventListener(REFRESH_EVENT, load);
       if (timer !== undefined) window.clearInterval(timer);
       unfeed();
