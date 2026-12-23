@@ -13,6 +13,8 @@ export const GIT_REPOSITORY_VARS = [
 export function storeEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   const clean = { ...env };
   for (const name of GIT_REPOSITORY_VARS) delete clean[name];
+  delete clean.CLAUDE_CODE_SESSION_ID;
+  delete clean.CLAUDE_SESSION_ID;
   return clean;
 }
 
