@@ -123,14 +123,14 @@ it("should show current ranked producer readings for the configured host without
     await writeFile(config, definitions);
     await writeFile(
       readings,
-      [
+      `${[
         row(1, "2026-12-18T10:00:00Z", 4),
         row(1, "2026-12-18T10:15:00Z", 2),
         row(1, "2026-12-18T10:30:00Z", 999, "host-b"),
         row(2, "2026-12-18T10:15:00Z", { lag: 3 }),
       ]
         .map((x) => JSON.stringify(x))
-        .join("\n") + "\n",
+        .join("\n")}\n`,
     );
     await host.write(
       hostConfig({
@@ -207,14 +207,14 @@ it("should show current ranked producer readings for the configured host without
       });
       await writeFile(
         readings,
-        [
+        `${[
           row(1, "2026-12-18T10:15:00Z", 4),
           ...Array.from({ length: 12 }, (_, i) =>
             row(1, `2026-12-18T11:${String(i).padStart(2, "0")}:00Z`, i),
           ),
         ]
           .map((value) => JSON.stringify(value))
-          .join("\n") + "\n",
+          .join("\n")}\n`,
       );
       const futureFlood = (await send(server, "/api/outcomes")).json() as typeof body;
       expect(futureFlood.outcomes[0]?.history).toHaveLength(10);
@@ -225,9 +225,9 @@ it("should show current ranked producer readings for the configured host without
       expect(denied.text).not.toContain("Outcome 1");
       await writeFile(
         readings,
-        Array.from({ length: 12 }, (_, i) =>
+        `${Array.from({ length: 12 }, (_, i) =>
           JSON.stringify(row(1, `2026-12-18T10:${String(11 - i).padStart(2, "0")}:00Z`, 11 - i)),
-        ).join("\n") + "\n",
+        ).join("\n")}\n`,
       );
       const bounded = (await send(server, "/api/outcomes")).json() as {
         outcomes: Array<{ last_reading: unknown; history: Array<{ value: unknown }> }>;
@@ -275,7 +275,7 @@ it("should show current ranked producer readings for the configured host without
       };
       expect(unknown.outcomes[0]?.last_reading).toBeNull();
       expect(unknown.outcomes[0]?.history[0]?.met).toBeNull();
-      await writeFile(readings, JSON.stringify(row(1, "2026-12-18T10:00:00Z", 4)) + "\n{partial");
+      await writeFile(readings, `${JSON.stringify(row(1, "2026-12-18T10:00:00Z", 4))}\n{partial`);
       const partial = (await send(server, "/api/outcomes")).json() as {
         outcomes: Array<{ last_reading: unknown }>;
       };
