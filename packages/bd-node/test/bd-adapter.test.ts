@@ -83,6 +83,7 @@ const OPTIONAL_TEXT: [keyof Issue, string][] = [
   ["deferUntil", "defer_until"],
   ["startedAt", "started_at"],
   ["closedAt", "closed_at"],
+  ["closedBySession", "closed_by_session"],
   ["leaseExpiresAt", "lease_expires_at"],
   ["heartbeatAt", "heartbeat_at"],
 ];
@@ -135,6 +136,7 @@ const ISSUE_FIELDS = [
   "updatedAt",
   "startedAt",
   "closedAt",
+  "closedBySession",
   "leaseExpiresAt",
   "heartbeatAt",
   "metadata",
@@ -165,6 +167,7 @@ const FULL_RECORD = {
   updated_at: "2026-10-21T00:00:00Z",
   started_at: "2026-10-02T00:00:00Z",
   closed_at: "2026-10-20T00:00:00Z",
+  closed_by_session: "session-closed-1",
   lease_expires_at: "2026-10-21T01:00:00Z",
   heartbeat_at: "2026-10-21T00:30:00Z",
   metadata: { display_id: "every-field-x1", owner: "Sergei Wallace", rank: "0.5" },
