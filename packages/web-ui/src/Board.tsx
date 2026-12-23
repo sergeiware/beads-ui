@@ -232,11 +232,21 @@ interface ColumnProps {
 }
 
 const COLUMN_PAGE = 50;
+const COLUMN_PAGE_NARROW = 10;
+
+function columnPage(): number {
+  const narrow =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(max-width: 640px)").matches;
+  return narrow ? COLUMN_PAGE_NARROW : COLUMN_PAGE;
+}
 
 function Column({ header, cards, props }: ColumnProps) {
   const ref = useRef<HTMLElement>(null);
   const [over, setOver] = useState(false);
-  const [shown, setShown] = useState(COLUMN_PAGE);
+  const [page] = useState(columnPage);
+  const [shown, setShown] = useState(page);
   const visible = cards.filter((card, index) => index < shown || props.selectedId === card.id);
   const hidden = cards.length - visible.length;
 
@@ -289,9 +299,9 @@ function Column({ header, cards, props }: ColumnProps) {
         <button
           type="button"
           className="bu-column-more"
-          onClick={() => setShown((count) => count + COLUMN_PAGE)}
+          onClick={() => setShown((count) => count + page)}
         >
-          Show {Math.min(hidden, COLUMN_PAGE)} more of {hidden}
+          Show {Math.min(hidden, page)} more of {hidden}
         </button>
       )}
     </section>
