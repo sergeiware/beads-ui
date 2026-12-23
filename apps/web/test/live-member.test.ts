@@ -84,22 +84,14 @@ it(
       expect(document.querySelector("main")?.textContent).toContain("An open task");
       expect(register).not.toHaveBeenCalled();
       expect(eventSource).toHaveBeenCalledWith("/beads/api/events");
-      const stamp = () => document.querySelector(".app-stamp")?.textContent;
-      const before = stamp();
-      expect(before).toBeTruthy();
-      vi.setSystemTime(initial.getTime() + 60_000);
-      get.mockClear();
-      const button = [...document.querySelectorAll("button")].find(
-        (node) => node.textContent?.trim() === "Refresh",
-      );
-      expect(button).toBeDefined();
-      await act(async () => {
-        button?.click();
-      });
+      expect(document.querySelector(".app-stamp")?.textContent).toBeTruthy();
       expect(
-        get.mock.calls.map(([path]) => path).filter((path) => path.includes("/api/board")),
-      ).toEqual(["/beads/api/board?view=list"]);
-      expect(stamp()).not.toBe(before);
+        [...document.querySelectorAll("button")].some(
+          (node) => node.textContent?.trim() === "Refresh",
+        ),
+        "the app offers no refresh button; it updates itself",
+      ).toBe(false);
+      vi.setSystemTime(initial.getTime() + 60_000);
 
       const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
       const paths = () => get.mock.calls.map(([path]) => path);

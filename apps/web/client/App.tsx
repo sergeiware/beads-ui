@@ -52,10 +52,8 @@ import {
   useNotify,
   usePaletteChord,
 } from "@sergeiwallace/beads-ui-web-ui";
-import { RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { DropdownMenuItem, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
+import { DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import {
   SidebarInset,
   SidebarProvider,
@@ -1101,26 +1099,7 @@ export function App() {
       ? undefined
       : `Live updates stale since ${clockStamp(Date.parse(feedStale), new Date().getTimezoneOffset())}; retrying`;
   const appearance = useAppearanceChoices();
-  const refresh = () => {
-    window.dispatchEvent(new Event(REFRESH_EVENT));
-    if (route.view === "issue") void reloadDetail();
-  };
   const barActions: BarAction[] = [
-    {
-      id: "refresh",
-      bar: (
-        <Button variant="ghost" size="sm" className="pointer-coarse:min-h-11" onClick={refresh}>
-          <RefreshCw aria-hidden="true" />
-          Refresh
-        </Button>
-      ),
-      menu: (
-        <DropdownMenuItem onClick={refresh}>
-          <RefreshCw aria-hidden="true" />
-          Refresh
-        </DropdownMenuItem>
-      ),
-    },
     ...(board.asOf === undefined
       ? []
       : [
