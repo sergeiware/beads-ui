@@ -74,6 +74,27 @@ describe("Board", () => {
     expect(within(columns[2] as HTMLElement).getByText("Title of t-2")).toBeTruthy();
   });
 
+  it("should draw only the first 50 cards of a long column and reveal the rest on Show more", async () => {
+    const many = Array.from({ length: 120 }, (_, i) => issue(`m-${i}`, "closed"));
+    renderBoard(many);
+
+    const column = () => screen.getByRole("region", { name: /^closed/ });
+    expect(within(column()).getAllByRole("listitem")).toHaveLength(50);
+    await userEvent.click(within(column()).getByRole("button", { name: "Show 50 more of 70" }));
+    expect(within(column()).getAllByRole("listitem")).toHaveLength(100);
+    await userEvent.click(within(column()).getByRole("button", { name: "Show 20 more of 20" }));
+    expect(within(column()).getAllByRole("listitem")).toHaveLength(120);
+    expect(within(column()).queryByRole("button", { name: /Show \d+ more/ })).toBeNull();
+  });
+
+  it("should keep the selected card drawn even when it sits past the cap", () => {
+    const many = Array.from({ length: 60 }, (_, i) => issue(`s-${i}`, "closed"));
+    renderBoard(many, { selectedId: "s-55" });
+
+    expect(screen.getByText("Title of s-55")).toBeTruthy();
+    expect(screen.queryByText("Title of s-54")).toBeNull();
+  });
+
   it("should move a card to the status picked from its Move to menu", async () => {
     const props = renderBoard([issue("t-1", "open")]);
 
