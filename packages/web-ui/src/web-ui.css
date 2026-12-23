@@ -123,6 +123,17 @@
   min-height: 3rem;
 }
 
+.bu-column-more {
+  margin: 0 0.5rem 0.5rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--bu-border, currentColor);
+  border-radius: var(--bu-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 .bu-card {
   position: relative;
   display: grid;

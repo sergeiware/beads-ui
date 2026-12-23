@@ -231,9 +231,14 @@ interface ColumnProps {
   props: BoardProps;
 }
 
+const COLUMN_PAGE = 50;
+
 function Column({ header, cards, props }: ColumnProps) {
   const ref = useRef<HTMLElement>(null);
   const [over, setOver] = useState(false);
+  const [shown, setShown] = useState(COLUMN_PAGE);
+  const visible = cards.filter((card, index) => index < shown || props.selectedId === card.id);
+  const hidden = cards.length - visible.length;
 
   useEffect(() => {
     const element = ref.current;
@@ -268,18 +273,27 @@ function Column({ header, cards, props }: ColumnProps) {
         <span className="bu-column-count">{header.count}</span>
       </h2>
       <ol className="bu-cards">
-        {cards.map((card, index) => (
+        {visible.map((card) => (
           <Card
             key={card.id}
             card={card}
             status={header.status}
             rank={props.rank}
             selected={props.selectedId === card.id}
-            index={index}
+            index={cards.indexOf(card)}
             props={props}
           />
         ))}
       </ol>
+      {hidden > 0 && (
+        <button
+          type="button"
+          className="bu-column-more"
+          onClick={() => setShown((count) => count + COLUMN_PAGE)}
+        >
+          Show {Math.min(hidden, COLUMN_PAGE)} more of {hidden}
+        </button>
+      )}
     </section>
   );
 }
