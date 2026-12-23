@@ -80,7 +80,7 @@ function taskOut(task: FakeTask) {
     autonomous_eligible: null,
     requires_approval: null,
     source_commit: null,
-    exported_at: null,
+    exported_at: task.exported_at ?? null,
   };
 }
 
