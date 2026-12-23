@@ -98,7 +98,8 @@ test.describe("the app as an app-portal member", () => {
       const outside: string[] = [];
       page.on("request", (request) => {
         const path = new URL(request.url()).pathname;
-        if (!path.startsWith("/beads/") && path !== "/favicon.ico") outside.push(path);
+        if (!path.startsWith("/beads/") && path !== "/favicon.ico" && path !== "/api/apps")
+          outside.push(path);
       });
       await page.goto(root);
       await expect(card(page, id)).toBeVisible();

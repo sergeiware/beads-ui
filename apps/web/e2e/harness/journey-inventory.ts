@@ -147,6 +147,9 @@ export const SPEC_TITLES: readonly (readonly [string, string])[] = [
   ],
   ["roadmap.spec.ts", "should open an epic's detail from its bar"],
   ["roadmap.spec.ts", "should say so when no epic or milestone has a due date"],
+  ["launcher.spec.ts", "should list the apps from the portal with Home first"],
+  ["launcher.spec.ts", "should open dark and remember a switch to light"],
+  ["launcher.spec.ts", "should offer no refresh button"],
   ["run.spec.ts", "should serve the web app on a local port and show the Board within 10 seconds"],
   [
     "sessions.spec.ts",

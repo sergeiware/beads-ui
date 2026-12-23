@@ -219,7 +219,7 @@ test("should name every bar control and reach the bar and its menus from the key
     const inBar = order
       .filter((name) => name !== "")
       .map((name) => (name.startsWith("Search") ? "Search" : name));
-    expect(inBar).toEqual(["Toggle Sidebar", "Search", "Account"]);
+    expect(inBar).toEqual(["Apps", "Toggle Sidebar", "Search", "Switch to light theme", "Account"]);
   } finally {
     await page.context().close();
   }
