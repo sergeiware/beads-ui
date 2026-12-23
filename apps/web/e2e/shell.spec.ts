@@ -117,28 +117,19 @@ for (const cell of CELLS) {
       const bar = page.getByRole("banner");
       const more = bar.getByRole("button", { name: "More" });
       const search = bar.getByRole("button", { name: /^Search/ });
-      const refresh = bar.getByRole("button", { name: "Refresh", exact: true });
       const stamp = bar.getByText(/^as of /).filter({ visible: true });
       await expect.soft(search, "Search stays in the bar").toBeVisible();
       await expect
         .soft(bar.getByRole("button", { name: "Account" }), "Account stays in the bar")
         .toBeVisible();
-      const refreshInBar = (await refresh.count()) === 1;
       const stampInBar = (await stamp.count()) === 1;
 
-      if (refreshInBar && stampInBar) {
+      if (stampInBar) {
         await expect.soft(more, "no More menu while everything fits").toHaveCount(0);
       } else {
         await more.click();
         const menu = page.getByRole("menu");
-        if (!stampInBar) {
-          await expect.soft(menu.getByText(/^as of /), "the stamp is in More").toBeVisible();
-        }
-        if (!refreshInBar) {
-          await expect
-            .soft(menu.getByRole("menuitem", { name: "Refresh" }), "Refresh is in More")
-            .toBeVisible();
-        }
+        await expect.soft(menu.getByText(/^as of /), "the stamp is in More").toBeVisible();
         await page.keyboard.press("Escape");
         await expect(menu).toBeHidden();
         await expect.soft(more, "Escape returns focus to More").toBeFocused();
@@ -228,7 +219,7 @@ test("should name every bar control and reach the bar and its menus from the key
     const inBar = order
       .filter((name) => name !== "")
       .map((name) => (name.startsWith("Search") ? "Search" : name));
-    expect(inBar).toEqual(["Toggle Sidebar", "Search", "Refresh", "Account"]);
+    expect(inBar).toEqual(["Toggle Sidebar", "Search", "Account"]);
   } finally {
     await page.context().close();
   }

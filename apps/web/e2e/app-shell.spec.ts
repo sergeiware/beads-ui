@@ -612,12 +612,12 @@ test.describe("the shell for assistive technology", () => {
           await expect(more).toHaveAttribute("aria-haspopup", "menu");
           await more.click();
           const moreMenu = page.getByRole("menu", { name: "More" });
-          await expect(moreMenu.getByRole("menuitem", { name: "Refresh" })).toBeVisible();
+          await expect(moreMenu.getByText(/^as of /)).toBeVisible();
           await page.keyboard.press("Escape");
           await expect(moreMenu).toBeHidden();
           await expect(more, `closing More returns focus ${at}`).toBeFocused();
         } else {
-          await expect(bar.getByRole("button", { name: "Refresh", exact: true })).toBeVisible();
+          await expect(bar.getByText(/^as of /).filter({ visible: true })).toHaveCount(1);
         }
       } finally {
         await target.close();
@@ -847,21 +847,10 @@ test.describe("navigation and search", () => {
         await page.keyboard.press("Escape");
         await expect(palette(page)).toBeHidden();
 
-        const refresh = bar.getByRole("button", { name: "Refresh" });
-        const more = bar.getByRole("button", { name: "More" });
-        await expect
-          .poll(async () => (await refresh.isVisible()) || (await more.isVisible()))
-          .toBe(true);
-        const reread = page.waitForResponse((response) =>
-          new URL(response.url()).pathname.endsWith("/api/board"),
-        );
-        if (await refresh.isVisible()) {
-          await refresh.click();
-        } else {
-          await more.click();
-          await page.getByRole("menuitem", { name: "Refresh" }).click();
-        }
-        expect((await reread).ok(), `Refresh re-reads at ${size.width}`).toBe(true);
+        await expect(
+          bar.getByRole("button", { name: "Refresh" }),
+          `no refresh button at ${size.width}`,
+        ).toHaveCount(0);
       } finally {
         await target.close();
       }
@@ -872,18 +861,17 @@ test.describe("navigation and search", () => {
       const page = await open(target);
       await loaded(page);
       const bar = page.getByRole("banner");
-      const refresh = bar.getByRole("button", { name: "Refresh" });
+      const stamp = bar.getByText(/^as of /).filter({ visible: true });
       const more = bar.getByRole("button", { name: "More" });
       await expect(more, "nothing overflows at 1280").toHaveCount(0);
-      await refresh.focus();
+      await expect(stamp, "the stamp is in the bar at 1280").toHaveCount(1);
       await page.setViewportSize({ width: FORCED_WIDTH, height: 800 });
-      await expect(refresh, "Refresh leaves the bar when it no longer fits").toHaveCount(0);
-      await expect(more, "focus moves to More with the action").toBeFocused();
+      await expect(more, "More appears when the stamp no longer fits").toBeVisible();
       await more.click();
-      await expect(page.getByRole("menuitem", { name: "Refresh" })).toBeVisible();
+      await expect(page.getByRole("menu", { name: "More" }).getByText(/^as of /)).toBeVisible();
       await page.keyboard.press("Escape");
       await page.setViewportSize({ width: 1280, height: 800 });
-      await expect(refresh, "Refresh returns inline once it fits").toBeVisible();
+      await expect(stamp, "the stamp returns inline once it fits").toHaveCount(1);
       await expect(more).toHaveCount(0);
     } finally {
       await target.close();

@@ -141,7 +141,7 @@ test("outcome evidence states remain clear", async ({ unopened, page }, info) =>
     config_fingerprint: "0123456789abcdef".repeat(4),
     checked_at: new Date().toISOString(),
   };
-  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await page.reload();
   await expect(page.getByText("Host target met", { exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath("outcomes-recovered.png"), fullPage: true });
 });
