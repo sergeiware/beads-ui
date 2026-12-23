@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import {
   type Issue,
   orderByPriorityRank,
@@ -7,6 +8,8 @@ import {
   taskEntry,
 } from "@beads-ui/core";
 import { filterAllowed } from "./allowlist.ts";
+import { requestScope } from "./bd-queue.ts";
+import { CONCURRENT_STORES, inTurn } from "./concurrency.ts";
 import { QueueClient } from "./queue.ts";
 import type { OpenStore } from "./registry.ts";
 import {
@@ -15,6 +18,7 @@ import {
   type ApiReply,
   type ApiRequest,
   bdFailure,
+  readStoreBoard,
 } from "./routes.ts";
 import { queueRepo } from "./views.ts";
 
@@ -30,6 +34,18 @@ export const QUEUE_STATE_ORDER = [
 ] as const;
 /** How many blocked tasks' comments are read at once for their block reason. */
 const COMMENT_CONCURRENCY = 4;
+const NOTE_BUDGET_MS = 2_000;
+const NOTE_TTL_MS = 300_000;
+const NOTE_PENDING = "its block reason is still being read";
+
+interface BlockNote {
+  stamp: string;
+  at: number;
+  text?: string | undefined;
+}
+
+const notes = new Map<string, BlockNote>();
+const reading = new Map<string, Promise<void>>();
 
 export type QueueOrder =
   | { kind: "queue"; label: string }
@@ -75,27 +91,15 @@ type StoreRead =
 const errorOf = (reply: ApiReply): ApiError => (reply.body as { error: ApiError }).error;
 
 async function readStore(store: OpenStore): Promise<StoreRead> {
-  const statuses = await store.bd.statuses();
-  if (statuses.kind !== "ok") {
-    return {
-      repository: store.repository,
-      ok: false,
-      error: errorOf(bdFailure("bd statuses", statuses)),
-    };
-  }
-  const issues = await store.bd.board();
-  if (issues.kind !== "ok") {
-    return {
-      repository: store.repository,
-      ok: false,
-      error: errorOf(bdFailure("bd list", issues)),
-    };
+  const board = await readStoreBoard(store);
+  if (!board.ok) {
+    return { repository: board.repository, ok: false, error: errorOf(board.reply) };
   }
   return {
-    repository: store.repository,
+    repository: board.repository,
     ok: true,
-    issues: issues.value,
-    done: doneOf(statuses.value),
+    issues: board.issues,
+    done: doneOf(board.statuses),
   };
 }
 
@@ -110,12 +114,61 @@ function openBlockers(issue: Issue, byId: ReadonlyMap<string, Issue>, done: Read
     });
 }
 
-async function inTurn<T>(tasks: readonly (() => Promise<T>)[], limit: number): Promise<void> {
-  let next = 0;
-  const worker = async () => {
-    while (next < tasks.length) await tasks[next++]?.();
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
+interface NoteRow {
+  row: QueueRow;
+  issue: Issue;
+  store: OpenStore;
+}
+
+/**
+ * Puts each row's block reason on it. A store can hold more blocked tasks than one reply can wait
+ * for, so the reply waits NOTE_BUDGET_MS and the rest are read on after it, for a later request.
+ */
+async function addBlockNotes(rows: readonly NoteRow[]): Promise<void> {
+  const jobs: (() => Promise<void>)[] = [];
+  const waits: Promise<void>[] = [];
+  const keyOf = ({ row, store }: NoteRow) => `${store.path}\0${row.id}`;
+  for (const wanted of rows) {
+    const key = keyOf(wanted);
+    const stamp = String(wanted.issue.updatedAt);
+    const kept = notes.get(key);
+    if (kept !== undefined && kept.stamp === stamp && Date.now() - kept.at < NOTE_TTL_MS) continue;
+    let pending = reading.get(key);
+    if (pending === undefined) {
+      let resolve = () => {};
+      pending = new Promise<void>((done) => {
+        resolve = done;
+      });
+      reading.set(key, pending);
+      jobs.push(async () => {
+        try {
+          const comments = await wanted.store.bd.comments(wanted.row.id);
+          if (comments.kind === "ok") {
+            notes.set(key, { stamp, at: Date.now(), text: comments.value.at(-1)?.text });
+          } else {
+            const why = errorOf(bdFailure("bd comments", comments)).message;
+            notes.set(key, { stamp, at: 0, text: `its block reason could not be read: ${why}` });
+          }
+        } finally {
+          reading.delete(key);
+          resolve();
+        }
+      });
+    }
+    waits.push(pending);
+  }
+  requestScope.exit(() => void inTurn(jobs, COMMENT_CONCURRENCY));
+  const enough = new AbortController();
+  await Promise.race([
+    Promise.all(waits),
+    delay(NOTE_BUDGET_MS, undefined, { signal: enough.signal }).catch(() => undefined),
+  ]);
+  enough.abort();
+  for (const wanted of rows) {
+    const kept = notes.get(keyOf(wanted));
+    const text = kept === undefined ? NOTE_PENDING : kept.text;
+    if (text !== undefined) wanted.row.blockNote = text;
+  }
 }
 
 /** The serving position the work queue gives each task, by `<queue repo>/<task id>`. */
@@ -160,8 +213,10 @@ export async function queueViewRoute(request: ApiRequest, context: ApiContext): 
   const config = await context.config();
   const blockedOnly = request.query.get("blocked") === "1";
   const stores = await context.stores.open();
-  const reads: StoreRead[] = [];
-  for (const store of stores) reads.push(await readStore(store));
+  const reads = await inTurn(
+    stores.map((store) => () => readStore(store)),
+    CONCURRENT_STORES,
+  );
 
   const goalIds = new Set<string>();
   for (const read of reads) {
@@ -202,19 +257,8 @@ export async function queueViewRoute(request: ApiRequest, context: ApiContext): 
   }
   if (blockedOnly) rows = rows.filter(({ row }) => row.blocked);
 
-  await inTurn(
-    rows
-      .filter(({ row }) => row.blockers.length === 0 && row.status === "blocked")
-      .map(({ row, store }) => async () => {
-        const comments = await store.bd.comments(row.id);
-        if (comments.kind !== "ok") {
-          row.blockNote = `its block reason could not be read: ${errorOf(bdFailure("bd comments", comments)).message}`;
-          return;
-        }
-        const newest = comments.value.at(-1);
-        if (newest !== undefined) row.blockNote = newest.text;
-      }),
-    COMMENT_CONCURRENCY,
+  await addBlockNotes(
+    rows.filter(({ row }) => row.blockers.length === 0 && row.status === "blocked"),
   );
 
   const rankOf = (issue: Issue) => {

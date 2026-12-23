@@ -341,6 +341,37 @@ describe("GET /api/queue-view", () => {
     expect(rows.some((row) => row.id === blocker)).toBe(false);
   });
 
+  it("should answer before slow block reasons are read, and fill them in on a later read", async () => {
+    const stuck = await store.create("Slow reason", { priority: 0 });
+    await store.bd("update", stuck, "--status", "blocked");
+    await store.bd("comments", "add", stuck, "--", "Blocked: waiting on a signature");
+    const shimDir = await mkdtemp(join(tmpdir(), "beads-ui-web-slowbd-"));
+    const path = process.env.PATH ?? "";
+    await writeFile(
+      join(shimDir, "bd"),
+      `#!/bin/sh\nPATH='${path}'\ncase " $* " in *" comments "*) sleep 5 ;; esac\nexec bd "$@"\n`,
+    );
+    await chmod(join(shimDir, "bd"), 0o755);
+    process.env.PATH = `${shimDir}:${path}`;
+    try {
+      const noteOf = async () => {
+        const reply = await get("/api/queue-view?blocked=1");
+        return (reply.body.rows as { id: string; blockNote?: string }[]).find(
+          (row) => row.id === stuck,
+        )?.blockNote;
+      };
+      const started = Date.now();
+      expect(await noteOf()).toBe("its block reason is still being read");
+      expect(Date.now() - started).toBeLessThan(4_500);
+      await expect
+        .poll(noteOf, { timeout: 20_000, interval: 500 })
+        .toBe("Blocked: waiting on a signature");
+    } finally {
+      process.env.PATH = path;
+      await rm(shimDir, { recursive: true });
+    }
+  }, 40_000);
+
   it("should put the tasks the queue serves first, in its order, where the queue is configured", async () => {
     await settings(`[queue]\nurl = "${queue.url}"`);
     const late = await store.create("Ready in the queue", { priority: 4 });
