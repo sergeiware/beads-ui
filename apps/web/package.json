@@ -21,7 +21,7 @@
     "@rolldown/plugin-babel": "0.3.0",
     "@sergeiwallace/beads-ui-bd-node": "0.0.0",
     "@sergeiwallace/beads-ui-web-ui": "0.0.0",
-    "@tailnet-app-kit/core": "https://api.github.com/repositories/1491718380/tarball/a0d21dff2917a7ebd317d233e7fb589fafc41cea",
+    "@tailnet-app-kit/core": "https://api.github.com/repositories/1491718380/tarball/df04ad4e8b03f7f606a7c3c2421d0bc2ffe4548e",
     "@tailwindcss/vite": "4.3.5",
     "@vitejs/plugin-react": "6.2.1",
     "babel-plugin-react-compiler": "1.0.0",
