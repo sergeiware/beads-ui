@@ -352,6 +352,44 @@ describe("GET /api/queue-view", () => {
     expect(reply.body.rows[0]).toMatchObject({ id: late, queueState: "ready" });
   });
 
+  it("should group the queue's rows as the Work Queue page does: state, then priority, age, id", async () => {
+    await settings(`[queue]\nurl = "${queue.url}"`);
+    const states = ["backlog", "ready", "queued", "assigned", "active", "blocked", "review"];
+    const ids: Record<string, string> = {};
+    for (const state of states) {
+      ids[state] = await store.create(`Held as ${state}`, { priority: 2 });
+      queue.tasks.push({
+        repo: repo(),
+        task_id: ids[state],
+        queue_state: state,
+        exported_at: "2026-02-01T00:00:00Z",
+      });
+    }
+    const older = await store.create("Ready for longer", { priority: 2 });
+    queue.tasks.push({
+      repo: repo(),
+      task_id: older,
+      queue_state: "ready",
+      exported_at: "2026-01-01T00:00:00Z",
+    });
+
+    const reply = await get("/api/queue-view");
+
+    const held = reply.body.rows
+      .filter((row: { queueState?: string }) => row.queueState !== undefined)
+      .map((row: { id: string }) => row.id);
+    expect(held).toEqual([
+      ids.review,
+      ids.blocked,
+      ids.active,
+      ids.assigned,
+      ids.queued,
+      older,
+      ids.ready,
+      ids.backlog,
+    ]);
+  });
+
   it("should order by priority and say the queue's order could not be read when it cannot be", async () => {
     await settings(`[queue]\nurl = "http://127.0.0.1:9/"`);
 

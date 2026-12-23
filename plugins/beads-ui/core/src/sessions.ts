@@ -22,6 +22,7 @@ export interface QueueTask {
   status?: string;
   queueState: string;
   ownerSession?: string;
+  exportedAt?: string;
 }
 
 /** A row of a task's `events` in `GET /api/queue/tasks/{repo}/{task_id}` (`QueueEventOut`). */
@@ -132,6 +133,7 @@ export function parseQueueTasks(json: unknown): QueueParseResult<QueueTask[]> {
     assign(task, "title", optional(row, "title", path));
     assign(task, "status", optional(row, "status", path));
     assign(task, "ownerSession", optional(row, "owner_session", path));
+    assign(task, "exportedAt", optional(row, "exported_at", path));
     return task;
   });
 }

@@ -18,6 +18,7 @@ export interface FakeTask {
   status?: string | null;
   title?: string | null;
   display_id?: string | null;
+  exported_at?: string | null;
   /** Its timeline's rows (QueueEventOut). */
   events?: { kind: string; ts: string; session_id?: string | null }[];
 }

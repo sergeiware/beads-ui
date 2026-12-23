@@ -18,8 +18,16 @@ import {
 } from "./routes.ts";
 import { queueRepo } from "./views.ts";
 
-/** The queue states the work queue serves first, in its own order: leased, then ready. */
-export const QUEUE_SERVING_STATES = ["active", "assigned", "ready"] as const;
+/** The open queue states, in the order the Work Queue page groups them. */
+export const QUEUE_STATE_ORDER = [
+  "review",
+  "blocked",
+  "active",
+  "assigned",
+  "queued",
+  "ready",
+  "backlog",
+] as const;
 /** How many blocked tasks' comments are read at once for their block reason. */
 const COMMENT_CONCURRENCY = 4;
 
@@ -29,7 +37,7 @@ export type QueueOrder =
   | { kind: "priority"; label: string; error: { source: string; message: string } };
 
 export const QUEUE_ORDER_LABEL =
-  "the work queue's order: leased tasks, then ready tasks as the queue serves them (priority, then id), then every other open task by priority, rank and age";
+  "the work queue's order: review, blocked, active, assigned, queued, ready and backlog, each by priority then age, then every other open task by priority, rank and age";
 export const LOCAL_ORDER_LABEL = "priority, then rank, then age";
 
 export interface QueueRow {
@@ -115,12 +123,13 @@ async function queuePositions(
   context: ApiContext,
   url: string,
 ): Promise<
-  { ok: true; states: Map<string, string> } | { ok: false; source: string; message: string }
+  | { ok: true; states: Map<string, { state: string; age: number }> }
+  | { ok: false; source: string; message: string }
 > {
   const queue = new QueueClient(url);
-  const states = new Map<string, string>();
+  const states = new Map<string, { state: string; age: number }>();
   const allowlist = await context.allowlist();
-  for (const state of QUEUE_SERVING_STATES) {
+  for (const state of QUEUE_STATE_ORDER) {
     const read = await queue.tasks(state);
     if (!read.ok) return { ok: false, source: read.failure.source, message: read.failure.message };
     const shown = filterAllowed(
@@ -130,7 +139,13 @@ async function queuePositions(
       context.health,
       "the work queue tasks",
     );
-    for (const task of shown) states.set(`${task.repo}/${task.taskId}`, task.queueState);
+    for (const task of shown) {
+      const age = Date.parse(task.exportedAt ?? "");
+      states.set(`${task.repo}/${task.taskId}`, {
+        state: task.queueState,
+        age: Number.isNaN(age) ? 0 : age,
+      });
+    }
   }
   return { ok: true, states };
 }
@@ -227,22 +242,26 @@ export async function queueViewRoute(request: ApiRequest, context: ApiContext): 
   if (config.queueUrl !== undefined) {
     const positions = await queuePositions(context, config.queueUrl);
     if (positions.ok) {
-      const stateOf = (row: QueueRow) =>
+      const heldAs = (row: QueueRow) =>
         positions.states.get(`${queueRepo(config, row.repository)}/${row.id}`);
       for (const { row } of rows) {
-        const state = stateOf(row);
-        if (state !== undefined) row.queueState = state;
+        const held = heldAs(row);
+        if (held !== undefined) row.queueState = held.state;
       }
       const position = (row: QueueRow) => {
-        const at = (QUEUE_SERVING_STATES as readonly string[]).indexOf(row.queueState ?? "");
-        return at < 0 ? QUEUE_SERVING_STATES.length : at;
+        const at = (QUEUE_STATE_ORDER as readonly string[]).indexOf(row.queueState ?? "");
+        return at < 0 ? QUEUE_STATE_ORDER.length : at;
       };
       sorted = [...rows].sort((a, b) => {
         const pa = position(a.row);
         const pb = position(b.row);
         if (pa !== pb) return pa - pb;
-        if (pa < QUEUE_SERVING_STATES.length) {
-          return a.row.priority - b.row.priority || compareId(a.row, b.row);
+        if (pa < QUEUE_STATE_ORDER.length) {
+          return (
+            a.row.priority - b.row.priority ||
+            (heldAs(a.row)?.age ?? 0) - (heldAs(b.row)?.age ?? 0) ||
+            compareId(a.row, b.row)
+          );
         }
         return local(a, b);
       });
