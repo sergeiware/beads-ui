@@ -11,8 +11,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { App } from "./App.tsx";
 import { applyPalette, readPalette } from "./palette-preference.ts";
 import { startReturnRefresh } from "./return-refresh.ts";
+import { applyTheme, readTheme } from "./theme-preference.ts";
 
 applyPalette(readPalette());
+applyTheme(readTheme());
 startReturnRefresh();
 const root = document.getElementById("root");
 if (root === null) throw new Error("index.html has no #root");

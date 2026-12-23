@@ -1,6 +1,6 @@
 id = "beads"
-title = "Beads UI"
-short_name = "Beads"
+title = "Tasks"
+short_name = "Tasks"
 health = "/healthz"
 dependencies = ["beads-store"]
 theme_color = "#14161a"

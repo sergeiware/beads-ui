@@ -9,9 +9,11 @@ import {
   ListOrdered,
   ListTodo,
   type LucideIcon,
+  Moon,
   Palette,
   Search,
   SquareKanban,
+  Sun,
   Timer,
   TriangleAlert,
   Users,
@@ -358,10 +360,14 @@ export function SearchButton({ onOpen }: { onOpen: (query: string) => void }) {
 
 export function AccountMenu({
   appearance,
+  theme,
+  onToggleTheme,
   onSearch,
   shortcut,
 }: {
   appearance: ReactNode;
+  theme: "dark" | "light";
+  onToggleTheme: () => void;
   onSearch: () => void;
   shortcut: { label: string; run: () => void };
 }) {
@@ -384,6 +390,10 @@ export function AccountMenu({
           <DropdownMenuLabel>No sign-in: your tailnet controls access</DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        <DropdownMenuItem className="@3xl/bar:hidden" onClick={onToggleTheme}>
+          {theme === "dark" ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+          {theme === "dark" ? "Light theme" : "Dark theme"}
+        </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <Palette aria-hidden="true" />

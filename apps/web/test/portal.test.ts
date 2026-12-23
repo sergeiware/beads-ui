@@ -190,7 +190,7 @@ describe("the client build", () => {
 
   it("should emit a web app manifest the shell links, scoped to wherever the app is mounted", async () => {
     const manifest = JSON.parse(await readFile(join(outDir, "manifest.webmanifest"), "utf8"));
-    expect(manifest).toMatchObject({ name: "Beads UI", start_url: ".", scope: "." });
+    expect(manifest).toMatchObject({ name: "Tasks", start_url: ".", scope: "." });
     const html = await readFile(join(outDir, "index.html"), "utf8");
     expect(html).toMatch(/<link rel="manifest" href="\/beads\/manifest\.webmanifest"/);
     expect(html).toMatch(/src="\/beads\/assets\//);

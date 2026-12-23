@@ -73,6 +73,7 @@ import {
   type StoreRead,
 } from "./api.ts";
 import { base } from "./base.ts";
+import { AppLauncher, ThemeButton, useLauncherApps, useThemeChoice } from "./launcher.tsx";
 import { FleetOutcomes } from "./outcomes.tsx";
 import { ProjectsView } from "./projects.tsx";
 import { ReviewPage, shortcutCommand, TaskComposer, TaskHandoff, useKeymap } from "./review.tsx";
@@ -1095,6 +1096,8 @@ export function App() {
       ? undefined
       : `Live updates stale since ${clockStamp(Date.parse(feedStale), new Date().getTimezoneOffset())}; retrying`;
   const appearance = useAppearanceChoices();
+  const themeChoice = useThemeChoice();
+  const launcherApps = useLauncherApps();
   const barActions: BarAction[] = [
     ...(board.asOf === undefined
       ? []
@@ -1161,12 +1164,16 @@ export function App() {
       />
       <SidebarInset className="app min-w-0">
         <header className="app-bar @container/bar sticky top-0 z-20 flex h-12 shrink-0 flex-nowrap items-center gap-2 border-b border-border bg-secondary px-2 [--bar-control:2rem] pointer-coarse:h-14 pointer-coarse:[--bar-control:2.75rem]">
+          <AppLauncher apps={launcherApps} />
           <SidebarTrigger className="shrink-0 pointer-coarse:size-11" />
           <SearchButton onOpen={openPalette} />
           {staleText !== undefined && <StaleNotice text={staleText} />}
           <OverflowActions actions={barActions} />
+          <ThemeButton theme={themeChoice.theme} onToggle={themeChoice.toggle} />
           <AccountMenu
             appearance={appearance}
+            theme={themeChoice.theme}
+            onToggleTheme={themeChoice.toggle}
             onSearch={() => openPalette()}
             shortcut={shortcutCommand(keymap)}
           />
