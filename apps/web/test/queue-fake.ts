@@ -18,6 +18,7 @@ export interface FakeTask {
   status?: string | null;
   title?: string | null;
   display_id?: string | null;
+  exported_at?: string | null;
   /** Its timeline's rows (QueueEventOut). */
   events?: { kind: string; ts: string; session_id?: string | null }[];
 }
@@ -79,7 +80,7 @@ function taskOut(task: FakeTask) {
     autonomous_eligible: null,
     requires_approval: null,
     source_commit: null,
-    exported_at: null,
+    exported_at: task.exported_at ?? null,
   };
 }
 

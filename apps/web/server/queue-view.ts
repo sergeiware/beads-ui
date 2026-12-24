@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import {
   type Issue,
   orderByPriorityRank,
@@ -7,6 +8,8 @@ import {
   taskEntry,
 } from "@beads-ui/core";
 import { filterAllowed } from "./allowlist.ts";
+import { requestScope } from "./bd-queue.ts";
+import { CONCURRENT_STORES, inTurn } from "./concurrency.ts";
 import { QueueClient } from "./queue.ts";
 import type { OpenStore } from "./registry.ts";
 import {
@@ -15,13 +18,34 @@ import {
   type ApiReply,
   type ApiRequest,
   bdFailure,
+  readStoreBoard,
 } from "./routes.ts";
 import { queueRepo } from "./views.ts";
 
-/** The queue states the work queue serves first, in its own order: leased, then ready. */
-export const QUEUE_SERVING_STATES = ["active", "assigned", "ready"] as const;
+/** The open queue states, in the order the Work Queue page groups them. */
+export const QUEUE_STATE_ORDER = [
+  "review",
+  "blocked",
+  "active",
+  "assigned",
+  "queued",
+  "ready",
+  "backlog",
+] as const;
 /** How many blocked tasks' comments are read at once for their block reason. */
 const COMMENT_CONCURRENCY = 4;
+const NOTE_BUDGET_MS = 2_000;
+const NOTE_TTL_MS = 300_000;
+const NOTE_PENDING = "its block reason is still being read";
+
+interface BlockNote {
+  stamp: string;
+  at: number;
+  text?: string | undefined;
+}
+
+const notes = new Map<string, BlockNote>();
+const reading = new Map<string, Promise<void>>();
 
 export type QueueOrder =
   | { kind: "queue"; label: string }
@@ -29,7 +53,7 @@ export type QueueOrder =
   | { kind: "priority"; label: string; error: { source: string; message: string } };
 
 export const QUEUE_ORDER_LABEL =
-  "the work queue's order: leased tasks, then ready tasks as the queue serves them (priority, then id), then every other open task by priority, rank and age";
+  "the work queue's order: review, blocked, active, assigned, queued, ready and backlog, each by priority then age, then every other open task by priority, rank and age";
 export const LOCAL_ORDER_LABEL = "priority, then rank, then age";
 
 export interface QueueRow {
@@ -67,27 +91,15 @@ type StoreRead =
 const errorOf = (reply: ApiReply): ApiError => (reply.body as { error: ApiError }).error;
 
 async function readStore(store: OpenStore): Promise<StoreRead> {
-  const statuses = await store.bd.statuses();
-  if (statuses.kind !== "ok") {
-    return {
-      repository: store.repository,
-      ok: false,
-      error: errorOf(bdFailure("bd statuses", statuses)),
-    };
-  }
-  const issues = await store.bd.board();
-  if (issues.kind !== "ok") {
-    return {
-      repository: store.repository,
-      ok: false,
-      error: errorOf(bdFailure("bd list", issues)),
-    };
+  const board = await readStoreBoard(store);
+  if (!board.ok) {
+    return { repository: board.repository, ok: false, error: errorOf(board.reply) };
   }
   return {
-    repository: store.repository,
+    repository: board.repository,
     ok: true,
-    issues: issues.value,
-    done: doneOf(statuses.value),
+    issues: board.issues,
+    done: doneOf(board.statuses),
   };
 }
 
@@ -102,12 +114,61 @@ function openBlockers(issue: Issue, byId: ReadonlyMap<string, Issue>, done: Read
     });
 }
 
-async function inTurn<T>(tasks: readonly (() => Promise<T>)[], limit: number): Promise<void> {
-  let next = 0;
-  const worker = async () => {
-    while (next < tasks.length) await tasks[next++]?.();
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
+interface NoteRow {
+  row: QueueRow;
+  issue: Issue;
+  store: OpenStore;
+}
+
+/**
+ * Puts each row's block reason on it. A store can hold more blocked tasks than one reply can wait
+ * for, so the reply waits NOTE_BUDGET_MS and the rest are read on after it, for a later request.
+ */
+async function addBlockNotes(rows: readonly NoteRow[]): Promise<void> {
+  const jobs: (() => Promise<void>)[] = [];
+  const waits: Promise<void>[] = [];
+  const keyOf = ({ row, store }: NoteRow) => `${store.path}\0${row.id}`;
+  for (const wanted of rows) {
+    const key = keyOf(wanted);
+    const stamp = String(wanted.issue.updatedAt);
+    const kept = notes.get(key);
+    if (kept !== undefined && kept.stamp === stamp && Date.now() - kept.at < NOTE_TTL_MS) continue;
+    let pending = reading.get(key);
+    if (pending === undefined) {
+      let resolve = () => {};
+      pending = new Promise<void>((done) => {
+        resolve = done;
+      });
+      reading.set(key, pending);
+      jobs.push(async () => {
+        try {
+          const comments = await wanted.store.bd.comments(wanted.row.id);
+          if (comments.kind === "ok") {
+            notes.set(key, { stamp, at: Date.now(), text: comments.value.at(-1)?.text });
+          } else {
+            const why = errorOf(bdFailure("bd comments", comments)).message;
+            notes.set(key, { stamp, at: 0, text: `its block reason could not be read: ${why}` });
+          }
+        } finally {
+          reading.delete(key);
+          resolve();
+        }
+      });
+    }
+    waits.push(pending);
+  }
+  requestScope.exit(() => void inTurn(jobs, COMMENT_CONCURRENCY));
+  const enough = new AbortController();
+  await Promise.race([
+    Promise.all(waits),
+    delay(NOTE_BUDGET_MS, undefined, { signal: enough.signal }).catch(() => undefined),
+  ]);
+  enough.abort();
+  for (const wanted of rows) {
+    const kept = notes.get(keyOf(wanted));
+    const text = kept === undefined ? NOTE_PENDING : kept.text;
+    if (text !== undefined) wanted.row.blockNote = text;
+  }
 }
 
 /** The serving position the work queue gives each task, by `<queue repo>/<task id>`. */
@@ -115,12 +176,13 @@ async function queuePositions(
   context: ApiContext,
   url: string,
 ): Promise<
-  { ok: true; states: Map<string, string> } | { ok: false; source: string; message: string }
+  | { ok: true; states: Map<string, { state: string; age: number }> }
+  | { ok: false; source: string; message: string }
 > {
   const queue = new QueueClient(url);
-  const states = new Map<string, string>();
+  const states = new Map<string, { state: string; age: number }>();
   const allowlist = await context.allowlist();
-  for (const state of QUEUE_SERVING_STATES) {
+  for (const state of QUEUE_STATE_ORDER) {
     const read = await queue.tasks(state);
     if (!read.ok) return { ok: false, source: read.failure.source, message: read.failure.message };
     const shown = filterAllowed(
@@ -130,7 +192,13 @@ async function queuePositions(
       context.health,
       "the work queue tasks",
     );
-    for (const task of shown) states.set(`${task.repo}/${task.taskId}`, task.queueState);
+    for (const task of shown) {
+      const age = Date.parse(task.exportedAt ?? "");
+      states.set(`${task.repo}/${task.taskId}`, {
+        state: task.queueState,
+        age: Number.isNaN(age) ? 0 : age,
+      });
+    }
   }
   return { ok: true, states };
 }
@@ -145,8 +213,10 @@ export async function queueViewRoute(request: ApiRequest, context: ApiContext): 
   const config = await context.config();
   const blockedOnly = request.query.get("blocked") === "1";
   const stores = await context.stores.open();
-  const reads: StoreRead[] = [];
-  for (const store of stores) reads.push(await readStore(store));
+  const reads = await inTurn(
+    stores.map((store) => () => readStore(store)),
+    CONCURRENT_STORES,
+  );
 
   const goalIds = new Set<string>();
   for (const read of reads) {
@@ -187,19 +257,8 @@ export async function queueViewRoute(request: ApiRequest, context: ApiContext): 
   }
   if (blockedOnly) rows = rows.filter(({ row }) => row.blocked);
 
-  await inTurn(
-    rows
-      .filter(({ row }) => row.blockers.length === 0 && row.status === "blocked")
-      .map(({ row, store }) => async () => {
-        const comments = await store.bd.comments(row.id);
-        if (comments.kind !== "ok") {
-          row.blockNote = `its block reason could not be read: ${errorOf(bdFailure("bd comments", comments)).message}`;
-          return;
-        }
-        const newest = comments.value.at(-1);
-        if (newest !== undefined) row.blockNote = newest.text;
-      }),
-    COMMENT_CONCURRENCY,
+  await addBlockNotes(
+    rows.filter(({ row }) => row.blockers.length === 0 && row.status === "blocked"),
   );
 
   const rankOf = (issue: Issue) => {
@@ -227,22 +286,26 @@ export async function queueViewRoute(request: ApiRequest, context: ApiContext): 
   if (config.queueUrl !== undefined) {
     const positions = await queuePositions(context, config.queueUrl);
     if (positions.ok) {
-      const stateOf = (row: QueueRow) =>
+      const heldAs = (row: QueueRow) =>
         positions.states.get(`${queueRepo(config, row.repository)}/${row.id}`);
       for (const { row } of rows) {
-        const state = stateOf(row);
-        if (state !== undefined) row.queueState = state;
+        const held = heldAs(row);
+        if (held !== undefined) row.queueState = held.state;
       }
       const position = (row: QueueRow) => {
-        const at = (QUEUE_SERVING_STATES as readonly string[]).indexOf(row.queueState ?? "");
-        return at < 0 ? QUEUE_SERVING_STATES.length : at;
+        const at = (QUEUE_STATE_ORDER as readonly string[]).indexOf(row.queueState ?? "");
+        return at < 0 ? QUEUE_STATE_ORDER.length : at;
       };
       sorted = [...rows].sort((a, b) => {
         const pa = position(a.row);
         const pb = position(b.row);
         if (pa !== pb) return pa - pb;
-        if (pa < QUEUE_SERVING_STATES.length) {
-          return a.row.priority - b.row.priority || compareId(a.row, b.row);
+        if (pa < QUEUE_STATE_ORDER.length) {
+          return (
+            a.row.priority - b.row.priority ||
+            (heldAs(a.row)?.age ?? 0) - (heldAs(b.row)?.age ?? 0) ||
+            compareId(a.row, b.row)
+          );
         }
         return local(a, b);
       });
