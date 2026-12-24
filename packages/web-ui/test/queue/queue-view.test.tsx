@@ -121,4 +121,18 @@ describe("QueueView", () => {
 
     expect(props.onFilters).toHaveBeenCalledWith({ epic: ["e-2"], size: ["3"] });
   });
+
+  it("should draw a long queue a page at a time and keep the order", async () => {
+    const rows = Array.from({ length: 230 }, (_, index) => row(`t-${index}`, {}));
+    renderQueue({ rows });
+    const keys = rows.map((one) => one.key);
+
+    expect(shownIds()).toEqual(keys.slice(0, 100));
+    await userEvent.click(screen.getByRole("button", { name: "Show 100 more of 130" }));
+    expect(shownIds()).toEqual(keys.slice(0, 200));
+    await userEvent.click(screen.getByRole("button", { name: "Show 30 more of 30" }));
+
+    expect(shownIds()).toEqual(keys);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
 });
