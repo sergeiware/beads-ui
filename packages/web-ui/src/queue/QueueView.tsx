@@ -7,6 +7,7 @@ import {
   type QueueFilters,
   type ReviewQueueEntry,
 } from "@beads-ui/core";
+import { useState } from "react";
 import { tokenVar } from "../tokens.ts";
 
 /** One row of the Queue view, as the server's queue read returns it. */
@@ -47,6 +48,8 @@ export interface QueueViewProps {
   onOpen(row: QueueRowView): void;
 }
 
+export const QUEUE_PAGE = 100;
+
 export const QUEUE_FILTER_LABELS: Readonly<Record<QueueFilterKey, string>> = {
   epic: "Epic",
   goal: "Goal",
@@ -82,9 +85,11 @@ const sorted = (values: Iterable<string>) =>
  * repository that the page keeps in its URL.
  */
 export function QueueView(props: QueueViewProps) {
+  const [limit, setLimit] = useState(QUEUE_PAGE);
   const shown = props.rows.filter((row) =>
     matchesQueueFilters(row.entry as ReviewQueueEntry, props.filters),
   );
+  const hidden = shown.length - limit;
   const setFilter = (key: QueueFilterKey, value: string) => {
     const next: QueueFilters = { ...props.filters };
     if (value === "") delete next[key];
@@ -140,7 +145,7 @@ export function QueueView(props: QueueViewProps) {
           : `${shown.length} of ${props.rows.length} ${props.blocked ? "blocked" : "open"}`}
       </p>
       <ol className="bu-queue-rows">
-        {shown.map((row) => (
+        {shown.slice(0, limit).map((row) => (
           <li
             key={row.key}
             className="bu-queue-row"
@@ -184,6 +189,15 @@ export function QueueView(props: QueueViewProps) {
           </li>
         ))}
       </ol>
+      {hidden > 0 && (
+        <button
+          type="button"
+          className="bu-column-more"
+          onClick={() => setLimit((count) => count + QUEUE_PAGE)}
+        >
+          Show {Math.min(hidden, QUEUE_PAGE)} more of {hidden}
+        </button>
+      )}
     </div>
   );
 }
