@@ -94,6 +94,7 @@ export const SPEC_TITLES: readonly (readonly [string, string])[] = [
   ["projects.spec.ts", "lists only current authorized stores and their correct destinations"],
   ["projects.spec.ts", "offers pair review and distinguishes session fallback"],
   ["projects.spec.ts", "keeps projects reachable under both mounts and at 320"],
+  ["queue-paging.spec.ts", "a long queue is drawn a page at a time"],
   [
     "rank.spec.ts",
     "should write a key between the new neighbours and renumber no other card when a card is dragged within its column",
