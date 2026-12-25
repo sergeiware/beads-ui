@@ -265,11 +265,19 @@ export class ReviewReader {
           .run(answerArgv(command, state.item.path, file), ANSWER_TIMEOUT_MS)
           .catch((reason: unknown) => ({ exitCode: null, stdout: "", stderr: messageOf(reason) }));
         const json = ran.exitCode === 0 ? parseJson(ran.stdout) : undefined;
-        if (isRecord(json) && json.status === "ok" && typeof json.commit === "string") {
+        const receipt =
+          isRecord(json) && json.status === "ok"
+            ? typeof json.receipt === "string"
+              ? json.receipt
+              : typeof json.commit === "string"
+                ? json.commit
+                : undefined
+            : undefined;
+        if (isRecord(json) && receipt !== undefined) {
           const turn = answerTurn({
             item: state.item,
             text,
-            commit: json.commit,
+            commit: receipt,
             session: this.stores.sessionName,
           });
           const at = typeof json.answered_at === "string" ? json.answered_at : "";
@@ -284,11 +292,11 @@ export class ReviewReader {
               .catch(() => undefined);
           }
           await host.submit(turn).catch(() => undefined);
-          outcome = { kind: "answered", commit: json.commit, turn };
+          outcome = { kind: "answered", commit: receipt, turn };
         } else {
           outcome = {
             kind: "refused",
-            message: `the answer was not recorded: the answer command ${ran.exitCode === 0 ? "printed no commit" : refusalOf(ran)}`,
+            message: `the answer was not recorded: the answer command ${ran.exitCode === 0 ? "printed no receipt or commit" : refusalOf(ran)}`,
           };
         }
       }
