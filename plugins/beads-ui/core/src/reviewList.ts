@@ -66,6 +66,8 @@ export const REVIEW_FILTER_KEYS = [
   "epic",
   "label",
   "priority",
+  "created",
+  "updated",
 ] as const;
 export type ReviewFilterKey = (typeof REVIEW_FILTER_KEYS)[number];
 
@@ -101,6 +103,8 @@ const priorityOf = (value: string): number | undefined => {
   return match === null ? undefined : Number(match[1]);
 };
 
+const DATE_PREFIX = /^\d{4}(-\d{2}(-\d{2})?)?$/;
+
 const invalid = (
   key: ReviewFilterKey,
   value: string,
@@ -130,6 +134,9 @@ export function parseReviewFilter(text: string): Result<ReviewFilter, ReviewFilt
     if (value === "") return invalid(key, value, `${key}: needs a value`);
     if (key === "selection" && !REVIEW_SELECTIONS.some((one) => one === value)) {
       return invalid(key, value, `selection: takes ${REVIEW_SELECTIONS.join(", ")}`);
+    }
+    if ((key === "created" || key === "updated") && !DATE_PREFIX.test(value)) {
+      return invalid(key, value, `${key}: takes a year, month or day, such as 2026-10-25`);
     }
     if (key === "priority" && priorityOf(value) === undefined) {
       return invalid(key, value, "priority: takes 0 to 4, or P0 to P4");
@@ -161,6 +168,10 @@ function matchesTerm(item: ReviewItem, term: ReviewFilterTerm): boolean {
       return issue?.labels.includes(value) === true;
     case "priority":
       return issue !== undefined && issue.priority === priorityOf(value);
+    case "created":
+      return item.createdAt.startsWith(value);
+    case "updated":
+      return reviewUpdatedAt(item).startsWith(value);
   }
 }
 
@@ -209,6 +220,7 @@ export const REVIEW_SORTS = [
   "epic",
   "kind",
   "session",
+  "label",
 ] as const;
 export type ReviewSort = (typeof REVIEW_SORTS)[number];
 
@@ -221,6 +233,7 @@ export const REVIEW_SORT_LABELS: Readonly<Record<ReviewSort, string>> = {
   epic: "epic",
   kind: "kind",
   session: "session",
+  label: "label",
 };
 
 export const REVIEW_GROUPS = ["none", "task", "epic", "kind", "session"] as const;
@@ -270,6 +283,8 @@ function sortValue(item: ReviewItem, sort: ReviewSort): string | number | undefi
       return item.kind;
     case "session":
       return item.session;
+    case "label":
+      return [...(item.issue?.labels ?? [])].sort()[0];
     default:
       return undefined;
   }

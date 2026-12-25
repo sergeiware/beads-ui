@@ -197,14 +197,14 @@ describe("the Review view's sorts (T-2C.6)", () => {
     task: "BU-2",
     createdAt: "2026-10-25T07:00:00Z",
     answeredAt: "2026-10-25T11:00:00Z",
-    issue: issue("BU-2", { priority: 0, parent: "BU-9" }),
+    issue: issue("BU-2", { priority: 0, parent: "BU-9", labels: ["ux"] }),
   });
   const b = item("b", {
     kind: "decision",
     session: "ops-vm-3@host-c",
     task: "BU-1",
     createdAt: "2026-10-25T09:00:00Z",
-    issue: issue("BU-1", { priority: 1, parent: "BU-8" }),
+    issue: issue("BU-1", { priority: 1, parent: "BU-8", labels: ["zeta", "api"] }),
   });
   const c = item("c", {
     kind: "summary",
@@ -221,6 +221,7 @@ describe("the Review view's sorts (T-2C.6)", () => {
     ["epic", ["b", "a", "c"]],
     ["kind", ["a", "b", "c"]],
     ["session", ["b", "c", "a"]],
+    ["label", ["b", "a", "c"]],
   ];
   for (const [sort, order] of cases) {
     test(`should order by ${sort}, with the items that have none last, when the sort is ${sort}`, () => {

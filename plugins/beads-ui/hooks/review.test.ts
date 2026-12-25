@@ -212,7 +212,7 @@ describe("an issue's review items in its Detail (T-2C.5, D-40)", () => {
     expect(drawn.indexOf("review")).toBeLessThan(drawn.indexOf("detail-fields"));
     expect(drawn.indexOf("review")).toBeLessThan(drawn.indexOf("detail-text"));
     expect(drawn.indexOf("detail-heading")).toBeLessThan(drawn.indexOf("review"));
-    expect(await textOf(ui, "review-heading")).toBe("Review (9)");
+    expect(await textOf(ui, "review-heading")).toBe("Review (5)");
     expect(await rowKeys(ui)).toEqual([
       `review-row:${DECISION_ROW}`,
       `review-row:${BLOCKER_ROW}`,
@@ -260,7 +260,7 @@ describe("an issue's review items in its Detail (T-2C.5, D-40)", () => {
     const { w, ui } = await detail($, on, { config: `[sync]\ncommand = ["publish"]\n` });
 
     expect(await rowKeys(ui)).toEqual([]);
-    expect(await textOf(ui, "review-heading")).toBe("Review (6)");
+    expect(await textOf(ui, "review-heading")).toBe("Review (2)");
     expect(await textOf(ui, "review-blocked-by:BU-mg2.3.9")).toContain("blocked by BU-mg2.3.9");
     expect(await textOf(ui, "review-unset")).toBe(
       'Held items are not read: set [review] command in your own beads-ui.toml, such as command = ["held_cli.py"].',

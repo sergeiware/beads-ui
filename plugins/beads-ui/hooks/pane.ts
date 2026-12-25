@@ -3039,7 +3039,7 @@ export class BeadsPane {
       page: this.reviewPages[on],
       pageItems,
       configured: this.review.configured,
-      ...(snapshot === undefined ? {} : { readAt: snapshot.readAt }),
+      ...(snapshot === undefined ? {} : { readStamp: this.stampOf(snapshot.readAt) }),
       ...(note === undefined ? {} : { note }),
       titleOf: titles,
     });

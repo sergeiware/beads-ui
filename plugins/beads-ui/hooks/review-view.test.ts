@@ -230,6 +230,17 @@ describe("the Review view in the pane (T-2C.6, D-40)", () => {
     expect(tab?.props.label).toBe("Review");
   });
 
+  test("should say when the held items were read by the surface's local clock", async ($, on) => {
+    const w = await started($, on);
+    const ui = await reviewPane($, w);
+
+    const read = START_MS - 30_000;
+    const local = new Date(read - new Date(read).getTimezoneOffset() * 60_000).toISOString();
+    expect((await ui.find({ text: /^held items read / }))?.text).toBe(
+      `held items read ${local.slice(0, 16).replace("T", " ")}`,
+    );
+  });
+
   test("should list a non-firstmate's held items and the items about issues it owns, open and current, and no other (D-38)", async ($, on) => {
     const w = await started($, on);
     const ui = await reviewPane($, w);
@@ -341,6 +352,12 @@ describe("the Review view's filter, sorts and groups at the entry point (T-2C.6)
     ["label:ux", [rowOf(OWNED)]],
     ["priority:P1", [rowOf(OWNED)]],
     ["space approve", [rowOf(OWNED)]],
+    [
+      "created:2026-10-25",
+      [rowOf(ANSWERED), rowOf(OWNED), rowOf(MINE_HELD), rowOf(THEIRS), rowOf(PARTNER), rowOf(OLD)],
+    ],
+    ["updated:2026-10-24", []],
+    ["created:2026-10-25 kind:blocker", [rowOf(OWNED)]],
   ];
   for (const [text, expected] of cases) {
     test(`should keep only the matching items when the filter is "${text}"`, async ($, on) => {
@@ -368,7 +385,7 @@ describe("the Review view's filter, sorts and groups at the entry point (T-2C.6)
     expect((await ui.find({ key: "review:sort" }))?.props.hotkey).toBe("o");
 
     const seen: [unknown, string[]][] = [];
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 8; i++) {
       seen.push([await sortLabel(), await listed(ui)]);
       await ui.press({ key: "review:sort" });
       await w.clock.settle();
@@ -385,6 +402,7 @@ describe("the Review view's filter, sorts and groups at the entry point (T-2C.6)
       ["Sort: epic", [rowOf(OWNED), rowOf(MINE_HELD), rowOf(THEIRS), rowOf(PARTNER)]],
       ["Sort: kind", [rowOf(OWNED), rowOf(MINE_HELD), rowOf(THEIRS), rowOf(PARTNER)]],
       ["Sort: session", [rowOf(PARTNER), rowOf(MINE_HELD), rowOf(OWNED), rowOf(THEIRS)]],
+      ["Sort: label", [rowOf(OWNED), rowOf(MINE_HELD), rowOf(THEIRS), rowOf(PARTNER)]],
     ]);
     expect(await sortLabel()).toBe("Sort: updated (answered, else held)");
   });
