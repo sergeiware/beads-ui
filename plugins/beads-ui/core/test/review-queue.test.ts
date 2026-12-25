@@ -305,6 +305,27 @@ describe("filters and the URL", () => {
     });
   });
 
+  test("should treat session=<slug>@<host> as an owner filter alias and clear it when filters change", () => {
+    expect(decodeQueueFilters("?session=session-a@workstation")).toEqual({
+      owner: ["session-a"],
+    });
+    expect(decodeQueueFilters("?session=session-a")).toEqual({
+      owner: ["session-a"],
+    });
+    const opened = reduceReviewQueue(
+      loaded([
+        task("BU-mine", { assignee: "session-a" }),
+        task("BU-other", { assignee: "session-b" }),
+      ]),
+      {
+        type: "open-url",
+        query: "?session=session-a@workstation",
+      },
+    );
+    expect(sectionIds(opened, "prompt")).toEqual(["BU-mine"]);
+    expect(withQueueFilters("?view=review&session=session-a@workstation", {})).toBe("view=review");
+  });
+
   test("should clear every filter and show the whole queue when the filters are cleared", () => {
     const state = reduceReviewQueue(loaded(entries(), { repo: ["nowhere"] }), {
       type: "clear-filters",

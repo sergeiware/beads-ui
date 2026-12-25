@@ -42,8 +42,21 @@ export function showItemArgv(command: readonly string[], path: string): BdArgv {
 }
 
 /** Records `file`'s text as the item's answer. */
-export function answerArgv(command: readonly string[], path: string, file: string): BdArgv {
-  return [...heldBase(command), "answer", path, "--text-file", file, "--json"];
+export function answerArgv(
+  command: readonly string[],
+  path: string,
+  file: string,
+  by?: string,
+): BdArgv {
+  return [
+    ...heldBase(command),
+    "answer",
+    path,
+    "--text-file",
+    file,
+    ...(by !== undefined && by.trim() !== "" ? ["--by", by.trim()] : []),
+    "--json",
+  ];
 }
 
 /** The fields of a held item's issue a review row and the Review view draw (T-2C.5). */
