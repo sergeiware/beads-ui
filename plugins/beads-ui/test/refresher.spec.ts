@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { budget } from "../../../scripts/time-scale.mjs";
+import { boardFileName } from "../core/src/index.js";
 
 const REFRESHER = resolve(import.meta.dirname, "../refresher/refresher.mjs");
 /** The build this plugin's manifest names, which the refresher records in its lease. */
@@ -121,7 +122,7 @@ afterEach(async () => {
 
 /** A home with a store inventory over `stores`, a state directory and a stub bd on the PATH. */
 function host(stores: Record<string, Issue[]>, unsynced: string[] = []) {
-  const root = mkdtempSync(join(tmpdir(), "beads-ui-refresher-"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "beads-ui-refresher-")));
   scratch.push(root);
   const home = join(root, "home");
   const state = join(root, "state");
@@ -1086,12 +1087,7 @@ describe("the host refresher", { timeout: budget(30_000) }, () => {
 
       expect(entries.map((entry) => entry.head)).toEqual(["head-1", "head-1"]);
       for (const tree of trees) {
-        const file = join(
-          h.state,
-          "boards",
-          "token-onedb001",
-          `${tree.replace(/[^A-Za-z0-9._-]/g, "_")}.json`,
-        );
+        const file = join(h.state, "boards", "token-onedb001", boardFileName(tree));
         expect(readJson(file)?.path).toBe(tree);
       }
       expect(lists(h)).toHaveLength(2);

@@ -590,8 +590,18 @@ export function parseSessionEntry(text: string): SessionEntry | undefined {
 }
 
 /** The registry file name of a session id: letters, digits, `.`, `_` and `-` kept, else `_`. */
-export const sessionFileName = (id: string): string =>
-  `${id.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120) || "_"}.json`;
+export const sessionFileName = (id: string): string => {
+  const safe = id.replace(/[^A-Za-z0-9._-]/g, "_");
+  return `${(safe.length <= 120 ? safe : `${safe.slice(0, 111)}-${fnv1a(id)}`) || "_"}.json`;
+};
+
+const fnv1a = (text: string): string => {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+};
 
 /** The lease a session takes in `$.store` before it starts the refresher. */
 export interface Lease {
