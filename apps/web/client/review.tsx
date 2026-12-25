@@ -30,6 +30,7 @@ import {
 } from "@sergeiwallace/beads-ui-web-ui";
 import { useCallback, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from "react";
 import { ApiFailure, api, dispatchApi, type ReviewPayload } from "./api.ts";
+import { CurationSection } from "./curation.tsx";
 import { REFRESH_EVENT } from "./shell.tsx";
 
 const KEYMAP_STORAGE = "beads-ui.keymap";
@@ -166,7 +167,7 @@ export const reviewActions: ReviewActions = {
 export function ReviewPage({
   issueHref,
 }: {
-  issueHref: (entry: ReviewQueueEntry) => string | undefined;
+  issueHref: (entry: Pick<ReviewQueueEntry, "task" | "repo">) => string | undefined;
 }) {
   const keymap = useKeymap();
   const [state, send] = useReducer(reduceReviewQueue, INITIAL_REVIEW_QUEUE, (initial) =>
@@ -269,6 +270,7 @@ export function ReviewPage({
           issueHref={issueHref}
         />
       )}
+      <CurationSection issueHref={issueHref} />
     </div>
   );
 }

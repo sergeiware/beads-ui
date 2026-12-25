@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { testJobs } from "../scripts/test-jobs.mjs";
+import { budget } from "../scripts/time-scale.mjs";
 
 const coreSrc = fileURLToPath(new URL("../plugins/beads-ui/core/src/", import.meta.url));
 
@@ -12,5 +13,7 @@ export default defineConfig({
     maxWorkers: testJobs(),
     fsModuleCachePath: fileURLToPath(new URL("node_modules/.vitest-cache/", import.meta.url)),
     include: ["test/**/*.test.ts"],
+    testTimeout: budget(5_000),
+    hookTimeout: budget(10_000),
   },
 });

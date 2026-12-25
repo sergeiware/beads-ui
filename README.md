@@ -181,6 +181,7 @@ layers and not their UI components: each surface draws its own views.
 | `packages/` | Node and browser packages: the `bd` adapter, the web components and the MCP server |
 | `packages/mcp-server/` | The MCP server over stdio: the task tools, the dispatch tools and the `ui://beads-ui/board` MCP App, all through the web server's `/api/mcp/v1/` routes |
 | `packages/bd-node/` | The Node adapter that runs `bd ... --json` for the web server and returns the core's types; it needs `bd` on `PATH` |
+| `packages/sections/` | Whole page sections that several apps can show, each fed by one object the app passes in |
 | `packages/web-ui/` | React task views and controls used by the web app, with intended reuse in the future MCP App |
 | `apps/web/` | The web app: a Node server (`server/`, every route under `/api/`) and a Vite and React 19 client (`client/`), with its Playwright specs (`e2e/`) |
 | `scripts/check-core-purity.mjs` | The purity gate `npm run lint` runs on the shared core |

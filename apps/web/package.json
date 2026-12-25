@@ -20,6 +20,7 @@
     "@base-ui/react": "1.9.0",
     "@rolldown/plugin-babel": "0.3.0",
     "@sergeiwallace/beads-ui-bd-node": "0.0.0",
+    "@sergeiwallace/app-sections": "0.0.0",
     "@sergeiwallace/beads-ui-web-ui": "0.0.0",
     "@tailnet-app-kit/core": "https://api.github.com/repositories/1491718380/tarball/df04ad4e8b03f7f606a7c3c2421d0bc2ffe4548e",
     "@tailwindcss/vite": "4.3.5",

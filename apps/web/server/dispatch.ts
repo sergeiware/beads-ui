@@ -506,13 +506,25 @@ async function reviewRoute(_request: ApiRequest, context: ApiContext): Promise<A
       held,
       options,
       tasks: shownTasks,
-      curation: tasks.issues.filter(
-        ({ issue }) => issue.status !== CLOSED_STATUS && isCurationFlagged(issue),
-      ),
       goals: tasks.issues.filter(({ issue }) => issue.type === "goal").map(({ issue }) => issue.id),
       failures: tasks.failures,
       problems: settings.problems,
       health: context.health.lines(),
+    },
+  };
+}
+
+/** The curation section's read: every open task flagged for curation, whatever its status. */
+async function curationListRoute(_request: ApiRequest, context: ApiContext): Promise<ApiReply> {
+  const tasks = await readTasks(await openStores(context), context.feed);
+  return {
+    status: 200,
+    body: {
+      asOf: context.now(),
+      tasks: tasks.issues.filter(
+        ({ issue }) => issue.status !== CLOSED_STATUS && isCurationFlagged(issue),
+      ),
+      failures: tasks.failures,
     },
   };
 }
@@ -1451,6 +1463,7 @@ async function skillsRoute(_request: ApiRequest, context: ApiContext): Promise<A
 /** The Review queue's and the composer's routes, in their own block of the route table. */
 export const DISPATCH_ROUTES: readonly Route[] = [
   { method: "GET", path: "/api/review", handle: reviewRoute },
+  { method: "GET", path: "/api/curation", handle: curationListRoute },
   { method: "GET", path: "/api/review/body", handle: heldBodyRoute },
   { method: "GET", path: "/api/dispatch/skills", handle: skillsRoute },
   { method: "POST", path: "/api/dispatch/prompt", dispatch: true, handle: promptRoute },

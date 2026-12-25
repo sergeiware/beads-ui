@@ -15,6 +15,7 @@
       "match": "review|held|/queue|decision-options",
       "specs": ["review.spec.ts", "review-interactions.spec.ts"]
     },
+    { "match": "curation", "specs": ["curation.spec.ts"] },
     { "match": "roadmap", "specs": ["roadmap.spec.ts"] },
     { "match": "session|hosted", "specs": ["sessions.spec.ts"] },
     { "match": "sprint|/views/|/views\\.ts$", "specs": ["views.spec.ts"] },

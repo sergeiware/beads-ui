@@ -2,6 +2,7 @@ import "./trusted-types.ts";
 import "./shell.css";
 import "@sergeiwallace/beads-ui-web-ui/theme.css";
 import "@sergeiwallace/beads-ui-web-ui/web-ui.css";
+import "@sergeiwallace/app-sections/sections.css";
 import "./app.css";
 import "./palette-previews.css";
 import { ToastProvider } from "@sergeiwallace/beads-ui-web-ui";

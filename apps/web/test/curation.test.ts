@@ -101,18 +101,16 @@ async function serverWithBd(verb: string, script: string) {
 const curation = (issue: Issue) => issue.metadata.curation as Record<string, unknown[]>;
 const linksOf = (issue: Issue) => issue.dependencies.map(({ type, id }) => `${type} ${id}`);
 
-describe("GET /api/review", () => {
+describe("GET /api/curation", () => {
   it("should list open issues flagged for curation and leave closed ones out", async () => {
     const other = await store.create("Another bed");
     const open = await flagged("Flagged bed", { findings: [finding("near_duplicate", other)] });
     const closed = await flagged("Closed bed", { findings: [finding("near_duplicate", other)] });
     await store.bd("close", closed, "--reason=done: planted");
 
-    const reply = await send(server, "/api/review");
+    const reply = await send(server, "/api/curation");
 
-    const ids = (reply.json() as { curation: { issue: Issue }[] }).curation.map(
-      ({ issue }) => issue.id,
-    );
+    const ids = (reply.json() as { tasks: { issue: Issue }[] }).tasks.map(({ issue }) => issue.id);
     expect(ids).toContain(open);
     expect(ids).not.toContain(closed);
     expect(ids).not.toContain(other);

@@ -1,11 +1,12 @@
 import { execFile } from "node:child_process";
-import { cp, lstat, mkdir, mkdtemp, readdir, rename, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, sep } from "node:path";
+import { join, sep } from "node:path";
 import { promisify } from "node:util";
 import type { Page } from "@playwright/test";
 import { currentTest } from "@sergeiwallace/frontend-test-harness";
 import { expect, test as harness } from "@sergeiwallace/frontend-test-harness/test";
+import { changed, type Image, restore, takeImage } from "../test/image.ts";
 import { createStore, type TestStore } from "../test/store.ts";
 import { budget } from "./budget.ts";
 import { BIN, type Served, type ServeOptions, serve, servedApp } from "./harness/adapter.ts";
@@ -53,79 +54,8 @@ const STATE = join("state", "beads-ui", "web");
 const RESTORED = [join("beads-ui", "beads-ui.toml"), join(STATE, "writes.jsonl")];
 const restorable = (path: string) =>
   RESTORED.includes(path) || path === "home" || path.startsWith(`home${sep}`);
-const COPY = { recursive: true, verbatimSymlinks: true } as const;
 const QUIET_WITHIN_MS = 15_000;
 const QUIET_FOR_MS = 300;
-
-interface Entry {
-  dir: boolean;
-  size: number;
-  mtimeMs: number;
-}
-
-interface Image {
-  copy: string;
-  seen: Map<string, Entry>;
-}
-
-async function tree(root: string): Promise<Map<string, Entry>> {
-  const entries = new Map<string, Entry>();
-  for (const found of await readdir(root, { recursive: true, withFileTypes: true })) {
-    const path = join(found.parentPath, found.name);
-    const info = await lstat(path).catch(() => undefined);
-    if (info === undefined) continue;
-    entries.set(relative(root, path), {
-      dir: info.isDirectory(),
-      size: info.size,
-      mtimeMs: info.mtimeMs,
-    });
-  }
-  return entries;
-}
-
-async function takeImage(live: string, copy: string): Promise<Image> {
-  const seen = await tree(live);
-  await cp(live, copy, COPY);
-  return { copy, seen };
-}
-
-async function changed(image: Image, live: string): Promise<string[]> {
-  const now = await tree(live);
-  const paths: string[] = [];
-  for (const [path, entry] of now) {
-    const before = image.seen.get(path);
-    const same =
-      before !== undefined &&
-      before.dir === entry.dir &&
-      (entry.dir || (before.size === entry.size && before.mtimeMs === entry.mtimeMs));
-    if (!same) paths.push(path);
-  }
-  for (const path of image.seen.keys()) if (!now.has(path)) paths.push(path);
-  return paths;
-}
-
-async function restore(image: Image, live: string, paths: readonly string[]): Promise<void> {
-  for (const path of [...paths].sort((a, b) => b.length - a.length)) {
-    if (!image.seen.has(path)) await rm(join(live, path), { recursive: true, force: true });
-  }
-  for (const path of [...paths].sort((a, b) => a.length - b.length)) {
-    const entry = image.seen.get(path);
-    if (entry === undefined) continue;
-    const target = join(live, path);
-    if (entry.dir) {
-      await mkdir(target, { recursive: true });
-      continue;
-    }
-    await mkdir(dirname(target), { recursive: true });
-    if ((await lstat(target).catch(() => undefined))?.isDirectory()) {
-      await rm(target, { recursive: true, force: true });
-    }
-    const next = `${target}.pristine-${process.pid}`;
-    await cp(join(image.copy, path), next, COPY);
-    await rename(next, target);
-  }
-  image.seen = await tree(live);
-}
 
 const alive = (served: Served) =>
   served.child.exitCode === null && served.child.signalCode === null;
