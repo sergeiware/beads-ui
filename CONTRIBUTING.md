@@ -52,8 +52,8 @@ suites related to the change, the `mod-and-script-tests` hook the mod's loop and
 (`npm run test:push`), and the `e2e` hook the Playwright specs the change selects
 (`scripts/select-e2e.mjs`): the smoke specs, each changed spec, and the specs of each area in
 `apps/web/e2e/selection.json` that a changed path matches. `node scripts/select-e2e.mjs -l` prints
-the selection without running it. The `Full suite` workflow runs `npm test` nightly, and the
-browser suites too once the repository has an `E2E_LIBRARY_TOKEN` secret that can read the private
+the selection without running it. The `Full suite` workflow runs every Vitest and mod suite
+nightly, and the browser suites too once the repository has an `E2E_LIBRARY_TOKEN` secret that can read the private
 test harness.
 
 `BEADS_UI_TEST_JOBS` (default 1, at most 2) bounds how many test processes `npm test`,

@@ -37,16 +37,20 @@ jobs:
           dolt config --global --add user.name ci
           dolt config --global --add user.email ci@example.com
       - run: npm ci
-      - run: npm test
-      - name: Browser suites
-        if: ${{ !cancelled() }}
+      - name: Every suite
         run: |
           if [ -z "$E2E_LIBRARY_TOKEN" ]; then
             echo "::warning::Browser suites NOT run: set the E2E_LIBRARY_TOKEN secret (read access to the private test harness)."
-            echo "Browser suites NOT run: no E2E_LIBRARY_TOKEN secret." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            echo "Browser suites, and the script tests that need their install, NOT run: no E2E_LIBRARY_TOKEN secret." >> "$GITHUB_STEP_SUMMARY"
+            npx turbo run test test:mod --concurrency=1 --continue
+            node --test --test-concurrency=1 \
+              --test-skip-pattern="Playwright's workers" \
+              --test-skip-pattern="at the type-check, before any browser starts" \
+              scripts/*.test.mjs
+            exit
           fi
           git config --global url."https://x-access-token:${E2E_LIBRARY_TOKEN}@github.com/sergeiwallace/".insteadOf https://github.com/sergeiwallace/
           npm run e2e:install -w apps/web
           npx --prefix apps/web/e2e playwright install-deps chromium
+          npm test
           npm run test:e2e
