@@ -88,6 +88,7 @@ export function heldPathOf(waitsOn: string | undefined): string | undefined {
   const match = /^(?:owner|decision):\s*(.+)$/.exec(waitsOn.trim());
   const path = match?.[1]?.trim();
   if (path === undefined) return undefined;
+  if (/^held:[0-9a-fA-F-]+$/.test(path)) return path;
   const at = path.lastIndexOf("docs/held/");
   if (at < 0 || !path.endsWith(".md")) return undefined;
   const rel = path.slice(at);
@@ -98,7 +99,7 @@ export function heldPathOf(waitsOn: string | undefined): string | undefined {
 const heldPartOf = (item: ReviewItem): string => {
   if (item.relpath !== "") return item.relpath;
   const at = item.path.lastIndexOf("docs/held/");
-  return at < 0 ? item.path : item.path.slice(at);
+  return at < 0 ? (item.id ?? item.path) : item.path.slice(at);
 };
 
 /** A short key for an item's row and its reader: its session directory and file name. */

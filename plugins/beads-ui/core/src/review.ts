@@ -63,6 +63,8 @@ export interface ReviewIssue {
 
 /** One held item as the review verb prints it: its frontmatter keys, never its body. */
 export interface ReviewItem {
+  id?: string;
+  oldPath?: string;
   path: string;
   store: string;
   relpath: string;
@@ -107,17 +109,21 @@ const text = (value: unknown): string | undefined =>
 /** One item of the verb's `items`; undefined when a key every item carries is missing. */
 function itemOf(row: unknown): ReviewItem | undefined {
   if (!isRecord(row)) return undefined;
-  const path = text(row.path);
+  const id = text(row.id);
+  const path = text(row.path) ?? id;
   const kind = text(row.kind);
   const status = text(row.status);
   const session = text(row.session);
   if (path === undefined || kind === undefined || status === undefined || session === undefined) {
     return undefined;
   }
+  const oldPath = text(row.old_path) ?? text(row.oldPath);
   const item: ReviewItem = {
+    ...(id === undefined ? {} : { id }),
+    ...(oldPath === undefined ? {} : { oldPath }),
     path,
     store: text(row.store) ?? "",
-    relpath: text(row.relpath) ?? "",
+    relpath: text(row.relpath) ?? oldPath ?? "",
     kind,
     status,
     session,
