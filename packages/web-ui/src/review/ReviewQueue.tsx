@@ -144,7 +144,6 @@ export interface ReviewQueueProps {
   options: OptionsRead;
   /** Why held items are not read at all (no `[review] command`), when they are not. */
   heldUnset?: string;
-  /** The queue's own read failed, so what is listed may be missing items. */
   readFailed?: boolean;
   actions: ReviewActions;
   keymap: Keymap;
@@ -457,7 +456,8 @@ export function ReviewQueue({
     : readFailed || view.emptyText === NOTHING_TO_REVIEW
       ? undefined
       : view.emptyText;
-  const unpicked = selectedKey === undefined && main.entries.length === 0;
+  const outcomeChosen = (state.filters.outcome ?? []).length > 0;
+  const unpicked = !outcomeChosen && selectedKey === undefined && main.entries.length === 0;
 
   const renderGroup = (section: Group) => {
     const pageCount = Math.ceil(section.entries.length / PAGE_SIZE);
@@ -634,7 +634,7 @@ export function ReviewQueue({
         {otherCount > 0 && (
           <details
             className="bu-review-others"
-            open={othersOpen}
+            open={othersOpen || outcomeChosen}
             onToggle={(event) => setOthersOpen(event.currentTarget.open)}
           >
             <summary>Other documents and tasks ({otherCount})</summary>

@@ -76,4 +76,15 @@ describe("the Review view's main list", () => {
     expect(screen.getByRole("alert").textContent).toContain("held review could not be read");
     expect(screen.queryByText(/nothing waits/i)).toBeNull();
   });
+
+  it("should open the other work and show its item when an outcome filter is chosen", () => {
+    renderReview({
+      state: {
+        ...loaded([taskOf(issue("w-1", { labels: ["outcome:wake"] }))]),
+        filters: { outcome: ["wake"] },
+      },
+    });
+    expect(others()?.open).toBe(true);
+    expect(document.querySelector<HTMLElement>(".bu-review-detail")?.hidden).toBe(false);
+  });
 });

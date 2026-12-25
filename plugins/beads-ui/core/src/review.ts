@@ -80,7 +80,6 @@ export interface ReviewItem {
   answeredAt?: string;
   answerRecordedIn?: string;
   decider?: string;
-  /** The highest `cost-of-delay` among the item's decision triage headers. */
   costOfDelay?: CostOfDelay;
   /** current, superseded, escalated or ai-resolved, as the held store's compile chooses it. */
   selection: string;

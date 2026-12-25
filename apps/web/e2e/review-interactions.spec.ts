@@ -185,8 +185,9 @@ test("should reorder decisions and blocked tasks and retain their manual order",
     .press("Enter");
   await expect(heldRows.first()).toContainText(decisions[1]);
   await page.reload();
-  await expect(page.getByRole("heading", { name: decisions[0] })).toBeVisible();
+  await expect(page.getByRole("heading", { name: decisions[1] })).toBeVisible();
   await showQueue(page);
+  await expect(heldRows.first()).toContainText(decisions[1]);
   await expect(
     page.getByRole("region", { name: "Unblock", exact: true }).getByRole("listitem").first(),
   ).toContainText("Triage the queue");
