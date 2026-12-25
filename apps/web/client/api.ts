@@ -277,6 +277,8 @@ export interface ReviewPayload {
     | { state: "ok"; stdout: string }
     | { state: "failed"; failure: HeldReadFailure };
   tasks: { repo: string; issue: Issue }[];
+  /** Every open issue flagged for curation, whatever its status. */
+  curation: { repo: string; issue: Issue }[];
   /** Every goal issue's id, for the goal filter. */
   goals: string[];
   failures: HeldReadFailure[];

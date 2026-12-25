@@ -38,6 +38,7 @@ export {
   listArgv,
   moveArgv,
   readyArgv,
+  relateArgv,
   reopenArgv,
   showArgv,
   statusesArgv,
@@ -139,6 +140,39 @@ export type {
   TokenCounts,
 } from "./cost.js";
 export { COST_METRIC, costPerIssue, parseCostExport, TOKEN_METRIC } from "./cost.js";
+export type {
+  CurationBlock,
+  CurationDecision,
+  CurationDismissal,
+  CurationFields,
+  CurationFinding,
+  CurationFindingKind,
+  CurationHistoryRow,
+  CurationOutcome,
+  CurationProposal,
+  CurationProposalKind,
+  CurationProposalState,
+  CurationRead,
+  CurationSubject,
+  CurationTarget,
+  CurationWrite,
+} from "./curation.js";
+export {
+  CURATION_HISTORY_LIMIT,
+  CURATION_KEY,
+  CURATION_LABEL,
+  CURATION_NOTE_LIMIT,
+  CURATION_OWNER,
+  CURATION_SCHEMA,
+  curationActions,
+  curationChanges,
+  curationNeedsReview,
+  curationNoteProblem,
+  curationShown,
+  decideCuration,
+  isCurationFlagged,
+  readCuration,
+} from "./curation.js";
 export type {
   DecisionOptionsOutput,
   ItemOptions,

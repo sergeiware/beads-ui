@@ -33,3 +33,33 @@ describe("a forced update through a stub bd", () => {
     expect(await stub.calls()).toEqual([]);
   });
 });
+
+describe("an update held to one revision through a stub bd", () => {
+  it("should pass the parent, the metadata object and the revision guard", async () => {
+    const stub = await stubBd({});
+    stubs.push(stub);
+    const client = createBdClient({ cwd: stub.dir, env: stub.env });
+    await client.update(
+      "BU-abc",
+      { parent: "BU-def", metadata: { note: { seen: 1 } } },
+      { ifRevision: "42" },
+    );
+    await client.update("BU-abc", { parent: "" }, { ifRevision: "43" });
+    await client.relate("BU-abc", "BU-def");
+    expect(await stub.calls()).toEqual([
+      'update BU-abc --parent=BU-def --metadata={"note":{"seen":1}} --if-revision=42 --json',
+      "update BU-abc --parent= --if-revision=43 --json",
+      "dep add BU-abc BU-def --type=relates-to --json",
+    ]);
+  });
+
+  it("should refuse a revision that is not a number before running bd", async () => {
+    const stub = await stubBd({});
+    stubs.push(stub);
+    const client = createBdClient({ cwd: stub.dir, env: stub.env });
+    expect(() => client.update("BU-abc", { parent: "" }, { ifRevision: "--force" })).toThrow(
+      RangeError,
+    );
+    expect(await stub.calls()).toEqual([]);
+  });
+});

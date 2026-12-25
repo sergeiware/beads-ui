@@ -206,6 +206,11 @@ export function commentAddArgv(id: string, text: string, actor?: string): BdArgv
   ];
 }
 
+/** Links `id` to `target` by an edge that blocks neither. */
+export function relateArgv(id: string, target: string): BdArgv {
+  return ["bd", "dep", "add", issueIdArg(id), issueIdArg(target), "--type=relates-to", "--json"];
+}
+
 /** The guarded status write: bd exits 13 and writes nothing when `shown` is stale. */
 export function moveArgv(id: string, to: string, shown: string): BdArgv {
   return [

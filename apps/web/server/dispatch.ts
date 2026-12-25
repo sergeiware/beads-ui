@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 import {
+  CLOSED_STATUS,
   type DeliveryState,
   type DispatchKind,
   type DispatchTarget,
@@ -11,6 +12,7 @@ import {
   GOAL_PAUSED,
   heldBase,
   type Issue,
+  isCurationFlagged,
   isFinalDelivery,
   parseReviewOutput,
   parseToml,
@@ -504,6 +506,9 @@ async function reviewRoute(_request: ApiRequest, context: ApiContext): Promise<A
       held,
       options,
       tasks: shownTasks,
+      curation: tasks.issues.filter(
+        ({ issue }) => issue.status !== CLOSED_STATUS && isCurationFlagged(issue),
+      ),
       goals: tasks.issues.filter(({ issue }) => issue.type === "goal").map(({ issue }) => issue.id),
       failures: tasks.failures,
       problems: settings.problems,
