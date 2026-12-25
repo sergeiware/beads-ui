@@ -96,6 +96,8 @@ async function openReview(page: Page, url: string) {
 async function showQueue(page: Page) {
   const back = page.getByRole("button", { name: /Back to the list/ });
   if (await back.isVisible()) await back.click();
+  const others = page.locator("details.bu-review-others");
+  if ((await others.getAttribute("open")) === null) await others.locator("summary").click();
 }
 
 test("should announce the first load and paginate a live-sized queue", async ({ page, app }) => {
@@ -141,22 +143,24 @@ test("should sort and filter by priority, impact, and blocked state", async ({ p
   const answers = page.getByRole("region", { name: "Answer", exact: true });
   await expect(answers.getByRole("listitem").nth(1)).toContainText(decisions[0]);
   await page.getByLabel("Sort review queue").selectOption("blocked");
-  await expect(answers.getByRole("listitem").nth(1)).toContainText(heldBlocker);
+  await expect(answers.getByRole("listitem").first()).toContainText(decisions[1]);
   await page.getByLabel("Blocked state").selectOption("blocked");
   await expect(
     page.getByRole("region", { name: "Prompt", exact: true }).getByRole("listitem"),
   ).toHaveCount(0);
-  await expect(answers.getByRole("listitem")).toHaveCount(2);
-  await expect(answers).toContainText(heldBlocker);
+  const documents = page.getByRole("region", { name: "Documents", exact: true });
+  await expect(answers.getByRole("listitem")).toHaveCount(1);
+  await expect(documents.getByRole("listitem")).toContainText(heldBlocker);
   await expect(page).toHaveURL(/[?&]blocked-state=blocked/);
   await page.reload();
   await expect(page.getByRole("heading", { name: decisions[1] })).toBeVisible();
   await showQueue(page);
   await expect(page.getByLabel("Blocked state")).toHaveValue("blocked");
-  await expect(answers.getByRole("listitem")).toHaveCount(2);
+  await expect(answers.getByRole("listitem")).toHaveCount(1);
+  await expect(documents.getByRole("listitem")).toContainText(heldBlocker);
 });
 
-test("should reorder decisions and blockers and retain their manual order", async ({
+test("should reorder decisions and blocked tasks and retain their manual order", async ({
   page,
   app,
 }) => {
@@ -176,10 +180,10 @@ test("should reorder decisions and blockers and retain their manual order", asyn
   }
   const heldRows = page.getByRole("region", { name: "Answer", exact: true }).getByRole("listitem");
   await heldRows
-    .filter({ hasText: heldBlocker })
+    .filter({ hasText: decisions[1] })
     .getByRole("button", { name: /Move .* up/ })
     .press("Enter");
-  await expect(heldRows.nth(1)).toContainText(heldBlocker);
+  await expect(heldRows.first()).toContainText(decisions[1]);
   await page.reload();
   await expect(page.getByRole("heading", { name: decisions[0] })).toBeVisible();
   await showQueue(page);

@@ -415,6 +415,8 @@ Nothing that can make a session act ships before this phase: every later phase d
   - **T-W1.1 Review queue**
     - [ ] `When the Review view loads, the system shall list every held decision, held open question, blocked task and task awaiting a prompt that the host's allowlist permits, grouped by next action.`
     - [ ] `When the Review view sorts a section, the system shall order items by priority, then by impact, then by age, then by id, where impact is the issue's curation value and size its curation effort, both read from the issue's metadata as ai-harness's curation scorer writes them, a held item takes them from its joined issue, and an item with no value sorts after every item that has one.`
+    - [ ] `The system shall show in the main list only open held decisions that are not waiting on a decider, ordered by the highest cost of delay in their triage headers and then by age, with untriaged decisions after triaged ones, and shall keep every other held item and task under "Other documents and tasks". This replaces the ordering below for decisions that carry a cost of delay.`
+    - [ ] `If nothing waits on the owner and every read succeeded, then the system shall say so and still offer the other documents. If a read failed, then it shall name the failure and shall not say that nothing waits.`
     - [ ] `When the user applies filters for epic, goal, type, size, owner or repository, the system shall encode them in the URL.`
     - [ ] `When a Review URL carrying filters is opened, the system shall show the same filtered list.`
     - [ ] `If the held store's review command fails, then the system shall show the task-store items, name the failed read and its exit code, and shall not show an empty queue as "nothing to review".`

@@ -1,5 +1,5 @@
 import type { Issue } from "./model.js";
-import type { ReviewItem } from "./review.js";
+import { COSTS_OF_DELAY, type ReviewItem } from "./review.js";
 
 /** The next action each section holds, in the order the view draws them. */
 export const REVIEW_ACTIONS = ["answer", "unblock", "prompt"] as const;
@@ -165,11 +165,24 @@ function present(a: number | undefined, b: number | undefined, sign: number): nu
 const impactOf = (entry: ReviewQueueEntry): number | undefined =>
   typeof entry.impact === "number" && Number.isFinite(entry.impact) ? entry.impact : undefined;
 
-/** Priority first (P0 first), then impact (highest first), then age (oldest first), then id. */
+const costRankOf = (entry: ReviewQueueEntry): number | undefined => {
+  const level = entry.item?.costOfDelay;
+  return level === undefined ? undefined : COSTS_OF_DELAY.indexOf(level);
+};
+
+export const needsOwner = (entry: ReviewQueueEntry): boolean => entry.item?.kind === "decision";
+
+/**
+ * A stated cost of delay first (highest first, then oldest), then priority (P0 first), impact
+ * (highest first), age (oldest first) and id.
+ */
 export function compareQueueEntries(a: ReviewQueueEntry, b: ReviewQueueEntry): number {
   const ida = String(a.id ?? "");
   const idb = String(b.id ?? "");
+  const cost = costRankOf(a);
   return (
+    present(cost, costRankOf(b), 1) ||
+    (cost === undefined ? 0 : present(ageOf(a), ageOf(b), 1)) ||
     present(finitePriority(a.priority), finitePriority(b.priority), 1) ||
     present(impactOf(a), impactOf(b), -1) ||
     present(ageOf(a), ageOf(b), 1) ||

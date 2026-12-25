@@ -54,6 +54,15 @@
   margin: 0.75rem 0 0.25rem;
 }
 
+.bu-review-others {
+  margin-block-start: 1rem;
+}
+
+.bu-review-others > summary {
+  cursor: pointer;
+  padding-block: 0.5rem;
+}
+
 .bu-review-rows {
   list-style: none;
   margin: 0;

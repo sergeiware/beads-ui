@@ -249,17 +249,20 @@ export function ReviewPage({
           beads-ui.toml: {problem}
         </p>
       ))}
-      {payload === undefined && error === undefined ? (
-        <p className="app-review-loading" role="status">
-          <strong>Reading the review queue…</strong>
-          <span>Loading decisions, blockers and tasks from your stores.</span>
-        </p>
+      {payload === undefined ? (
+        error === undefined && (
+          <p className="app-review-loading" role="status">
+            <strong>Reading the review queue…</strong>
+            <span>Loading decisions, blockers and tasks from your stores.</span>
+          </p>
+        )
       ) : (
         <ReviewQueue
           state={state}
           onFilters={onFilters}
           options={options}
           {...(payload?.held.state === "unset" ? { heldUnset: payload.held.message } : {})}
+          readFailed={error !== undefined}
           actions={reviewActions}
           keymap={keymap}
           issueHref={issueHref}

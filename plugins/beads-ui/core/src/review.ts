@@ -62,6 +62,9 @@ export interface ReviewIssue {
 }
 
 /** One held item as the review verb prints it: its frontmatter keys, never its body. */
+export const COSTS_OF_DELAY = ["high", "medium", "low"] as const;
+export type CostOfDelay = (typeof COSTS_OF_DELAY)[number];
+
 export interface ReviewItem {
   path: string;
   store: string;
@@ -77,6 +80,8 @@ export interface ReviewItem {
   answeredAt?: string;
   answerRecordedIn?: string;
   decider?: string;
+  /** The highest `cost-of-delay` among the item's decision triage headers. */
+  costOfDelay?: CostOfDelay;
   /** current, superseded, escalated or ai-resolved, as the held store's compile chooses it. */
   selection: string;
   supersededBy?: string;
@@ -103,6 +108,14 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const text = (value: unknown): string | undefined =>
   typeof value === "string" && value !== "" ? value : undefined;
+
+function costOfDelayOf(decisions: unknown): CostOfDelay | undefined {
+  if (!Array.isArray(decisions)) return undefined;
+  const stated = decisions.map((one) =>
+    isRecord(one) && isRecord(one.triage) ? one.triage.cost_of_delay : undefined,
+  );
+  return COSTS_OF_DELAY.find((level) => stated.includes(level));
+}
 
 /** One item of the verb's `items`; undefined when a key every item carries is missing. */
 function itemOf(row: unknown): ReviewItem | undefined {
@@ -134,6 +147,9 @@ function itemOf(row: unknown): ReviewItem | undefined {
   if (recorded !== undefined) item.answerRecordedIn = recorded;
   const decider = text(row.decider);
   if (decider !== undefined) item.decider = decider;
+  const cost =
+    costOfDelayOf(row.decisions) ?? COSTS_OF_DELAY.find((level) => level === row.costOfDelay);
+  if (cost !== undefined) item.costOfDelay = cost;
   const superseded = text(row.superseded_by) ?? text(row.supersededBy);
   if (superseded !== undefined) item.supersededBy = superseded;
   const issue = reviewIssueOf(row.issue);
