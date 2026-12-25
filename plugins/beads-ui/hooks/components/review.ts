@@ -183,6 +183,7 @@ export function reviewList(
     Box({
       key: "review-view:heading",
       flexDirection: "row",
+      flexWrap: "wrap",
       columnGap: 2,
       children: present<RenderNode>([
         Text({

@@ -243,7 +243,8 @@ export function reviewSection(input: {
   const rows = held
     .slice(page * REVIEW_PAGE_ROWS, (page + 1) * REVIEW_PAGE_ROWS)
     .map(({ item, waitedOn }) => reviewRowOf(item, metaOf(item), waitedOn));
-  const count = held.length + blockers.length;
+  const links = blockers.filter((row) => row.key.startsWith("blocked-by:")).length;
+  const count = held.length + links + (transition === undefined ? 0 : 1);
   const section: ReviewSection = {
     heading: `${REVIEW_HEADING} (${count})`,
     rows,
@@ -378,11 +379,6 @@ const listMeta = (item: ReviewItem): string =>
     .filter((part): part is string => part !== undefined)
     .join(", ");
 
-const isoOf = (ms: number): string => {
-  const date = new Date(ms);
-  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
-};
-
 /**
  * The Review view's model. `items` are the snapshot's, inside its pair; `scoped` the ones the
  * session's scope keeps (D-38). `firstmate` draws the scope control: `pair` lists every item,
@@ -399,7 +395,8 @@ export function reviewListView(input: {
   page?: number;
   pageItems?: number;
   configured: boolean;
-  readAt?: number;
+  /** The snapshot's read time as a local stamp. */
+  readStamp?: string;
   note?: string;
   titleOf?: (id: string) => string | undefined;
 }): ReviewListView {
@@ -461,7 +458,7 @@ export function reviewListView(input: {
     view.unset = REVIEW_UNSET_TEXT;
     return view;
   }
-  if (input.readAt !== undefined) view.read = `held items read ${stampText(isoOf(input.readAt))}`;
+  if (input.readStamp !== undefined) view.read = `held items read ${stampText(input.readStamp)}`;
   if (input.note !== undefined) view.note = input.note;
   if (kept.length === 0) {
     view.empty =
