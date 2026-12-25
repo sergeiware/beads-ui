@@ -138,7 +138,7 @@ function routeOf(location: Location): Route {
   const store = params.get(STORE_PARAM) || undefined;
   const issue = /^issues\/(.+)$/.exec(path);
   if (issue?.[1] !== undefined) return { view: "issue", id: decodeURIComponent(issue[1]), store };
-  if (path === "held") return { view: "held", path: params.get("path") ?? "" };
+  if (path === "held") return { view: "held", path: params.get("id") ?? params.get("path") ?? "" };
   const view = VIEWS.find((entry) => entry.path !== "" && entry.path === path);
   const query = restOf(location.search);
   return { view: view?.view ?? "board", store, ...(query === "" ? {} : { query }) };
@@ -152,11 +152,13 @@ const withStore = (path: string, store: string | undefined, query?: string) => {
   return parts.length === 0 ? path : `${path}?${parts.join("&")}`;
 };
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const hrefOf = (route: Route): string =>
   route.view === "issue"
     ? withStore(`${base}issues/${encodeURIComponent(route.id)}`, route.store)
     : route.view === "held"
-      ? `${base}held?path=${encodeURIComponent(route.path)}`
+      ? `${base}held?${UUID_RE.test(route.path) ? "id" : "path"}=${encodeURIComponent(route.path)}`
       : withStore(
           `${base}${VIEWS.find((entry) => entry.view === route.view)?.path ?? ""}`,
           route.store,

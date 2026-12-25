@@ -2,11 +2,14 @@ import { describe, expect, test } from "claude-code/testing";
 import {
   DEFAULT_REVIEW_FILTER,
   groupReviewItems,
+  heldPathOf,
   initialReviewFilter,
   inPair,
+  itemKey,
   openItemsOf,
   openReviewIndex,
   parseReviewFilter,
+  parseReviewOutput,
   REVIEW_FILTER_KEYS,
   REVIEW_SORTS,
   type ReviewFilterState,
@@ -362,5 +365,45 @@ describe("the review indicator's count (T-2C.7)", () => {
       "by display id",
     ]);
     expect(openItemsOf(index, { id: "BU-3" })).toEqual([]);
+  });
+});
+
+describe("dual-format held item identity (id + path)", () => {
+  test("should accept an item identified by id without path and parse held:<uuid> waits", () => {
+    const uid = "11111111-2222-3333-4444-555555555555";
+    const parsed = parseReviewOutput(
+      JSON.stringify({
+        schema: 1,
+        fingerprint: "fp1",
+        host: "host-c",
+        pair: ["host-c"],
+        scope: "pair",
+        read_at: "2026-12-25T20:00:00Z",
+        items: [
+          {
+            id: uid,
+            kind: "decision",
+            status: "open",
+            session: "ops-vm-3@host-c",
+            machine: "host-c",
+            task: "BU-1",
+            title: "Use Postgres",
+            ask: "Approve",
+            created_at: "2026-12-25T20:00:00Z",
+            selection: "current",
+          },
+        ],
+      }),
+    );
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok && !parsed.value.unchanged) {
+      expect(parsed.value.items).toHaveLength(1);
+      const first = parsed.value.items[0];
+      expect(first?.id).toBe(uid);
+      expect(first?.path).toBe(uid);
+      if (first !== undefined) expect(itemKey(first)).toBe(uid);
+    }
+    expect(heldPathOf(`owner:held:${uid}`)).toBe(`held:${uid}`);
+    expect(heldPathOf(`decision:held:${uid}`)).toBe(`held:${uid}`);
   });
 });
