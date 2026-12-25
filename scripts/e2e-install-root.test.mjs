@@ -72,7 +72,7 @@ test("should run the install check, then tsc -p e2e, then Playwright, in npm run
   assert.doesNotMatch(rootScripts.test, /test:e2e|playwright/);
 });
 
-test("should run npm run test:e2e as a pre-push hook and as no pre-commit hook", () => {
+test("should run the selected browser specs as a pre-push hook and as no pre-commit hook", () => {
   const config = readFileSync(join(root, ".pre-commit-config.yaml"), "utf8");
   const defaults = config.match(/^default_stages: \[(.*)\]$/m)?.[1].split(/,\s*/) ?? [];
   const hooks = config
@@ -83,10 +83,10 @@ test("should run npm run test:e2e as a pre-push hook and as no pre-commit hook",
       entry: block.match(/^ {8}entry: (.*)$/m)?.[1] ?? "",
       stages: block.match(/^ {8}stages: \[(.*)\]$/m)?.[1].split(/,\s*/) ?? defaults,
     }));
-  const e2e = hooks.filter((hook) => /test:e2e|playwright/.test(hook.entry));
+  const e2e = hooks.filter((hook) => /e2e|playwright/.test(hook.entry));
   assert.deepEqual(
     e2e.map(({ id, entry, stages }) => ({ id, entry, stages })),
-    [{ id: "e2e", entry: "npm run test:e2e", stages: ["pre-push"] }],
+    [{ id: "e2e", entry: "node scripts/select-e2e.mjs", stages: ["pre-push"] }],
   );
   const atCommit = hooks.filter((hook) => hook.stages.includes("pre-commit"));
   assert.ok(atCommit.some((hook) => hook.id === "npm-test"));

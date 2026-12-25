@@ -47,11 +47,14 @@ npx tsc --noEmit    # type check of the whole repository
 The pre-commit hook runs `npm run test:commit` with `BEADS_UI_TEST_SCOPE=commit`: every package's
 Vitest suite and the script tests, where `apps/web` runs only its suites that start no server and
 make no store. Its server suites, the mod's `claude plugin test` loop and the Playwright specs take
-much longer, so they run at pre-push, in full, and not at commit: the `test-gate` hook runs every
-Vitest suite, the `mod-and-script-tests` hook the mod's loop and the script tests
-(`npm run test:push`), and the `e2e` hook every Playwright spec. Run `npm test` (no scope: every
-suite and the mod's loop) and `npm run test:e2e` yourself when you want their answer before you
-push.
+much longer, so they run at pre-push and not at commit: the `test-gate` hook runs the Vitest
+suites related to the change, the `mod-and-script-tests` hook the mod's loop and the script tests
+(`npm run test:push`), and the `e2e` hook the Playwright specs the change selects
+(`scripts/select-e2e.mjs`): the smoke specs, each changed spec, and the specs of each area in
+`apps/web/e2e/selection.json` that a changed path matches. `node scripts/select-e2e.mjs -l` prints
+the selection without running it. The `Full suite` workflow runs `npm test` nightly, and the
+browser suites too once the repository has an `E2E_LIBRARY_TOKEN` secret that can read the private
+test harness.
 
 `BEADS_UI_TEST_JOBS` (default 1, at most 2) bounds how many test processes `npm test`,
 `npm run test:e2e` and the test hooks start; a commit that stages only `docs/**` or `*.md` paths

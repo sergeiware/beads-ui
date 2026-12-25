@@ -1,0 +1,30 @@
+{
+  "smoke": ["board.spec.ts"],
+  "areas": [
+    { "match": "analytics|/cost\\.ts$", "specs": ["analytics.spec.ts"] },
+    { "match": "backlog|/rank\\.ts$", "specs": ["backlog.spec.ts", "rank.spec.ts"] },
+    {
+      "match": "board|movetomenu|/columns\\.ts$",
+      "specs": ["board.spec.ts", "responsive-board.spec.ts", "touch.spec.ts"]
+    },
+    {
+      "match": "detail|closeissue|inline-edit|composer|quickadd|/edits\\.ts$",
+      "specs": ["detail.spec.ts", "drafts.spec.ts"]
+    },
+    {
+      "match": "review|held|/queue|decision-options",
+      "specs": ["review.spec.ts", "review-interactions.spec.ts"]
+    },
+    { "match": "roadmap", "specs": ["roadmap.spec.ts"] },
+    { "match": "session|hosted", "specs": ["sessions.spec.ts"] },
+    { "match": "sprint|/views/|/views\\.ts$", "specs": ["views.spec.ts"] },
+    { "match": "commandpalette|keymap|/commands\\.ts$", "specs": ["palette.spec.ts"] },
+    { "match": "palette-pre", "specs": ["palette-preview.spec.ts"] },
+    { "match": "outcomes", "specs": ["outcomes.spec.ts"] },
+    { "match": "projects", "specs": ["projects.spec.ts"] },
+    { "match": "launcher|portal", "specs": ["launcher.spec.ts"] },
+    { "match": "shell|/app\\.css$|theme", "specs": ["shell.spec.ts", "tabs.spec.ts"] },
+    { "match": "allowlist|registry", "specs": ["stores.spec.ts"] },
+    { "match": "mcp", "specs": ["mcp-app.spec.ts"] }
+  ]
+}
