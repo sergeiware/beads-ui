@@ -1,0 +1,50 @@
+name: Full suite
+
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: [.github/workflows/full-suite.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  full-suite:
+    name: full-suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      E2E_LIBRARY_TOKEN: ${{ secrets.E2E_LIBRARY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install bd, Dolt and the Claude Code CLI
+        run: |
+          npm install -g @beads/bd@1.4.2 @anthropic-ai/claude-code
+          curl -fsSL https://github.com/dolthub/dolt/releases/download/v2.7.7/install.sh | sudo bash
+          git config --global user.name ci
+          git config --global user.email ci@example.com
+          dolt config --global --add user.name ci
+          dolt config --global --add user.email ci@example.com
+      - run: npm ci
+      - run: npm test
+      - name: Browser suites
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -z "$E2E_LIBRARY_TOKEN" ]; then
+            echo "::warning::Browser suites NOT run: set the E2E_LIBRARY_TOKEN secret (read access to the private test harness)."
+            echo "Browser suites NOT run: no E2E_LIBRARY_TOKEN secret." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config --global url."https://x-access-token:${E2E_LIBRARY_TOKEN}@github.com/sergeiwallace/".insteadOf https://github.com/sergeiwallace/
+          npm run e2e:install -w apps/web
+          npx --prefix apps/web/e2e playwright install-deps chromium
+          npm run test:e2e
