@@ -6,6 +6,21 @@ Node server on your own machine; Roadmap, Analytics and Sessions read one store 
 reads and writes through `bd`, so it needs `bd` on your `PATH` and at least one repository with a
 `.beads` store. To run it in a container instead, see [Docker Compose](#docker-compose).
 
+## Develop with hot reload
+
+After `npm ci`:
+
+```sh
+node apps/web/dev/start.mjs
+```
+
+It serves <http://127.0.0.1:5317/> with a throwaway demo store under the temp directory and its own
+settings, so it touches none of your stores. An edit to a stylesheet shows without a reload; an edit
+to a component reloads the page where React cannot swap it in place; an edit under
+`apps/web/server/` restarts the API server. `node apps/web/dev/start.mjs -s <dir>` serves the store in `<dir>`
+with your own `beads-ui.toml` (the tables below) and writes to that store. `-p <port>` moves the
+page to another port.
+
 ## Set up once
 
 In a checkout of this repository:
@@ -617,7 +632,7 @@ other address. This needs a Linux Docker host, or Docker Desktop with host netwo
 ```sh
 npm run e2e:install -w apps/web   # once: apps/web/e2e's own install, the harness library and Chromium
 npm test                          # the Vitest suites, the web server suite included
-npm run test:e2e                  # the Playwright specs, in full
+npm run test:e2e                  # every Playwright spec; a push runs only the selected ones
 ```
 
 `apps/web/e2e/` is its own install root, outside the npm workspaces, because it alone depends on the
