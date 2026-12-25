@@ -198,7 +198,8 @@ directory. The design doc records when the core moves to its own package.
 npm ci
 npm run lint
 npm test
-npm run test:e2e   # the browser suites; the pre-push hook runs them too
+node apps/web/dev/start.mjs   # hot reload on a throwaway demo store: http://127.0.0.1:5317/
+npm run test:e2e   # every browser suite; the pre-push hook runs only the ones your change selects
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules on the shared core and on secrets.

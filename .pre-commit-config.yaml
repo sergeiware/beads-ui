@@ -111,8 +111,8 @@ repos:
         always_run: false
         exclude: '^(\.claude/|\.copier-answers\.yml$|\.github/actionlint\.yaml$|setup\.sh$|docs/prompts/|docs/adr/template/|docs/procedures/comment-ratchet\.md$|scripts/(comment_ratchet|check_ruff_version_sync)\.py$)'
       - id: e2e
-        name: npm run test:e2e (the web app's Playwright suites, in full)
-        entry: npm run test:e2e
+        name: the Playwright specs the push selects, plus the smoke specs
+        entry: node scripts/select-e2e.mjs
         language: system
         stages: [pre-push]
         pass_filenames: false
