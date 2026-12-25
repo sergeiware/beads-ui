@@ -101,6 +101,10 @@ async function heldFiles(dir: string, repo: string) {
   );
 }
 
+async function openOthers(page: Page) {
+  await page.getByText(/^Other documents and tasks/).click();
+}
+
 const reviewTest = test.extend<{ review: ReviewApp }>({
   review: async ({ configHome, page }, use) => {
     const { store, ids, queue, served } = await unbudgeted(async () => {
@@ -235,6 +239,7 @@ reviewTest.describe("the Review view", () => {
       if ((page.viewportSize()?.width ?? 0) < 600) {
         await page.getByRole("button", { name: /Back to the list/ }).click();
       }
+      await openOthers(page);
       await page.getByLabel("Type").selectOption("bug");
       await expect(page).toHaveURL(/[?&]type=bug/);
       await expect(page.locator(`[data-entry$=":${ids.running}"]`).first()).toBeVisible();
@@ -252,6 +257,7 @@ reviewTest.describe("the Review view", () => {
       if ((page.viewportSize()?.width ?? 0) < 600) {
         await page.getByRole("button", { name: /Back to the list/ }).click();
       }
+      await openOthers(page);
       await page.locator(`button[data-entry$=":${ids.running}"]`).click();
       await page.getByRole("button", { name: "Write a prompt" }).click();
       const editor = page.getByLabel("Prompt text");
@@ -285,6 +291,7 @@ reviewTest.describe("the Review view", () => {
       if ((page.viewportSize()?.width ?? 0) < 600) {
         await page.getByRole("button", { name: /Back to the list/ }).click();
       }
+      await openOthers(page);
       await page.locator(`button[data-entry$=":${ids.running}"]`).click();
       const catalog = page.waitForResponse(
         (response) => new URL(response.url()).pathname === "/api/dispatch/skills",
@@ -318,6 +325,7 @@ reviewTest.describe("the Review view", () => {
       if ((page.viewportSize()?.width ?? 0) < 600) {
         await page.getByRole("button", { name: /Back to the list/ }).click();
       }
+      await openOthers(page);
       await page.locator(`button[data-entry$=":${ids.running}"]`).click();
       await page.getByRole("button", { name: "Write a prompt" }).click();
       await expect(page.getByLabel("Prompt text")).toBeFocused();
@@ -342,6 +350,7 @@ reviewTest.describe("the Review view", () => {
       if ((page.viewportSize()?.width ?? 0) < 600) {
         await page.getByRole("button", { name: /Back to the list/ }).click();
       }
+      await openOthers(page);
       await page.locator(`button[data-entry$=":${ids.blocked}"]`).click();
       await page.getByLabel("Resolution").fill("The space is approved.");
       await page.getByLabel(/Next-step prompt/).fill("Publish the drafts.");

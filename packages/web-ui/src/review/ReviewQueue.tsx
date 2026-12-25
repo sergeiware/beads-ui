@@ -3,6 +3,8 @@ import {
   type DecisionOptionsOutput,
   isReviewBlocked,
   type Keymap,
+  NOTHING_TO_REVIEW,
+  needsOwner,
   optionCardMode,
   optionsForItem,
   parseDecisionOptions,
@@ -56,6 +58,37 @@ const FILTER_LABELS: Readonly<Record<ReviewQueueFilterKey, string>> = {
   impact: "Impact (Beads value)",
   "blocked-state": "Blocked state",
 };
+
+const NOTHING_WAITS = "Nothing waits on you.";
+
+type GroupName = ReviewAction | "documents";
+
+interface Group {
+  name: GroupName;
+  action: ReviewAction;
+  label: string;
+  entries: ReviewQueueEntry[];
+}
+
+function ownerFirst(sections: readonly { action: ReviewAction; entries: ReviewQueueEntry[] }[]) {
+  const main: Group = {
+    name: "answer",
+    action: "answer",
+    label: SECTION_LABELS.answer,
+    entries: [],
+  };
+  const others: Group[] = [];
+  for (const { action, entries } of sections) {
+    if (action === "answer") {
+      main.entries = entries.filter(needsOwner);
+      const documents = entries.filter((entry) => !needsOwner(entry));
+      if (documents.length > 0) {
+        others.push({ name: "documents", action, label: "Documents", entries: documents });
+      }
+    } else others.push({ name: action, action, label: SECTION_LABELS[action], entries });
+  }
+  return { main, others };
+}
 
 const PAGE_SIZE = 15;
 const ORDER_STORAGE = "beads-ui.review-order";
@@ -111,6 +144,7 @@ export interface ReviewQueueProps {
   options: OptionsRead;
   /** Why held items are not read at all (no `[review] command`), when they are not. */
   heldUnset?: string;
+  readFailed?: boolean;
   actions: ReviewActions;
   keymap: Keymap;
   issueHref?: (entry: ReviewQueueEntry) => string | undefined;
@@ -252,6 +286,7 @@ export function ReviewQueue({
   onFilters,
   options,
   heldUnset,
+  readFailed = false,
   actions,
   keymap,
   issueHref,
@@ -261,9 +296,13 @@ export function ReviewQueue({
   const [sort, setSort] = useState<ReviewQueueSort>(() =>
     manual.length > 0 ? "manual" : "priority",
   );
-  const [pages, setPages] = useState<Partial<Record<ReviewAction, number>>>({});
+  const [pages, setPages] = useState<Partial<Record<GroupName, number>>>({});
+  const [othersOpen, setOthersOpen] = useState(false);
   const view = useMemo(() => reviewQueueView(state, sort, manual), [state, sort, manual]);
-  const ordered = useMemo(() => view.sections.flatMap((section) => section.entries), [view]);
+  const { main, others } = useMemo(() => ownerFirst(view.sections), [view]);
+  const groups = useMemo(() => [main, ...others], [main, others]);
+  const ordered = useMemo(() => groups.flatMap((group) => group.entries), [groups]);
+  const otherCount = ordered.length - main.entries.length;
   const [selectedKey, setSelectedKey] = useState<string | undefined>(undefined);
   const [showing, setShowing] = useState<"list" | "detail">("detail");
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
@@ -281,17 +320,16 @@ export function ReviewQueue({
       setSelectedKey(entry.key);
       setShowing(focusRow ? "list" : "detail");
       setRowFocus(focusRow ? entry.key : undefined);
-      const index = view.sections
-        .find(({ action }) => action === entry.action)
-        ?.entries.indexOf(entry);
-      if (index !== undefined && index >= 0) {
-        const page = Math.floor(index / PAGE_SIZE);
+      const group = groups.find((one) => one.entries.includes(entry));
+      if (group !== undefined) {
+        if (group.name !== "answer") setOthersOpen(true);
+        const page = Math.floor(group.entries.indexOf(entry) / PAGE_SIZE);
         setPages((current) =>
-          current[entry.action] === page ? current : { ...current, [entry.action]: page },
+          current[group.name] === page ? current : { ...current, [group.name]: page },
         );
       }
     },
-    [view.sections],
+    [groups],
   );
 
   useEffect(() => {
@@ -318,13 +356,13 @@ export function ReviewQueue({
     setManual(next);
     saveOrder(next);
     setSort("manual");
-    setPages((current) => ({
-      ...current,
-      [entry.action]: Math.floor(
-        (view.sections.find(({ action }) => action === entry.action)?.entries.indexOf(target) ??
-          0) / PAGE_SIZE,
-      ),
-    }));
+    const group = groups.find((one) => one.entries.includes(target));
+    if (group !== undefined) {
+      setPages((current) => ({
+        ...current,
+        [group.name]: Math.floor(group.entries.indexOf(target) / PAGE_SIZE),
+      }));
+    }
     requestAnimationFrame(() => rowButtons.current.get(entry.key)?.focus());
   }
 
@@ -410,8 +448,148 @@ export function ReviewQueue({
       : undefined;
   const href = selected === undefined ? undefined : issueHref?.(selected);
 
+  const failed = readFailed || view.failureLines.length > 0;
+  const nothingWaits =
+    !failed && heldUnset === undefined && main.entries.length === 0 && view.query === "";
+  const emptyText = nothingWaits
+    ? NOTHING_WAITS
+    : readFailed || view.emptyText === NOTHING_TO_REVIEW
+      ? undefined
+      : view.emptyText;
+  const outcomeChosen = (state.filters.outcome ?? []).length > 0;
+  const unpicked = !outcomeChosen && selectedKey === undefined && main.entries.length === 0;
+
+  const renderGroup = (section: Group) => {
+    const pageCount = Math.ceil(section.entries.length / PAGE_SIZE);
+    const page = Math.min(pages[section.name] ?? 0, Math.max(0, pageCount - 1));
+    const start = page * PAGE_SIZE;
+    const visible = section.entries.slice(start, start + PAGE_SIZE);
+    return (
+      <section key={section.name} className="bu-review-section" aria-label={section.label}>
+        <h2 className="bu-review-heading">
+          {section.label} ({section.entries.length})
+        </h2>
+        <ul className="bu-review-rows">
+          {visible.map((entry, index) => {
+            const itemOptions =
+              options.state === "ok" && entry.item !== undefined
+                ? optionsForItem(options.output, entry.item.path)
+                : undefined;
+            const recommendations =
+              itemOptions?.cards.flatMap((card) =>
+                card.options
+                  .filter((option) => option.recommended)
+                  .map((option) => `${card.id} (${option.key}) ${option.label}`),
+              ) ?? [];
+            const canPick = recommendations.length > 0 && approvable(entry, options) !== undefined;
+            const previous = section.entries[start + index - 1];
+            const next = section.entries[start + index + 1];
+            return (
+              <li
+                key={entry.key}
+                className="bu-review-row"
+                aria-current={entry.key === selected?.key ? "true" : undefined}
+              >
+                {section.action === "answer" && (
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${entry.title} for approve recommendations`}
+                    disabled={!canPick}
+                    checked={picked.has(entry.key)}
+                    onChange={() => togglePick(entry)}
+                  />
+                )}
+                <button
+                  type="button"
+                  className="bu-review-open"
+                  data-entry={entry.key}
+                  ref={(node) => {
+                    if (node === null) rowButtons.current.delete(entry.key);
+                    else rowButtons.current.set(entry.key, node);
+                  }}
+                  onKeyDown={(event) => moveFocus(event, entry)}
+                  onClick={() => {
+                    select(entry);
+                    if (entry.action !== "answer" || (itemOptions?.cards.length ?? 0) === 0) {
+                      requestAnimationFrame(() => detailHeading.current?.focus());
+                    }
+                  }}
+                >
+                  <span className="bu-review-priority">
+                    {entry.priority === undefined ? "P-" : `P${entry.priority}`}
+                  </span>{" "}
+                  <span className="bu-review-kind">{entry.kind}</span>{" "}
+                  <span className="bu-review-title">{entry.title}</span>{" "}
+                  {entry.source === "task" && <span className="bu-dim">{entry.id}</span>}
+                  {entry.impact !== undefined && (
+                    <span className="bu-review-tag">Impact {entry.impact}</span>
+                  )}
+                  {isReviewBlocked(entry) && <span className="bu-review-tag">Blocked</span>}
+                  {recommendations.length > 0 && (
+                    <span className="bu-review-recommendation">
+                      Recommended: {recommendations.join(" · ")}
+                    </span>
+                  )}
+                </button>
+                {section.action !== "prompt" && section.entries.length > 1 && (
+                  <div className="bu-review-move">
+                    <button
+                      type="button"
+                      className="bu-button"
+                      aria-label={`Move ${entry.title} up`}
+                      disabled={previous === undefined}
+                      onClick={() => {
+                        if (previous !== undefined) reorder(entry, previous);
+                      }}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="bu-button"
+                      aria-label={`Move ${entry.title} down`}
+                      disabled={next === undefined}
+                      onClick={() => {
+                        if (next !== undefined) reorder(entry, next);
+                      }}
+                    >
+                      ↓
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {pageCount > 1 && (
+          <div className="bu-review-pages">
+            <button
+              type="button"
+              className="bu-button"
+              disabled={page === 0}
+              onClick={() => setPages({ ...pages, [section.name]: page - 1 })}
+            >
+              Previous page
+            </button>
+            <span aria-live="polite">
+              Page {page + 1} of {pageCount}
+            </span>
+            <button
+              type="button"
+              className="bu-button"
+              disabled={page + 1 === pageCount}
+              onClick={() => setPages({ ...pages, [section.name]: page + 1 })}
+            >
+              Next page
+            </button>
+          </div>
+        )}
+      </section>
+    );
+  };
+
   return (
-    <div className="bu-review" data-showing={selected === undefined ? "list" : showing}>
+    <div className="bu-review" data-showing={selected === undefined || unpicked ? "list" : showing}>
       <div className="bu-review-list">
         <Filters
           state={state}
@@ -447,146 +625,24 @@ export function ReviewQueue({
             ))}
           </ul>
         )}
-        {view.emptyText !== undefined && (
+        {emptyText !== undefined && (
           <p className="bu-dim" role="status">
-            {view.emptyText}
+            {emptyText}
           </p>
         )}
-        {view.sections.map((section) => {
-          const pageCount = Math.ceil(section.entries.length / PAGE_SIZE);
-          const page = Math.min(pages[section.action] ?? 0, Math.max(0, pageCount - 1));
-          const start = page * PAGE_SIZE;
-          const visible = section.entries.slice(start, start + PAGE_SIZE);
-          return (
-            <section
-              key={section.action}
-              className="bu-review-section"
-              aria-label={SECTION_LABELS[section.action]}
-            >
-              <h2 className="bu-review-heading">
-                {SECTION_LABELS[section.action]} ({section.entries.length})
-              </h2>
-              <ul className="bu-review-rows">
-                {visible.map((entry, index) => {
-                  const itemOptions =
-                    options.state === "ok" && entry.item !== undefined
-                      ? optionsForItem(options.output, entry.item.path)
-                      : undefined;
-                  const recommendations =
-                    itemOptions?.cards.flatMap((card) =>
-                      card.options
-                        .filter((option) => option.recommended)
-                        .map((option) => `${card.id} (${option.key}) ${option.label}`),
-                    ) ?? [];
-                  const canPick =
-                    recommendations.length > 0 && approvable(entry, options) !== undefined;
-                  const previous = section.entries[start + index - 1];
-                  const next = section.entries[start + index + 1];
-                  return (
-                    <li
-                      key={entry.key}
-                      className="bu-review-row"
-                      aria-current={entry.key === selected?.key ? "true" : undefined}
-                    >
-                      {section.action === "answer" && (
-                        <input
-                          type="checkbox"
-                          aria-label={`Select ${entry.title} for approve recommendations`}
-                          disabled={!canPick}
-                          checked={picked.has(entry.key)}
-                          onChange={() => togglePick(entry)}
-                        />
-                      )}
-                      <button
-                        type="button"
-                        className="bu-review-open"
-                        data-entry={entry.key}
-                        ref={(node) => {
-                          if (node === null) rowButtons.current.delete(entry.key);
-                          else rowButtons.current.set(entry.key, node);
-                        }}
-                        onKeyDown={(event) => moveFocus(event, entry)}
-                        onClick={() => {
-                          select(entry);
-                          if (entry.action !== "answer" || (itemOptions?.cards.length ?? 0) === 0) {
-                            requestAnimationFrame(() => detailHeading.current?.focus());
-                          }
-                        }}
-                      >
-                        <span className="bu-review-priority">
-                          {entry.priority === undefined ? "P-" : `P${entry.priority}`}
-                        </span>{" "}
-                        <span className="bu-review-kind">{entry.kind}</span>{" "}
-                        <span className="bu-review-title">{entry.title}</span>{" "}
-                        {entry.source === "task" && <span className="bu-dim">{entry.id}</span>}
-                        {entry.impact !== undefined && (
-                          <span className="bu-review-tag">Impact {entry.impact}</span>
-                        )}
-                        {isReviewBlocked(entry) && <span className="bu-review-tag">Blocked</span>}
-                        {recommendations.length > 0 && (
-                          <span className="bu-review-recommendation">
-                            Recommended: {recommendations.join(" · ")}
-                          </span>
-                        )}
-                      </button>
-                      {section.action !== "prompt" && section.entries.length > 1 && (
-                        <div className="bu-review-move">
-                          <button
-                            type="button"
-                            className="bu-button"
-                            aria-label={`Move ${entry.title} up`}
-                            disabled={previous === undefined}
-                            onClick={() => {
-                              if (previous !== undefined) reorder(entry, previous);
-                            }}
-                          >
-                            ↑
-                          </button>
-                          <button
-                            type="button"
-                            className="bu-button"
-                            aria-label={`Move ${entry.title} down`}
-                            disabled={next === undefined}
-                            onClick={() => {
-                              if (next !== undefined) reorder(entry, next);
-                            }}
-                          >
-                            ↓
-                          </button>
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              {pageCount > 1 && (
-                <div className="bu-review-pages">
-                  <button
-                    type="button"
-                    className="bu-button"
-                    disabled={page === 0}
-                    onClick={() => setPages({ ...pages, [section.action]: page - 1 })}
-                  >
-                    Previous page
-                  </button>
-                  <span aria-live="polite">
-                    Page {page + 1} of {pageCount}
-                  </span>
-                  <button
-                    type="button"
-                    className="bu-button"
-                    disabled={page + 1 === pageCount}
-                    onClick={() => setPages({ ...pages, [section.action]: page + 1 })}
-                  >
-                    Next page
-                  </button>
-                </div>
-              )}
-            </section>
-          );
-        })}
+        {renderGroup(main)}
+        {otherCount > 0 && (
+          <details
+            className="bu-review-others"
+            open={othersOpen || outcomeChosen}
+            onToggle={(event) => setOthersOpen(event.currentTarget.open)}
+          >
+            <summary>Other documents and tasks ({otherCount})</summary>
+            {others.map(renderGroup)}
+          </details>
+        )}
       </div>
-      <section className="bu-review-detail" aria-label="Review item">
+      <section className="bu-review-detail" aria-label="Review item" hidden={unpicked}>
         <button
           type="button"
           className="bu-button bu-review-back"
