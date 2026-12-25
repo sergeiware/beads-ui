@@ -37,6 +37,12 @@ jobs:
           dolt config --global --add user.name ci
           dolt config --global --add user.email ci@example.com
       - run: npm ci
+      - name: Give the store tests a store of their own
+        run: |
+          mv .beads "$RUNNER_TEMP/beads-tracked"
+          bd init --non-interactive --skip-hooks --skip-agents -p ci
+          bd create "First CI issue"
+          bd create "Second CI issue"
       - name: Every suite
         run: |
           if [ -z "$E2E_LIBRARY_TOKEN" ]; then
