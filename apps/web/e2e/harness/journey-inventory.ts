@@ -102,7 +102,7 @@ export const SPEC_TITLES: readonly (readonly [string, string])[] = [
   ["review-interactions.spec.ts", "should sort and filter by priority, impact, and blocked state"],
   [
     "review-interactions.spec.ts",
-    "should reorder decisions and blockers and retain their manual order",
+    "should reorder decisions and blocked tasks and retain their manual order",
   ],
   [
     "review-interactions.spec.ts",
@@ -140,6 +140,14 @@ export const SPEC_TITLES: readonly (readonly [string, string])[] = [
   [
     "review.spec.ts",
     "should unblock a task with a resolution and hold its next-step prompt until the unblock is acted on",
+  ],
+  [
+    "review-owner.spec.ts",
+    "should list only the owner's decisions, costliest then oldest, and keep the rest aside",
+  ],
+  [
+    "review-owner.spec.ts",
+    "should say nothing waits, then show an error and not that when a read fails",
   ],
   [
     "roadmap.spec.ts",

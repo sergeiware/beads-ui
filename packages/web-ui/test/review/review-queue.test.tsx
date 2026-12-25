@@ -111,6 +111,11 @@ describe("the Review queue", () => {
   });
 });
 
+const pickTask = () =>
+  fireEvent.click(
+    document.querySelector('button[data-entry="task:work-repo:w-1"]') as HTMLButtonElement,
+  );
+
 describe("unblocking from the Review queue", () => {
   it("should send the resolution and the next-step prompt for the task's owning session", async () => {
     const done = actions({
@@ -119,6 +124,7 @@ describe("unblocking from the Review queue", () => {
       ),
     });
     renderReview({ state: loaded([taskOf(issue("w-1", { status: "blocked" }))]), actions: done });
+    pickTask();
     fireEvent.change(screen.getByLabelText("Resolution"), {
       target: { value: "the space is approved" },
     });
@@ -140,6 +146,7 @@ describe("unblocking from the Review queue", () => {
       unblock: vi.fn(() => Promise.reject(new Error("w-1 is open, not blocked"))),
     });
     renderReview({ state: loaded([taskOf(issue("w-1", { status: "blocked" }))]), actions: done });
+    pickTask();
     fireEvent.change(screen.getByLabelText("Resolution"), { target: { value: "done" } });
     fireEvent.click(screen.getByRole("button", { name: "Unblock" }));
     expect((await screen.findByRole("alert")).textContent).toBe(
@@ -170,6 +177,7 @@ describe("unblocking from the Review queue", () => {
       ),
     });
     renderReview({ state: loaded([taskOf(issue("w-1", { status: "blocked" }))]), actions: done });
+    pickTask();
     fireEvent.change(screen.getByLabelText("Resolution"), { target: { value: "done" } });
     fireEvent.change(screen.getByLabelText(/Next-step prompt/), { target: { value: "next" } });
     fireEvent.click(screen.getByRole("button", { name: "Unblock" }));
@@ -188,6 +196,7 @@ describe("unblocking from the Review queue", () => {
       ),
     });
     renderReview({ state: loaded([taskOf(issue("w-1", { status: "blocked" }))]), actions: done });
+    pickTask();
     fireEvent.change(screen.getByLabelText("Resolution"), { target: { value: "done" } });
     fireEvent.click(screen.getByRole("button", { name: "Unblock" }));
     expect(

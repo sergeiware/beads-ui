@@ -513,6 +513,7 @@ export {
   isReviewBlocked,
   matchesQueueFilters,
   NOTHING_TO_REVIEW,
+  needsOwner,
   normalizeQueueFilters,
   QUEUE_FILTER_KEYS,
   REVIEW_ACTIONS,

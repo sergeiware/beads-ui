@@ -630,3 +630,49 @@ describe("POST /api/dispatch/unblock (T-W1.6)", () => {
     }
   });
 });
+
+describe("GET /api/review for the owner's list", () => {
+  const triage = (...levels: (string | null)[]) =>
+    levels.map((level, index) => ({
+      id: `D-${index}`,
+      triage: level === null ? null : { cost_of_delay: level },
+      triage_diagnostics: [],
+    }));
+
+  it("should carry each decision's highest cost of delay and leave out an item waiting on a decider", async () => {
+    await writeHeld({
+      "review.json": JSON.stringify({
+        schema: 1,
+        fingerprint: "f2",
+        host: "host-c",
+        pair: ["host-c"],
+        scope: "pair",
+        read_at: "2026-11-09T12:00:00Z",
+        stores: {
+          [repoName(store.dir)]: { path: "/stores/held/docs/held", status: "ok", error: null },
+        },
+        items: [
+          reviewItem("two-costs", { decisions: triage("low", "high") }),
+          reviewItem("no-header", { decisions: triage(null) }),
+          reviewItem("waiting-on-decider", {
+            decider: "other:decider",
+            selection: "escalated",
+          }),
+          reviewItem("sent-on", { decider: "other:decider", decisions: triage("medium") }),
+        ],
+      }),
+    });
+    try {
+      const body = (await get("/api/review")).json() as {
+        held: { rows: { item: { path: string; costOfDelay?: string } }[] };
+      };
+      expect(body.held.rows.map((row) => [row.item.path, row.item.costOfDelay])).toEqual([
+        [itemPath("two-costs"), "high"],
+        [itemPath("no-header"), undefined],
+        [itemPath("sent-on"), "medium"],
+      ]);
+    } finally {
+      await resetHeld();
+    }
+  });
+});
