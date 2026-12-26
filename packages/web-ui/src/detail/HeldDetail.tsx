@@ -1,6 +1,6 @@
 import { type ItemOptions, type OptionCard, optionCardMode } from "@beads-ui/core";
 import type { ReactNode } from "react";
-import { Markdown } from "./Markdown.tsx";
+import { InlineCodeText, Markdown } from "./Markdown.tsx";
 
 /** A read the held detail was drawn without, named by its command, store and exit code. */
 export interface HeldReadFailure {
@@ -58,19 +58,25 @@ function CardSummary({ card }: { card: OptionCard }) {
   return (
     <section className="bu-option-card" aria-label={`${card.id} ${card.title}`}>
       <h2 className="bu-option-card-title">
-        <a href={`#${card.anchor}`}>{card.id}</a> {card.title}
+        <a href={`#${card.anchor}`}>{card.id}</a> <InlineCodeText text={card.title} />
       </h2>
       <ol className="bu-option-list">
         {card.options.map((option) => (
           <li key={option.key} data-recommended={option.recommended || undefined}>
             {option.number !== undefined && <kbd>{option.number}</kbd>} ({option.key}){" "}
-            {option.label}
+            <InlineCodeText text={option.label} />
             {option.recommended && <span className="bu-recommended"> recommended</span>}
           </li>
         ))}
       </ol>
     </section>
   );
+}
+
+function storeLabel(store: string): string {
+  const trimmed = store.replace(/\/+$/, "");
+  const parts = trimmed.split("/");
+  return parts[parts.length - 1] || store;
 }
 
 /**
@@ -95,22 +101,15 @@ export function HeldDetail(props: HeldDetailProps) {
     ["Status", item.status],
     ["Session", item.session],
     ["Task", item.task],
-    ...(props.store === undefined ? [] : ([["Store", props.store]] as [string, string][])),
+    ...(props.store === undefined
+      ? []
+      : ([["Store", storeLabel(props.store)]] as [string, string][])),
   ];
   return (
     <article className="bu-detail bu-held-detail" aria-labelledby="bu-held-title">
-      <p className="bu-id">{item.path}</p>
       <h1 id="bu-held-title" className="bu-detail-title">
         {item.title}
       </h1>
-      <dl className="bu-fields">
-        {fields.map(([label, value]) => (
-          <div key={label} className="bu-field">
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
       {props.optionsError !== undefined && <Failure failure={props.optionsError} />}
       {props.options?.error !== undefined && (
         <p className="bu-read-error" role="alert">
@@ -123,6 +122,18 @@ export function HeldDetail(props: HeldDetailProps) {
           {props.renderCard === undefined ? <CardSummary card={card} /> : props.renderCard(card)}
         </div>
       ))}
+      <dl className="bu-fields bu-held-fields">
+        {fields.map(([label, value]) => (
+          <div key={label} className="bu-field">
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <details className="bu-held-path-details">
+        <summary className="bu-dim">File path</summary>
+        <p className="bu-id bu-held-path">{item.path}</p>
+      </details>
       <section aria-labelledby="bu-held-body">
         <h2 id="bu-held-body">Body</h2>
         {props.bodyError !== undefined ? (
