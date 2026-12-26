@@ -1,0 +1,54 @@
+name: Sections package
+
+on:
+  push:
+    branches: [main]
+    paths: [packages/sections/**, packages/web-ui/src/*.css, plugins/beads-ui/core/src/**]
+
+permissions: {}
+
+concurrency:
+  group: sections-package
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build -w packages/sections
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sections
+          path: packages/sections/dist
+          if-no-files-found: error
+          retention-days: 1
+
+  tag:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: sections
+          path: packages/sections/dist
+      - name: Push a tag when the package changed
+        working-directory: packages/sections
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: node publish-tag.mjs
