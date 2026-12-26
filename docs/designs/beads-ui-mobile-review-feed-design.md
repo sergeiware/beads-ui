@@ -481,7 +481,7 @@ Not a new sub-system: the feed is a view of the beads-ui web app, and its rankin
 <!-- doc:ac-rigor:mirror:begin -->
 - Ship each AC as an executable test where feasible; commit failing tests first.
 - Mandate at least one NON-MOCKED behavioral assertion per behavior; do not mock the primary inputs; gate on mutation score, and treat line coverage as a floor, not a target.
-- Spec the WHAT (I/O, edge cases, failure paths, parity), NOT the HOW (internal data structures, algorithm, naming); over-constraining internals degrades quality.
+- Spec the contract: input and output, edge cases, failure paths, parity, and every file path, name, signature, message and exit code that crosses a module boundary. Leave function bodies, private helpers and algorithms to the builder, unless a caller would notice the difference.
 - Exit gates are harness-enforced, runnable predicates (run the suite; fresh-context diff review against the ACs), never self-declared "done".
 - The full standard is `task-authoring-standards.md` § Spec-Rigor Standards (research R-1780610095). **Always check that live source directly before relying on this reminder; this mirrored block itself can drift out of date and must never be treated as authoritative on its own.**
 <!-- doc:ac-rigor:mirror:end -->
