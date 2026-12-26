@@ -1096,7 +1096,15 @@ async function answerProgress(
   )
     return undefined;
   const { saved, sent_to_session, delivery, task_status, store_published } = data;
-  return { saved, sent_to_session, delivery, task_status, store_published };
+  return {
+    saved,
+    sent_to_session,
+    delivery,
+    task_status,
+    store_published,
+    ...(typeof data.failed === "boolean" ? { failed: data.failed } : {}),
+    ...(typeof data.failure === "string" ? { failure: data.failure } : {}),
+  };
 }
 
 const answeringUnset = (): ApiReply => ({

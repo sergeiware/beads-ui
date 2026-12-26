@@ -57,7 +57,7 @@ export function HeldBody({ body }: { body: BodyRead }) {
   );
 }
 
-const published = (status: AnswerProgress) => status.store_published;
+const settled = (status: AnswerProgress) => status.store_published || Boolean(status.failed);
 
 function WorkflowProgress({
   workflow,
@@ -68,11 +68,17 @@ function WorkflowProgress({
   read: HeldAnswerProps["readProgress"];
   pollMs?: number;
 }) {
-  const { status: progress, error } = usePolledStatus(workflow.workflowId, read, published, pollMs);
+  const { status: progress, error } = usePolledStatus(workflow.workflowId, read, settled, pollMs);
 
   return (
     <div className="bu-dim" role="status">
-      <p>{progress?.saved ? "Answer saved" : "Answer workflow started"}</p>
+      {progress?.failed ? (
+        <p className="bu-read-error" role="alert">
+          Answer failed to save{progress.failure ? `: ${progress.failure}` : ""}
+        </p>
+      ) : (
+        <p>{progress?.saved ? "Answer saved" : "Answer workflow started"}</p>
+      )}
       <p>Recipient: {progress?.sent_to_session || workflow.recipient || "Fallback session"}</p>
       {progress !== undefined && (
         <>
