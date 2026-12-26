@@ -139,6 +139,26 @@ function components(ids: ReadonlyMap<number, string>): Components {
   };
 }
 
+export function InlineCodeText({ text }: { text: string }) {
+  if (!text.includes("`")) return text;
+  const nodes: ReactNode[] = [];
+  const pattern = /`([^`]+)`/g;
+  let last = 0;
+  let match = pattern.exec(text);
+  while (match !== null) {
+    if (match.index > last) nodes.push(text.slice(last, match.index));
+    nodes.push(
+      <code key={`code-${match.index}`} className="bu-inline-code">
+        {match[1]}
+      </code>,
+    );
+    last = match.index + match[0].length;
+    match = pattern.exec(text);
+  }
+  if (last < text.length) nodes.push(text.slice(last));
+  return <>{nodes}</>;
+}
+
 export interface MarkdownProps {
   /** A task's or held item's Markdown, as the store holds it. */
   text: string;

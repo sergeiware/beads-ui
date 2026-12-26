@@ -162,6 +162,29 @@ describe("a held decision's option card", () => {
     ).toBe(true);
   });
 
+  it("should render backticked names inside option labels as inline code without raw backticks", async () => {
+    const codeDecision = {
+      ...DECISION,
+      options: [
+        ["a", "`antigravy` with `gravy` CLI"],
+        ["b", "`zerog`"],
+      ] as [string, string][],
+      recommended: "a",
+    };
+    renderReview({
+      state: loaded([decisionWithTask(held)]),
+      stdout: optionsStdout([{ path: held.path, decisions: [codeDecision] }]),
+    });
+    const options = within(await waitFor(card)).getAllByRole("radio");
+    expect(options[0]?.textContent).not.toContain("`");
+    expect(
+      Array.from(options[0]?.querySelectorAll("code") ?? []).map((el) => el.textContent),
+    ).toEqual(["antigravy", "gravy"]);
+    expect(
+      Array.from(options[1]?.querySelectorAll("code") ?? []).map((el) => el.textContent),
+    ).toEqual(["zerog"]);
+  });
+
   it("should show a decision without a task while hiding its answer controls", async () => {
     renderReview({ state: loaded([heldEntry(held)]), stdout });
     expect(await screen.findByText("Link this decision to a task before answering.")).toBeTruthy();

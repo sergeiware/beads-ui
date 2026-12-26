@@ -218,11 +218,15 @@
 }
 
 .bu-held-body {
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-family: inherit;
   border-top: 1px solid var(--bu-border);
   padding-top: 0.5rem;
+}
+
+.bu-held-body pre {
+  white-space: pre-wrap;
+  overflow-x: auto;
 }
 
 .bu-field {
@@ -275,5 +279,16 @@
 
   .bu-review[data-showing="detail"] .bu-review-back {
     display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .bu-review-back kbd {
+    font-family: var(--bu-mono);
+    font-size: 0.75em;
+    padding: 0.05rem 0.35rem;
+    border: 1px solid var(--bu-border);
+    border-radius: 3px;
+    opacity: 0.85;
   }
 }

@@ -1,5 +1,6 @@
 import type { OptionCard as Card, OptionChoice } from "@beads-ui/core";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { InlineCodeText } from "../detail/Markdown.tsx";
 
 export interface OptionCardProps {
   card: Card;
@@ -68,7 +69,7 @@ export function OptionCard({
       onKeyDown={onKeyDown}
     >
       <p className="bu-option-card-title" id={titleId}>
-        {card.id}: {card.title}
+        {card.id}: <InlineCodeText text={card.title} />
       </p>
       <ul className="bu-option-list">
         {card.options.map((option, index) => (
@@ -89,7 +90,7 @@ export function OptionCard({
               }}
             >
               {option.number !== undefined && <kbd>{option.number}</kbd>} ({option.key}){" "}
-              {option.label}
+              <InlineCodeText text={option.label} />
               {option.recommended && <span className="bu-option-recommended"> recommended</span>}
             </button>
           </li>

@@ -689,7 +689,7 @@ export function ReviewQueue({
           className="bu-button bu-review-back"
           onClick={() => select(selected, true)}
         >
-          Back to the list <kbd>u</kbd>
+          <span>Back to the list</span> <kbd>u</kbd>
         </button>
         {selected === undefined ? (
           <p className="bu-dim">Nothing selected.</p>

@@ -99,6 +99,48 @@ describe("HeldDetail", () => {
     expect(screen.queryByText("Reading the body")).toBeNull();
   });
 
+  it("should draw the option card above the metadata and body, render inline code without raw backticks, and collapse the file path", () => {
+    const codeOptions: ItemOptions = {
+      ...OPTIONS,
+      cards: [
+        {
+          id: "D-1",
+          title: "Pick a store",
+          anchor: "d-1",
+          recommended: "a",
+          options: [
+            { key: "a", label: "Use `antigravy` with `gravy` CLI", number: 1, recommended: true },
+            { key: "b", label: "Use `zerog`", number: 2, recommended: false },
+          ],
+        },
+      ],
+    };
+    const { container } = render(
+      <HeldDetail
+        loading={false}
+        item={item("decision")}
+        store="/home/user/projects/repo-a"
+        body={BODY}
+        options={codeOptions}
+      />,
+    );
+
+    const card = screen.getByRole("region", { name: "D-1 Pick a store" });
+    const kindLabel = screen.getByText("Kind");
+    const body = screen.getByRole("heading", { name: "Body" });
+    expect(card.compareDocumentPosition(kindLabel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(card.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelector("[data-recommended]")?.textContent).not.toContain("`");
+    expect(Array.from(card.querySelectorAll("code")).map((el) => el.textContent)).toEqual([
+      "antigravy",
+      "gravy",
+      "zerog",
+    ]);
+    const pathDetails = container.querySelector("details.bu-held-path-details");
+    expect(pathDetails?.hasAttribute("open")).toBe(false);
+    expect(screen.getByText("repo-a")).toBeTruthy();
+  });
+
   it("should show why the item itself could not be read and draw no fields", () => {
     render(
       <HeldDetail
