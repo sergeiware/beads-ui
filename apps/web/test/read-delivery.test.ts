@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -9,6 +9,7 @@ import { AllowlistHealth } from "../server/allowlist.ts";
 import { createApp } from "../server/app.ts";
 import { AuthLayer, type AuthSettings } from "../server/auth.ts";
 import { readWebConfig } from "../server/config.ts";
+import { forgetReview } from "../server/dispatch.ts";
 import { HeadsFeed } from "../server/heads-feed.ts";
 import type { OpenStore, StoreRegistry } from "../server/registry.ts";
 import { type ApiContext, readStoreBoard } from "../server/routes.ts";
@@ -153,7 +154,7 @@ it("should omit detail fields from the board list and return them for the select
   });
 });
 
-it("should reuse board and held reads until a head moves, becomes unavailable or the read expires", async () => {
+it("should answer from the kept held output, and read it again behind the answer once it is old", async () => {
   const host = await hostEnv();
   dispose.push(host.remove);
   const fake = fileURLToPath(new URL("./fixtures/fake-held.mjs", import.meta.url));
@@ -174,19 +175,21 @@ it("should reuse board and held reads until a head moves, becomes unavailable or
     ask: "Choose an option",
     created_at: "2026-11-01T00:00:00Z",
   };
-  await writeFile(
-    join(host.configHome, "review.json"),
-    JSON.stringify({
-      schema: 1,
-      fingerprint: "first",
-      host: "local",
-      pair: ["local"],
-      scope: "pair",
-      read_at: item.created_at,
-      stores: {},
-      items: [item],
-    }),
-  );
+  const writeReview = (readAt: string, row: typeof item) =>
+    writeFile(
+      join(host.configHome, "review.json"),
+      JSON.stringify({
+        schema: 1,
+        fingerprint: "first",
+        host: "local",
+        pair: ["local"],
+        scope: "pair",
+        read_at: readAt,
+        stores: {},
+        items: [row],
+      }),
+    );
+  await writeReview(item.created_at, item);
   await writeFile(
     join(host.configHome, "options.json"),
     JSON.stringify({ version: 1, items: [{ item: item.path, decisions: [] }] }),
@@ -216,26 +219,55 @@ it("should reuse board and held reads until a head moves, becomes unavailable or
 
   app.moveHead();
   await app.feed.poll();
-  const changed = await (await app.get("review")).json();
-  expect(changed.held.rows[0]?.joined.issue.title).toBe("New issue title");
-  expect(await calls()).toBe(4);
+  const moved = await (await app.get("review")).json();
+  expect(moved.held.rows[0]?.joined.issue.title).toBe("New issue title");
+  expect(await calls()).toBe(2);
   expect(app.board).toHaveBeenCalledTimes(2);
 
-  app.advance(10_000);
-  await (await app.get("review")).arrayBuffer();
-  expect(await calls()).toBe(4);
-  expect(app.board).toHaveBeenCalledTimes(2);
+  const events: unknown[] = [];
+  const unlisten = app.feed.subscribe((event) => events.push(event));
+  dispose.push(async () => unlisten());
 
   app.advance(app.feed.maxReadAgeMs);
-  await (await app.get("review")).arrayBuffer();
-  expect(await calls()).toBe(6);
-  expect(app.board).toHaveBeenCalledTimes(3);
+  await writeReview("2026-11-01T01:00:00Z", item);
+  const same = await (await app.get("review")).json();
+  expect(same.held.rows[0]?.item.title).toBe("Held task");
+  expect(same.asOf).toBe(moved.asOf);
+  await vi.waitFor(async () => {
+    expect(await calls()).toBe(4);
+    expect((await (await app.get("review")).json()).asOf).not.toBe(moved.asOf);
+  });
+  expect(events).toEqual([]);
 
-  app.failHead();
-  await app.feed.poll();
+  app.advance(app.feed.maxReadAgeMs);
+  await writeReview("2026-11-01T02:00:00Z", { ...item, title: "Changed held task" });
+  const old = await (await app.get("review")).json();
+  expect(old.held.rows[0]?.item.title).toBe("Held task");
+  await vi.waitFor(() =>
+    expect(events).toEqual([expect.objectContaining({ type: "change", data: expect.anything() })]),
+  );
+  const fresh = await (await app.get("review")).json();
+  expect(fresh.held.rows[0]?.item.title).toBe("Changed held task");
+
+  app.advance(app.feed.maxReadAgeMs);
+  await writeFile(join(host.configHome, "review.exit"), "3");
+  await writeFile(join(host.configHome, "review.json"), "");
+  expect((await (await app.get("review")).json()).held.state).toBe("ok");
+  await vi.waitFor(() => expect(events).toHaveLength(2));
+  expect((await (await app.get("review")).json()).held.state).toBe("failed");
+  await rm(join(host.configHome, "review.exit"));
+  await writeReview("2026-11-01T03:00:00Z", { ...item, title: "Back again" });
+  const back = await (await app.get("review")).json();
+  expect(back.held.rows[0]?.item.title).toBe("Back again");
+
+  await writeReview("2026-11-01T04:00:00Z", { ...item, title: "After an answer" });
+  await writeFile(join(host.configHome, "review.exit"), "1");
+  forgetReview(app.feed);
+  const answered = await (await app.get("review")).json();
+  expect(answered.held.rows[0]?.item.title).toBe("After an answer");
+  const partial = await calls();
   await (await app.get("review")).arrayBuffer();
-  expect(await calls()).toBe(8);
-  expect(app.board).toHaveBeenCalledTimes(4);
+  expect(await calls()).toBe(partial);
 });
 
 it(

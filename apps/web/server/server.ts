@@ -9,7 +9,7 @@ import { requestScope } from "./bd-queue.ts";
 import { DEFAULT_BD_CALL_TIMEOUT_SECONDS } from "./bd-timeout.ts";
 import { type ConfigEnv, isLoopback, LOOPBACK, readWebConfig } from "./config.ts";
 import { memberBasePath } from "./declaration.ts";
-import { releaseFollowUps } from "./dispatch.ts";
+import { releaseFollowUps, warmReview } from "./dispatch.ts";
 import { DispatchLadder } from "./dispatch-ladder.ts";
 import {
   DispatchRefused,
@@ -231,6 +231,9 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
   });
   const { port } = server.address() as AddressInfo;
   feed.start();
+  const warming = options.candidate
+    ? Promise.resolve()
+    : warmReview(context).catch(() => undefined);
   let sweeping: Promise<unknown> = Promise.resolve();
   const sweep = options.candidate
     ? undefined
@@ -271,6 +274,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
       });
       await started.settled();
       await sweeping;
+      await warming;
       await ladder.idle();
     },
   };

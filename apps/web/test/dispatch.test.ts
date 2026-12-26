@@ -2,8 +2,8 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { CONTROL_STATEMENT, FOLLOW_UPS_FILE } from "../server/dispatch.ts";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { CONTROL_STATEMENT, FOLLOW_UPS_FILE, forgetReview } from "../server/dispatch.ts";
 import { type RunningServer, startServer } from "../server/server.ts";
 import {
   type HostEnv,
@@ -66,7 +66,7 @@ async function writeHeld(files: Record<string, string>) {
     await mkdir(join(heldDir, name, ".."), { recursive: true });
     await writeFile(join(heldDir, name), text);
   }
-  server?.feed.forget();
+  forgetReview(server?.feed);
 }
 
 async function resetHeld() {
@@ -117,6 +117,13 @@ function config(extra = "") {
     ].join("\n\n"),
   });
 }
+
+const commandCalls = async () =>
+  (await readFile(join(heldDir, "calls.jsonl"), "utf8"))
+    .trim()
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as string[]);
 
 const get = (path: string): Promise<Reply> => send(server, path);
 const post = (path: string, body: unknown): Promise<Reply> =>
@@ -177,6 +184,12 @@ afterAll(async () => {
 });
 
 describe("GET /api/review (T-W1.1)", () => {
+  it("should read the held store at the start, before anyone opens the page", async () => {
+    await vi.waitFor(async () => {
+      const verbs = (await commandCalls()).map(([verb]) => verb);
+      expect(verbs).toEqual(expect.arrayContaining(["review", "options"]));
+    });
+  });
   it("should list the allowlisted open held items, joined to their issue, and the blocked and in-progress tasks", async () => {
     const reply = await get("/api/review");
     expect(reply.status).toBe(200);
@@ -370,13 +383,6 @@ describe("GET /api/dispatch/:id (T-W1.3, D-5)", () => {
 });
 
 describe("POST /api/dispatch/answer (T-W1.2)", () => {
-  const commandCalls = async () =>
-    (await readFile(join(heldDir, "calls.jsonl"), "utf8"))
-      .trim()
-      .split("\n")
-      .filter(Boolean)
-      .map((line) => JSON.parse(line) as string[]);
-
   it("should pass a typed answer to the workflow exactly as typed", async () => {
     const typed = "(b), but only for the bulk path.\n\nThe rest stays (a).";
     await writeHeld({

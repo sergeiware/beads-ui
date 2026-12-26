@@ -320,40 +320,75 @@ async function readTasks(open: readonly OpenStore[], feed?: ApiContext["feed"]):
 type ReadCommand = (argv: readonly string[]) => Promise<Run>;
 const runReviewCommand: ReadCommand = (argv) => run(argv, { timeoutMs: REVIEW_TIMEOUT_MS });
 
-type CachedCommand = { key: string; at: number; result: Promise<Run> };
-const commands = new WeakMap<ApiContext, Map<string, CachedCommand>>();
+interface KeptOutput {
+  argv: string;
+  outcome?: { at: number; run: Run };
+  running?: Promise<Run>;
+}
 
-function cachedCommand(
+const keptOutputs = new WeakMap<NonNullable<ApiContext["feed"]>, Map<string, KeptOutput>>();
+
+/** Makes the next Review read wait for the held store: an answer given here must not show as open. */
+export function forgetReview(feed: ApiContext["feed"]): void {
+  if (feed !== undefined) keptOutputs.delete(feed);
+}
+
+/** The command's output without the time it was read at, which differs in every run. */
+function withoutReadTime(run: Run): string {
+  if (run.kind !== "exited") return run.kind;
+  try {
+    return JSON.stringify({ ...(JSON.parse(run.stdout) as object), read_at: undefined });
+  } catch {
+    return run.stdout;
+  }
+}
+
+/**
+ * Runs a held command, or answers at once with its last good output. Output past the feed's age
+ * limit is still the answer, while one run in the background replaces it and tells open pages when
+ * it differs. A run the page cannot show is not kept, so the read after it runs the command again.
+ */
+function keptCommand(
   context: ApiContext,
-  open: readonly OpenStore[],
   verb: "review" | "options",
-  keep: (stdout: string) => boolean,
+  keep: (run: Extract<Run, { kind: "exited" }>) => boolean,
+  servedAt: (at: number) => void,
 ): ReadCommand {
-  return (argv) => {
+  return async (argv) => {
     const feed = context.feed;
-    const heads = feed?.cacheKey(open);
-    if (feed === undefined || heads === undefined) return runReviewCommand(argv);
-    const key = JSON.stringify([heads, argv]);
-    const entries = commands.get(context) ?? new Map<string, CachedCommand>();
-    commands.set(context, entries);
-    const previous = entries.get(verb);
-    if (previous?.key === key && feed.cacheTime() - previous.at < feed.maxReadAgeMs) {
-      return previous.result;
-    }
-    const entry: CachedCommand = {
-      key,
-      at: Infinity,
-      result: runReviewCommand(argv).then((outcome) => {
-        if (outcome.kind === "exited" && outcome.exitCode === 0 && keep(outcome.stdout)) {
-          entry.at = feed.cacheTime();
-        } else if (entries.get(verb) === entry) {
+    if (feed === undefined) return runReviewCommand(argv);
+    const entries = keptOutputs.get(feed) ?? new Map<string, KeptOutput>();
+    keptOutputs.set(feed, entries);
+    const key = JSON.stringify(argv);
+    const found = entries.get(verb);
+    const entry: KeptOutput = found?.argv === key ? found : { argv: key };
+    entries.set(verb, entry);
+
+    const refresh = (): Promise<Run> => {
+      entry.running ??= (async () => {
+        const at = feed.cacheTime();
+        const run = await runReviewCommand(argv);
+        delete entry.running;
+        if (keptOutputs.get(feed)?.get(verb) !== entry) return run;
+        const previous = entry.outcome;
+        if (run.kind === "exited" && keep(run)) {
+          entry.outcome = { at, run };
+        } else {
           entries.delete(verb);
         }
-        return outcome;
-      }),
+        if (previous !== undefined && withoutReadTime(previous.run) !== withoutReadTime(run)) {
+          feed.announce();
+        }
+        return run;
+      })();
+      return entry.running;
     };
-    entries.set(verb, entry);
-    return entry.result;
+
+    if (entry.outcome === undefined) return refresh();
+    const { at, run } = entry.outcome;
+    if (feed.cacheTime() - at >= feed.maxReadAgeMs) void refresh();
+    servedAt(at);
+    return run;
   };
 }
 
@@ -475,6 +510,8 @@ function optionsFor(stdout: string, paths: ReadonlySet<string>): string | undefi
   return JSON.stringify({ ...payload, items });
 }
 
+const isOptionsJson = (stdout: string): boolean => optionsFor(stdout, new Set()) !== undefined;
+
 const cache = new WeakMap<ApiContext, { at: number; rows: Map<string, HeldRow> }>();
 const CACHE_MS = 60_000;
 
@@ -486,7 +523,7 @@ async function openStores(context: ApiContext): Promise<OpenStore[]> {
 async function reviewRoute(_request: ApiRequest, context: ApiContext): Promise<ApiReply> {
   const at = Date.now();
   const [settings, open] = await Promise.all([readDispatchSettings(context), openStores(context)]);
-  const [tasks, { held, options }] = await Promise.all([
+  const [tasks, { held, options, readAt }] = await Promise.all([
     readTasks(open, context.feed),
     reviewHeld(context, settings, open),
   ]);
@@ -503,7 +540,7 @@ async function reviewRoute(_request: ApiRequest, context: ApiContext): Promise<A
   return {
     status: 200,
     body: {
-      asOf: context.now(),
+      asOf: Number.isFinite(readAt) ? new Date(readAt).toISOString() : context.now(),
       answeringConfigured: settings.decisionAnswer !== undefined,
       held,
       options,
@@ -558,14 +595,32 @@ async function curationListRoute(_request: ApiRequest, context: ApiContext): Pro
 }
 
 async function reviewHeld(context: ApiContext, settings: DispatchSettings, open: OpenStore[]) {
+  let readAt = Number.POSITIVE_INFINITY;
+  const servedAt = (at: number) => {
+    readAt = Math.min(readAt, at);
+  };
+  const readingOptions =
+    settings.held === undefined
+      ? undefined
+      : readOptions(
+          settings,
+          [],
+          keptCommand(context, "options", ({ stdout }) => isOptionsJson(stdout), servedAt),
+        );
   const held = await readHeld(
     context,
     settings,
     open,
-    cachedCommand(context, open, "review", (stdout) => {
-      const parsed = parseReviewOutput(stdout);
-      return parsed.ok && !parsed.value.unchanged;
-    }),
+    keptCommand(
+      context,
+      "review",
+      ({ stdout, exitCode }) => {
+        const parsed = parseReviewOutput(stdout);
+        if (!parsed.ok || parsed.value.unchanged) return false;
+        return exitCode === 0 || parsed.value.items.length > 0;
+      },
+      servedAt,
+    ),
   );
   let options:
     | { state: "ok"; stdout: string }
@@ -573,21 +628,12 @@ async function reviewHeld(context: ApiContext, settings: DispatchSettings, open:
     | {
         state: "unset";
       } = { state: "unset" };
-  if (held.state === "ok") {
+  if (held.state === "ok" && readingOptions !== undefined) {
     const paths = new Set(held.rows.map((row) => row.item.path));
     const read =
       held.rows.length === 0
         ? { state: "ok" as const, stdout: '{"version":1,"items":[]}' }
-        : await readOptions(
-            settings,
-            [],
-            cachedCommand(
-              context,
-              open,
-              "options",
-              (stdout) => optionsFor(stdout, paths) !== undefined,
-            ),
-          );
+        : await readingOptions;
     if (read.state === "failed") options = read;
     else {
       const kept = optionsFor(read.stdout, paths);
@@ -600,7 +646,13 @@ async function reviewHeld(context: ApiContext, settings: DispatchSettings, open:
           : { state: "ok", stdout: kept };
     }
   }
-  return { held, options };
+  return { held, options, readAt };
+}
+
+/** Reads the held store once, so the first visitor after a start does not wait for it. */
+export async function warmReview(context: ApiContext): Promise<void> {
+  const [settings, open] = await Promise.all([readDispatchSettings(context), openStores(context)]);
+  await reviewHeld(context, settings, open);
 }
 
 /** The held item `path` names, from the last Review read, or read again when it is not there. */
@@ -987,7 +1039,9 @@ async function selectedAnswer(
   return controlAnswer(chosen);
 }
 
-const startedAnswers = new WeakMap<ApiContext, Map<string, { repository: string } | "starting">>();
+/** An answer handed to the workflow; `shown` once the Review read was made to leave it out. */
+type StartedAnswer = { repository: string; shown?: true } | "starting";
+const startedAnswers = new WeakMap<ApiContext, Map<string, StartedAnswer>>();
 
 function openDecision(row: HeldRow): boolean {
   const { path, kind, answeredAt, answerRecordedIn } = row.item;
@@ -1061,8 +1115,7 @@ async function answerRoute(request: ApiRequest, context: ApiContext): Promise<Ap
   const settings = await readDispatchSettings(context);
   const config = settings.decisionAnswer;
   if (config === undefined) return answeringUnset();
-  const entries =
-    startedAnswers.get(context) ?? new Map<string, { repository: string } | "starting">();
+  const entries = startedAnswers.get(context) ?? new Map<string, StartedAnswer>();
   startedAnswers.set(context, entries);
   if (entries.has(path)) return duplicateAnswer();
   entries.set(path, "starting");
@@ -1162,6 +1215,10 @@ async function answerStatusRoute(request: ApiRequest, context: ApiContext): Prom
     }
   }
   const progress = await answerProgress(config, path);
+  if (progress?.saved && typeof receipt === "object" && !receipt.shown) {
+    receipt.shown = true;
+    forgetReview(context.feed);
+  }
   return progress === undefined
     ? failure({
         kind: "failed",

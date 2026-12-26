@@ -15,6 +15,8 @@ export function storeEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEn
   for (const name of GIT_REPOSITORY_VARS) delete clean[name];
   delete clean.CLAUDE_CODE_SESSION_ID;
   delete clean.CLAUDE_SESSION_ID;
+  delete clean.BEADS_ACTOR;
+  delete clean.AI_SESSION_NAME;
   return clean;
 }
 
