@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import {
   type DeliveryState,
   type DispatchKind,
@@ -170,6 +170,7 @@ export interface DispatchSettings {
   host?: string;
   /** `[dispatch] unblock_command`. */
   unblockCommand: string[];
+  decisionAnswer?: { command: string[]; cwd: string; answeredBy: string };
   problems: string[];
 }
 
@@ -185,6 +186,32 @@ export async function readDispatchSettings(context: ApiContext): Promise<Dispatc
   if (text === undefined) return settings;
   const parsed = parseToml(text);
   if (!parsed.ok) return settings;
+  const answer = parsed.value.decision_answer;
+  if (answer !== undefined) {
+    if (
+      isTable(answer) &&
+      Array.isArray(answer.command) &&
+      answer.command.length > 0 &&
+      answer.command.every((arg) => typeof arg === "string" && !arg.includes("\0")) &&
+      String(answer.command[0]).trim() !== "" &&
+      typeof answer.cwd === "string" &&
+      isAbsolute(answer.cwd) &&
+      !answer.cwd.includes("\0") &&
+      typeof answer.answered_by === "string" &&
+      answer.answered_by.trim() !== "" &&
+      !answer.answered_by.includes("\0")
+    ) {
+      settings.decisionAnswer = {
+        command: answer.command as string[],
+        cwd: answer.cwd,
+        answeredBy: answer.answered_by,
+      };
+    } else {
+      settings.problems.push(
+        "decision_answer needs a command argument list, absolute cwd and answered_by",
+      );
+    }
+  }
   const table = parsed.value[DISPATCH_TABLE];
   if (!isTable(table)) return settings;
   if (typeof table.host === "string" && table.host.trim() !== "") settings.host = table.host.trim();
@@ -371,14 +398,20 @@ export async function readHeld(
 }
 
 function joinHeld(rows: HeldRow[], issues: TaskRead["issues"]): void {
-  const byId = new Map<string, TaskRead["issues"][number]>();
+  const byId = new Map<string, TaskRead["issues"]>();
   for (const entry of issues) {
-    for (const id of [entry.issue.id, entry.issue.displayId]) {
-      if (id !== undefined && !byId.has(id)) byId.set(id, entry);
+    for (const id of new Set([entry.issue.id, entry.issue.displayId])) {
+      if (id === undefined) continue;
+      const matches = byId.get(id) ?? [];
+      matches.push(entry);
+      byId.set(id, matches);
     }
   }
   for (const row of rows) {
-    const joined = row.item.task === "none" ? undefined : byId.get(row.item.task);
+    const matches = row.item.task === "none" ? [] : (byId.get(row.item.task) ?? []);
+    const joined =
+      matches.find(({ repo }) => repo === row.repository) ??
+      (matches.length === 1 ? matches[0] : undefined);
     if (joined !== undefined) row.joined = joined;
   }
 }
@@ -467,6 +500,7 @@ async function reviewRoute(_request: ApiRequest, context: ApiContext): Promise<A
     status: 200,
     body: {
       asOf: context.now(),
+      answeringConfigured: settings.decisionAnswer !== undefined,
       held,
       options,
       tasks: shownTasks,
@@ -865,93 +899,225 @@ async function decisionsOf(
   }
 }
 
-/**
- * An answer to a held item, to the session holding it (T-W1.2): `choices`, one option per decision
- * chosen with a control, recorded as D-3's letter and statement; or `text`, typed, recorded as typed.
- */
+async function selectedAnswer(
+  settings: DispatchSettings,
+  path: string,
+  rawChoices: unknown,
+): Promise<string | ApiReply> {
+  if (!Array.isArray(rawChoices) || rawChoices.length === 0) {
+    return invalid("`choices` is a list of { decision, key }");
+  }
+  const decisions = await decisionsOf(settings, path);
+  if (typeof decisions === "string") return refused(decisions, HELD_OPTIONS_SOURCE);
+  const chosen: { decision: string; key: string; label: string; feedback?: string }[] = [];
+  for (const decision of decisions) {
+    const pick = rawChoices.find((choice) => isObject(choice) && choice.decision === decision.id) as
+      | { key?: unknown; feedback?: unknown }
+      | undefined;
+    const option = decision.options.find((one) => one.key === pick?.key);
+    if (option === undefined) {
+      return invalid(`${decision.id} has no chosen option of its own`);
+    }
+    if (pick?.feedback !== undefined && typeof pick.feedback !== "string") {
+      return invalid(`${decision.id} feedback must be text`);
+    }
+    const feedback = pick?.feedback?.trim();
+    chosen.push({
+      decision: decision.id,
+      key: option.key,
+      label: option.label,
+      ...(feedback ? { feedback } : {}),
+    });
+  }
+  if (chosen.length !== rawChoices.length) {
+    return invalid("`choices` names a decision this item does not hold");
+  }
+  return controlAnswer(chosen);
+}
+
+const startedAnswers = new WeakMap<ApiContext, Map<string, { repository: string } | "starting">>();
+
+function openDecision(row: HeldRow): boolean {
+  const { path, kind, answeredAt, answerRecordedIn } = row.item;
+  return (
+    kind === "decision" &&
+    answeredAt === undefined &&
+    answerRecordedIn === undefined &&
+    path !== "" &&
+    !path.startsWith("-") &&
+    !path.includes("\0")
+  );
+}
+
+async function answerCommand(
+  config: NonNullable<DispatchSettings["decisionAnswer"]>,
+  args: string[],
+): Promise<Record<string, unknown> | undefined> {
+  const result = await run([...config.command, ...args], {
+    cwd: config.cwd,
+    timeoutMs: REVIEW_TIMEOUT_MS,
+  });
+  if (result.kind !== "exited" || result.exitCode !== 0) return undefined;
+  try {
+    const data: unknown = JSON.parse(result.stdout);
+    return isObject(data) ? data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function answerProgress(
+  config: NonNullable<DispatchSettings["decisionAnswer"]>,
+  path: string,
+) {
+  const data = await answerCommand(config, ["status", path]);
+  if (
+    data === undefined ||
+    typeof data.saved !== "boolean" ||
+    typeof data.sent_to_session !== "string" ||
+    typeof data.delivery !== "string" ||
+    typeof data.task_status !== "string" ||
+    typeof data.store_published !== "boolean"
+  )
+    return undefined;
+  const { saved, sent_to_session, delivery, task_status, store_published } = data;
+  return { saved, sent_to_session, delivery, task_status, store_published };
+}
+
+const answeringUnset = (): ApiReply => ({
+  status: 503,
+  body: { error: { kind: "failed", message: "Answering is not set up." } },
+});
+
+const duplicateAnswer = () =>
+  failure({
+    kind: "stale",
+    message: "An answer is already underway or recorded for this decision.",
+  });
+
 async function answerRoute(request: ApiRequest, context: ApiContext): Promise<ApiReply> {
   const path = textOf(request.body, "item");
+  const kind = textOf(request.body, "kind");
   if (path === undefined) return invalid("an answer names its held item with `item`");
-  const followUp = textOf(request.body, "followUp");
-  const typed =
-    isObject(request.body) && typeof request.body.text === "string" ? request.body.text : undefined;
-  const rawChoices = isObject(request.body) ? request.body.choices : undefined;
-  if ((typed === undefined) === (rawChoices === undefined)) {
-    return invalid("an answer is either `choices` or `text`");
+  if (kind !== "choice" && kind !== "question" && kind !== "text") {
+    return invalid("an answer needs a kind of choice, question or text");
   }
-  const row = await heldRow(context, path);
-  if (row === undefined)
-    return refused("no open held item on this host's Review queue has that path");
-  const target = holderOf(row.item);
-  if (!target.ok) return refused(target.reason);
-  let answer: string;
-  if (typed !== undefined) {
-    if (typed.trim() === "") return invalid("a typed answer cannot be empty");
-    answer = typed;
-  } else {
-    if (!Array.isArray(rawChoices) || rawChoices.length === 0) {
-      return invalid("`choices` is a list of { decision, key }");
-    }
-    const settings = await readDispatchSettings(context);
-    const decisions = await decisionsOf(settings, path);
-    if (typeof decisions === "string") return refused(decisions, HELD_OPTIONS_SOURCE);
-    const chosen: { decision: string; key: string; label: string; feedback?: string }[] = [];
-    for (const decision of decisions) {
-      const pick = rawChoices.find(
-        (choice) => isObject(choice) && choice.decision === decision.id,
-      ) as { key?: unknown; feedback?: unknown } | undefined;
-      const option = decision.options.find((one) => one.key === pick?.key);
-      if (option === undefined) {
-        return invalid(`${decision.id} has no chosen option of its own`);
-      }
-      if (pick?.feedback !== undefined && typeof pick.feedback !== "string") {
-        return invalid(`${decision.id} feedback must be text`);
-      }
-      const feedback = pick?.feedback?.trim();
-      chosen.push({
-        decision: decision.id,
-        key: option.key,
-        label: option.label,
-        ...(feedback ? { feedback } : {}),
+  const typed = textOf(request.body, "value");
+  if (kind !== "choice" && (typed === undefined || typed.includes("\0"))) {
+    return invalid("an answer needs non-empty text");
+  }
+  const settings = await readDispatchSettings(context);
+  const config = settings.decisionAnswer;
+  if (config === undefined) return answeringUnset();
+  const entries =
+    startedAnswers.get(context) ?? new Map<string, { repository: string } | "starting">();
+  startedAnswers.set(context, entries);
+  if (entries.has(path)) return duplicateAnswer();
+  entries.set(path, "starting");
+  try {
+    const open = await openStores(context);
+    const held = await readHeld(context, settings, open);
+    if (held.state === "failed") {
+      return failure({
+        kind: "failed",
+        source: HELD_REVIEW_SOURCE,
+        message: "Could not verify that the decision is open. Try again.",
       });
     }
-    if (chosen.length !== rawChoices.length) {
-      return invalid("`choices` names a decision this item does not hold");
+    const row =
+      held.state === "ok"
+        ? held.rows.find((one) => one.item.path === path && openDecision(one))
+        : undefined;
+    if (row === undefined)
+      return refused("no open decision on this host's Review queue has that path");
+    const tasks = await readTasks(open);
+    joinHeld([row], tasks.issues);
+    const joined = row.joined;
+    const store = open.find((one) => one.repository === joined?.repo);
+    if (joined === undefined || store === undefined) {
+      return refused("the decision needs a task in an open repository");
     }
-    answer = controlAnswer(chosen);
+    const assignee = joined.issue.assignee?.trim();
+    const target = assignee ? await ownerOf(joined.issue, context, settings) : undefined;
+    const owner = target?.ok ? `${target.value.session}@${target.value.host}` : assignee;
+    const session = owner || row.item.session;
+    if (session.trim() === "") return refused("the decision needs an owning session");
+    const rawChoices = isObject(request.body) ? request.body.choices : undefined;
+    const value =
+      kind === "choice" ? await selectedAnswer(settings, row.item.path, rawChoices) : typed;
+    if (value === undefined) return invalid("an answer needs non-empty text");
+    if (typeof value !== "string") return value;
+    if (value.includes("\0")) return invalid("an answer cannot contain a null character");
+    if ((await answerProgress(config, row.item.path)) !== undefined) {
+      entries.set(path, { repository: row.repository });
+      return duplicateAnswer();
+    }
+    const result = await answerCommand(config, [
+      "answer",
+      "--decision-id",
+      row.item.path,
+      "--task-id",
+      joined.issue.id,
+      "--kind",
+      kind,
+      ...(value.startsWith("-") ? [`--value=${value}`] : ["--value", value]),
+      "--answered-by",
+      config.answeredBy,
+      "--at",
+      context.now(),
+      "--repo",
+      store.path,
+      "--session",
+      session,
+      ...(owner ? ["--owner", owner] : []),
+    ]);
+    if (typeof result?.workflow_id !== "string" || result.workflow_id.trim() === "") {
+      return failure({
+        kind: "failed",
+        source: "decision answer",
+        message: "The workflow command failed.",
+        retry: true,
+      });
+    }
+    entries.set(path, { repository: row.repository });
+    return { status: 202, body: { workflowId: result.workflow_id, recipient: owner || null } };
+  } finally {
+    if (entries.get(path) === "starting") entries.delete(path);
   }
+}
+
+async function answerStatusRoute(request: ApiRequest, context: ApiContext): Promise<ApiReply> {
+  const path = request.query.get("item");
+  if (path === null || path === "" || path.startsWith("-") || path.includes("\0")) {
+    return invalid("status needs a decision item");
+  }
+  const settings = await readDispatchSettings(context);
+  const config = settings.decisionAnswer;
+  if (config === undefined) return answeringUnset();
+  const receipt = startedAnswers.get(context)?.get(path);
   const open = await openStores(context);
-  const joinedStore = open.find((store) => store.repository === row.joined?.repo);
-  const body = JSON.stringify({
-    version: 1,
-    item: { store: row.item.store, relpath: row.item.relpath, path: row.item.path },
-    answer,
-  });
-  const task =
-    row.joined === undefined
-      ? { repo: row.repository, id: row.item.relpath || row.item.path }
-      : { repo: row.joined.repo, id: row.joined.issue.id };
-  const reply = await writeDispatch(context, {
-    task,
-    target: target.value,
-    kind: "answer",
-    body,
-    armGoal: followUp !== undefined,
-    ...(joinedStore === undefined || row.joined === undefined ? {} : { mirrorIn: joinedStore }),
-  });
-  if (reply.status === 201) {
-    (reply.body as { answer?: string }).answer = answer;
-    if (followUp !== undefined) {
-      const { dispatch } = reply.body as { dispatch: DispatchSummaryBody };
-      await queueFollowUp(context, {
-        unblock: dispatch.id,
-        task,
-        target: target.value,
-        text: followUp,
-      });
+  if (receipt !== undefined && receipt !== "starting") {
+    if (!open.some((store) => store.repository === receipt.repository)) {
+      return refused("the decision's repository is no longer open");
+    }
+  } else {
+    const held = await readHeld(context, settings, open);
+    if (
+      held.state !== "ok" ||
+      !held.rows.some((row) => row.item.path === path && openDecision(row))
+    ) {
+      return refused("no open decision on this host's Review queue has that path");
     }
   }
-  return reply;
+  const progress = await answerProgress(config, path);
+  return progress === undefined
+    ? failure({
+        kind: "failed",
+        source: "decision answer",
+        message: "Workflow status is unavailable.",
+        retry: true,
+      })
+    : { status: 200, body: progress };
 }
 
 /** An unblock's next-step prompt, kept until the unblock it follows is acted on. */
@@ -1277,6 +1443,7 @@ export const DISPATCH_ROUTES: readonly Route[] = [
   { method: "GET", path: "/api/dispatch/skills", handle: skillsRoute },
   { method: "POST", path: "/api/dispatch/prompt", dispatch: true, handle: promptRoute },
   { method: "POST", path: "/api/dispatch/answer", dispatch: true, handle: answerRoute },
+  { method: "GET", path: "/api/dispatch/answer", dispatch: true, handle: answerStatusRoute },
   { method: "POST", path: "/api/dispatch/unblock", dispatch: true, handle: unblockRoute },
   { method: "GET", path: "/api/dispatch/:id", handle: statusRoute },
   {

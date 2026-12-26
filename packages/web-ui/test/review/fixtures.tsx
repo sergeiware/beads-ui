@@ -102,7 +102,7 @@ export const DECISION: DecisionFixture = {
 
 export const SENT: DispatchSummary = {
   id: "01JD0000000000000000000001",
-  kind: "answer",
+  kind: "prompt",
   target: { session: "session-1", host: "host-c" },
   state: "queued",
 };
@@ -127,7 +127,10 @@ export function status(overrides: Partial<DispatchStatus> = {}): DispatchStatus 
 
 export function actions(overrides: Partial<ReviewActions> = {}) {
   return {
-    answer: vi.fn(() => Promise.resolve(SENT)),
+    answer: vi.fn(() =>
+      Promise.resolve({ workflowId: "answer/test", recipient: "session-1@host-c" }),
+    ),
+    answerProgress: vi.fn(() => new Promise<never>(() => undefined)),
     unblock: vi.fn(() =>
       Promise.resolve({ via: "dispatch" as const, dispatch: { ...SENT, kind: "unblock" } }),
     ),
@@ -145,6 +148,8 @@ export function keymapOf(): Keymap {
 }
 
 export const heldOf = (one: ReviewItem): ReviewQueueEntry => heldEntry(one);
+export const decisionWithTask = (one: ReviewItem): ReviewQueueEntry =>
+  heldEntry(one, { issue: issue("w-held"), repo: one.store });
 export const taskOf = (one: Issue, repo = "work-repo"): ReviewQueueEntry =>
   taskEntry({ issue: one, repo });
 
@@ -175,6 +180,7 @@ export function renderReview(options: {
     return (
       <ReviewQueue
         state={state}
+        answeringConfigured
         onFilters={(filters) => {
           options.onFilters?.(filters);
           setState((current) => ({ ...current, filters }));

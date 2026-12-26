@@ -125,8 +125,8 @@ function optionsOf(payload: ReviewPayload | undefined): OptionsRead {
 }
 
 export const reviewActions: ReviewActions = {
-  answer: (entry, input) =>
-    dispatchApi.answer({ item: entry.item?.path ?? "", ...input }).then((reply) => reply.dispatch),
+  answer: (entry, input) => dispatchApi.answer(entry.item?.path ?? "", input),
+  answerProgress: (entry) => dispatchApi.answerProgress(entry.item?.path ?? ""),
   prompt: (entry, text, options) =>
     (entry.source === "held"
       ? dispatchApi.prompt({ item: entry.item?.path ?? "", text, ...options })
@@ -264,6 +264,7 @@ export function ReviewPage({
           {...(payload?.held.state === "unset" ? { heldUnset: payload.held.message } : {})}
           readFailed={error !== undefined}
           actions={reviewActions}
+          answeringConfigured={payload.answeringConfigured === true}
           keymap={keymap}
           issueHref={issueHref}
         />

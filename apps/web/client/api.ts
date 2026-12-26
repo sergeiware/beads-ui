@@ -10,6 +10,9 @@ import type {
   Status,
 } from "@beads-ui/core";
 import type {
+  AnswerInput,
+  AnswerProgress,
+  AnswerWorkflow,
   CostSection,
   DispatchStatus,
   DispatchSummary,
@@ -261,6 +264,7 @@ export interface HeldReadFailure {
 
 export interface ReviewPayload {
   asOf: string;
+  answeringConfigured?: boolean;
   held:
     | { state: "unset"; message: string }
     | { state: "failed"; failure: HeldReadFailure }
@@ -295,12 +299,17 @@ export const dispatchApi = {
   ) => post<Written>("dispatch/prompt", body),
   deliverNow: (id: string) =>
     post<{ id: string; released: true }>(`dispatch/${encodeURIComponent(id)}/deliver-now`, {}),
-  answer: (
-    body: { item: string } & (
-      | { choices: { decision: string; key: string; feedback?: string }[] }
-      | { text: string }
-    ),
-  ) => post<Written & { answer: string }>("dispatch/answer", body),
+  answer: (item: string, input: AnswerInput) =>
+    post<AnswerWorkflow>("dispatch/answer", {
+      item,
+      ...("choices" in input
+        ? { kind: "choice", choices: input.choices }
+        : "question" in input
+          ? { kind: "question", value: input.question }
+          : { kind: "text", value: input.text }),
+    }),
+  answerProgress: (item: string) =>
+    call<AnswerProgress>(`dispatch/answer?${new URLSearchParams({ item })}`),
   unblock: (body: { repo: string; task: string; resolution: string; followUp?: string }) =>
     post<UnblockResult>("dispatch/unblock", body),
   status: (id: string) => call<DispatchStatus>(`dispatch/${encodeURIComponent(id)}`),

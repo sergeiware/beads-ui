@@ -5,7 +5,21 @@ import type { DispatchStatus, DispatchSummary, SendOptions } from "../composer/t
 /** An answer to a held item: an option per decision chosen with a control, or typed text. */
 export type AnswerInput =
   | { choices: { decision: string; key: string; feedback?: string }[] }
-  | { text: string };
+  | { text: string }
+  | { question: string };
+
+export interface AnswerWorkflow {
+  workflowId: string;
+  recipient: string | null;
+}
+
+export interface AnswerProgress {
+  saved: boolean;
+  sent_to_session: string;
+  delivery: string;
+  task_status: string;
+  store_published: boolean;
+}
 
 export interface ReviewIssueContext {
   issue: Issue;
@@ -26,7 +40,8 @@ export type UnblockResult =
 
 /** The writes and reads the Review view asks of the app, each against one entry. */
 export interface ReviewActions {
-  answer(entry: ReviewQueueEntry, input: AnswerInput): Promise<DispatchSummary>;
+  answer(entry: ReviewQueueEntry, input: AnswerInput): Promise<AnswerWorkflow>;
+  answerProgress(entry: ReviewQueueEntry): Promise<AnswerProgress>;
   unblock(entry: ReviewQueueEntry, resolution: string, followUp: string): Promise<UnblockResult>;
   prompt(entry: ReviewQueueEntry, text: string, options?: SendOptions): Promise<DispatchSummary>;
   status(id: string): Promise<DispatchStatus>;

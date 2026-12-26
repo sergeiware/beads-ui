@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { basename, join } from "node:path";
@@ -13,6 +13,7 @@ const FAKE_HELD = fileURLToPath(new URL("../test/fixtures/fake-held.mjs", import
 interface ReviewApp {
   page: Page;
   store: TestStore;
+  held: string;
   ids: { blocked: string; running: string };
 }
 
@@ -41,7 +42,7 @@ async function startQueue(): Promise<{ url: string; server: Server }> {
 
 const itemPath = (name: string) => `/stores/held/docs/held/host-c/holder/2026/11/09/${name}.md`;
 
-async function heldFiles(dir: string, repo: string) {
+async function heldFiles(dir: string, repo: string, task: string) {
   await mkdir(join(dir, "bodies"), { recursive: true });
   const item = (name: string, title: string) => ({
     path: itemPath(name),
@@ -52,7 +53,7 @@ async function heldFiles(dir: string, repo: string) {
     selection: "current",
     session: "holder@host-c",
     machine: "host-c",
-    task: "none",
+    task,
     title,
     ask: `Answer ${title}`,
     created_at: "2026-11-09T10:00:00Z",
@@ -107,7 +108,7 @@ async function openOthers(page: Page) {
 
 const reviewTest = test.extend<{ review: ReviewApp }>({
   review: async ({ configHome, page }, use) => {
-    const { store, ids, queue, served } = await unbudgeted(async () => {
+    const { store, ids, queue, served, held } = await unbudgeted(async () => {
       const store = await createStore("e2e");
       const ids = {
         blocked: await store.create("Blocked on the space", { status: "blocked", priority: 1 }),
@@ -117,7 +118,8 @@ const reviewTest = test.extend<{ review: ReviewApp }>({
       await store.bd("update", ids.running, "--assignee", "worker", "--type", "bug");
       const repo = basename(store.dir);
       const held = join(configHome, "held");
-      await heldFiles(held, repo);
+      await heldFiles(held, repo, ids.running);
+      await writeFile(join(held, "answer.json"), JSON.stringify({ workflow_id: "answer/test" }));
       const queue = await startQueue();
       const served = await serve(store.dir, configHome, {
         auth: { signing_key: "state:dispatch-signing-key" },
@@ -127,27 +129,40 @@ const reviewTest = test.extend<{ review: ReviewApp }>({
           `[review]\ncommand = ${JSON.stringify([process.execPath, FAKE_HELD, held])}`,
           `[queue]\nurl = "${queue.url}"`,
           `[dispatch]\nhost = "host-b"\nrecord = "local"`,
+          `[decision_answer]\ncommand = ${JSON.stringify([process.execPath, FAKE_HELD, held])}\ncwd = ${JSON.stringify(held)}\nanswered_by = "Reviewer"`,
         ].join("\n\n"),
       });
-      return { store, ids, queue, served };
+      return { store, ids, queue, served, held };
     });
-    const read = page.waitForResponse(
-      (response) => new URL(response.url()).pathname === "/api/review",
-    );
-    await page.goto(new URL("review", served.url).href);
-    const failures = ((await (await read).json()) as { failures: unknown[] }).failures;
-    expect(failures, "the Review view's read of the store").toEqual([]);
-    await use({ page, store: unbudgetedStore(store), ids });
-    await served.stop();
-    await new Promise((resolve) => queue.server.close(resolve));
-    await store.remove();
+    try {
+      const read = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === "/api/review",
+      );
+      await page.goto(new URL("review", served.url).href);
+      const failures = ((await (await read).json()) as { failures: unknown[] }).failures;
+      expect(failures, "the Review view's read of the store").toEqual([]);
+      await use({ page, store: unbudgetedStore(store), ids, held });
+    } finally {
+      await served.stop();
+      await new Promise((resolve) => queue.server.close(resolve));
+      await store.remove();
+    }
   },
 });
+
+async function answerValue(held: string): Promise<string | undefined> {
+  const call = (await readFile(join(held, "calls.jsonl"), "utf8"))
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line) as string[])
+    .find(([verb]) => verb === "answer");
+  return call?.[call.indexOf("--value") + 1];
+}
 
 reviewTest.describe("the Review view", () => {
   reviewTest(
     "should show the recommended option in the queue and send option feedback",
-    async ({ review: { page } }) => {
+    async ({ review: { page, held } }) => {
       const back = page.getByRole("button", { name: /Back to the list/ });
       if (await back.isVisible()) await back.click();
       const row = page.getByRole("region", { name: "Answer", exact: true }).getByRole("listitem");
@@ -164,57 +179,75 @@ reviewTest.describe("the Review view", () => {
       await expect(feedback).toBeFocused();
       await page.keyboard.type("Keep a visible record of the original option.");
       const sent = page.waitForResponse(
-        (response) => new URL(response.url()).pathname === "/api/dispatch/answer",
+        (response) =>
+          response.request().method() === "POST" &&
+          new URL(response.url()).pathname === "/api/dispatch/answer",
       );
       await page.getByRole("button", { name: "Send choices" }).click();
       const response = await sent;
-      expect(response.status()).toBe(201);
-      const { answer } = (await response.json()) as { answer: string };
+      expect(response.status()).toBe(202);
+      const answer = await answerValue(held);
       expect(answer).toContain("D-3: (b) Fill the composer and require Send");
       expect(answer).toContain("Keep a visible record of the original option.");
     },
   );
 
   reviewTest(
-    "should send general feedback when none of the options fit",
-    async ({ review: { page } }) => {
-      await page
-        .getByRole("button", { name: "Write general feedback" })
-        .click({ timeout: budget(4_000) });
-      await expect(page.getByLabel("General feedback")).toBeFocused();
+    "should send a written answer when none of the options fit",
+    async ({ review: { page, held } }) => {
+      await page.getByRole("button", { name: "Write an answer" }).click({ timeout: budget(4_000) });
+      await expect(page.getByLabel("Your answer")).toBeFocused();
       await page.keyboard.type("Please propose a staged rollout as a third option.");
       const sent = page.waitForResponse(
-        (response) => new URL(response.url()).pathname === "/api/dispatch/answer",
+        (response) =>
+          response.request().method() === "POST" &&
+          new URL(response.url()).pathname === "/api/dispatch/answer",
       );
-      await page.getByRole("button", { name: "Send feedback" }).click();
+      await page.getByRole("button", { name: "Send answer" }).click();
       const response = await sent;
-      expect(response.status()).toBe(201);
-      expect((await response.json()).answer).toBe(
-        "Please propose a staged rollout as a third option.",
-      );
+      expect(response.status()).toBe(202);
+      expect(await answerValue(held)).toBe("Please propose a staged rollout as a third option.");
     },
   );
 
   reviewTest(
     "should answer a held decision with one key after the undo window",
     async ({ review }) => {
-      const { page } = review;
+      const { page, held } = review;
       const card = page.getByRole("radiogroup", { name: "D-3: How an answer is recorded" });
       await expect(card).toBeFocused();
       await expect(card.getByRole("radio", { checked: true })).toContainText("(a)");
+      await page.getByText("Full context", { exact: true }).click();
       await expect(page.getByTestId("held-body")).toContainText("The options follow.");
+      await page.getByText("Full context", { exact: true }).click();
+      await card.focus();
       const answered = page.waitForResponse(
-        (response) => new URL(response.url()).pathname === "/api/dispatch/answer",
+        (response) =>
+          response.request().method() === "POST" &&
+          new URL(response.url()).pathname === "/api/dispatch/answer",
         { timeout: budget(20_000) },
       );
       await page.keyboard.press("Enter");
       await expect(page.getByText(/Answering D-3 \(a\)/)).toBeVisible();
       const reply = await answered;
-      expect(reply.status()).toBe(201);
-      const body = (await reply.json()) as { answer: string; dispatch: { id: string } };
-      expect(body.answer).toContain("D-3: (a) Name the option and say a control chose it");
-      await expect(page.getByText("Delivery", { exact: true })).toBeVisible();
-      await expect(page.locator("[data-indicator='delivery']")).toContainText("queued");
+      expect(reply.status()).toBe(202);
+      expect(await reply.json()).toEqual({ workflowId: "answer/test", recipient: "worker@host-b" });
+      expect(await answerValue(held)).toContain(
+        "D-3: (a) Name the option and say a control chose it",
+      );
+      await expect(page.getByText("Answer workflow started")).toBeVisible();
+      await writeFile(
+        join(held, "status.json"),
+        JSON.stringify({
+          saved: true,
+          sent_to_session: "worker@host-b",
+          delivery: "confirmed",
+          task_status: "ready",
+          store_published: true,
+        }),
+      );
+      await expect(page.getByText("Answer saved")).toBeVisible();
+      await expect(page.getByText("Task status: ready")).toBeVisible();
     },
   );
 

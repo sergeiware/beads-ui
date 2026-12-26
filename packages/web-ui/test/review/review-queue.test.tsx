@@ -123,7 +123,10 @@ describe("unblocking from the Review queue", () => {
         Promise.resolve(status({ kind: "unblock", followUp: { state: "pending" } })),
       ),
     });
-    renderReview({ state: loaded([taskOf(issue("w-1", { status: "blocked" }))]), actions: done });
+    renderReview({
+      state: loaded([taskOf(issue("w-1", { status: "blocked", assignee: "worker" }))]),
+      actions: done,
+    });
     pickTask();
     fireEvent.change(screen.getByLabelText("Resolution"), {
       target: { value: "the space is approved" },
@@ -176,7 +179,10 @@ describe("unblocking from the Review queue", () => {
         ),
       ),
     });
-    renderReview({ state: loaded([taskOf(issue("w-1", { status: "blocked" }))]), actions: done });
+    renderReview({
+      state: loaded([taskOf(issue("w-1", { status: "blocked", assignee: "worker" }))]),
+      actions: done,
+    });
     pickTask();
     fireEvent.change(screen.getByLabelText("Resolution"), { target: { value: "done" } });
     fireEvent.change(screen.getByLabelText(/Next-step prompt/), { target: { value: "next" } });
@@ -197,6 +203,7 @@ describe("unblocking from the Review queue", () => {
     });
     renderReview({ state: loaded([taskOf(issue("w-1", { status: "blocked" }))]), actions: done });
     pickTask();
+    expect(screen.queryByLabelText(/Next-step prompt/)).toBeNull();
     fireEvent.change(screen.getByLabelText("Resolution"), { target: { value: "done" } });
     fireEvent.click(screen.getByRole("button", { name: "Unblock" }));
     expect(

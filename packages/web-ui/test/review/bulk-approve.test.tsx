@@ -4,7 +4,7 @@ import { installClipboardStubs } from "../composer/harness.ts";
 import {
   actions,
   DECISION,
-  heldOf,
+  decisionWithTask,
   item,
   loaded,
   optionsStdout,
@@ -35,7 +35,11 @@ afterEach(cleanup);
 describe("approve recommendations", () => {
   it("should list each selected decision and its recommended option before writing any answer", async () => {
     const done = actions();
-    renderReview({ state: loaded([heldOf(first), heldOf(second)]), stdout, actions: done });
+    renderReview({
+      state: loaded([decisionWithTask(first), decisionWithTask(second)]),
+      stdout,
+      actions: done,
+    });
     pickBoth();
     const dialog = await screen.findByRole("dialog");
     expect(
@@ -63,7 +67,11 @@ describe("approve recommendations", () => {
 
   it("should write nothing when the confirm is cancelled", async () => {
     const done = actions();
-    renderReview({ state: loaded([heldOf(first), heldOf(second)]), stdout, actions: done });
+    renderReview({
+      state: loaded([decisionWithTask(first), decisionWithTask(second)]),
+      stdout,
+      actions: done,
+    });
     pickBoth();
     fireEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }),
@@ -75,7 +83,7 @@ describe("approve recommendations", () => {
   it("should not offer a decision with no recommendation for bulk approval", () => {
     const none = item("none");
     renderReview({
-      state: loaded([heldOf(none)]),
+      state: loaded([decisionWithTask(none)]),
       stdout: optionsStdout([{ path: none.path, decisions: [{ ...DECISION, recommended: null }] }]),
     });
     const box = screen.getByRole("checkbox", {
