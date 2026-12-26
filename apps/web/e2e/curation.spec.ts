@@ -128,6 +128,43 @@ test("should show the suggestions of a task and link a duplicate", async ({
   expect(await linksOf(unopened.store, ferns)).toContain(`relates-to ${twin}`);
 });
 
+test("should keep the page off the window's edge and show its time as a clock", async ({
+  unopened,
+  page,
+}) => {
+  await garden(unopened.store);
+  await open(page, unopened);
+  const bar = page.locator(".app-review-bar");
+  await expect(bar.getByText(/^read at \d{2}:\d{2}:\d{2}$/)).toBeVisible();
+  const main = (await page.locator(".app-review").boundingBox())?.x ?? 0;
+  expect(((await bar.boundingBox())?.x ?? 0) - main).toBeGreaterThanOrEqual(12);
+});
+
+test("should list one kind of suggestion when that kind is chosen", async ({
+  unopened,
+  page,
+}, info) => {
+  await garden(unopened.store);
+  const section = await open(page, unopened);
+  const kinds = section.getByRole("combobox", { name: "Kind of suggestion" });
+  await expect(kinds.getByRole("option")).toHaveText([
+    "All kinds (2)",
+    "Another parent (1)",
+    "Possible duplicate (1)",
+    "Related task (1)",
+  ]);
+  await kinds.selectOption({ label: "Related task (1)" });
+  await expect(section.getByRole("button", { name: /Trim the moss/ })).toBeVisible();
+  await expect(section.getByRole("button", { name: /Water the ferns/ })).toHaveCount(0);
+  await expect(section.getByRole("heading", { name: "Curation suggestions (2)" })).toBeVisible();
+  if ((page.viewportSize()?.width ?? 0) <= 760) {
+    expect((await kinds.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
+  await shot(page, info, "one-kind");
+  await kinds.selectOption({ label: "All kinds (2)" });
+  await expect(section.getByRole("button", { name: /Water the ferns/ })).toBeVisible();
+});
+
 test("should move a task to another parent only after the confirm", async ({
   unopened,
   page,
@@ -264,6 +301,10 @@ test("should close a task another tool suggested, with a reason", async ({
   await closing.getByLabel("Close as").selectOption("done");
   await closing.getByLabel("Reason to close it (kept in the history)").fill("Turned last week");
   await shot(page, info, "close");
+  if ((page.viewportSize()?.width ?? 0) <= 760) {
+    const why = section.getByText("Reasons and sources");
+    expect((await why.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
   expect((await store.show(compost)) as { status: string }).toMatchObject({ status: "open" });
 
   const reply = decided(page, compost);

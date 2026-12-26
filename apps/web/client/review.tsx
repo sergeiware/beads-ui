@@ -1,5 +1,6 @@
 import {
   buildKeymap,
+  clockStamp,
   DEFAULT_KEYMAP_SETTINGS,
   DEFAULT_SHORTCUTS,
   encodeQueueFilters,
@@ -33,6 +34,8 @@ import { ApiFailure, api, dispatchApi, type ReviewPayload } from "./api.ts";
 import { CurationSection } from "./curation.tsx";
 import { REFRESH_EVENT } from "./shell.tsx";
 
+const localTime = (iso: string) =>
+  clockStamp(Date.parse(iso), new Date().getTimezoneOffset()).slice(11);
 const KEYMAP_STORAGE = "beads-ui.keymap";
 const SHORTCUTS = [...DEFAULT_SHORTCUTS, ...REVIEW_SHORTCUTS];
 
@@ -227,7 +230,7 @@ export function ReviewPage({
         <button type="button" className="bu-button" disabled={reading} onClick={load}>
           {reading ? "Reading..." : "Read again"}
         </button>
-        {payload !== undefined && <span className="bu-dim">as of {payload.asOf}</span>}
+        {payload !== undefined && <span className="bu-dim">read at {localTime(payload.asOf)}</span>}
         <details className="app-review-shortcuts">
           <summary>Keyboard shortcuts</summary>
           <ShortcutSettings keymap={keymap} onChange={keymapSetting.set} />

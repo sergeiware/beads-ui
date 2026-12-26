@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   release:
-    uses: sergeiwallace/.github/.github/workflows/release.yml@main
+    uses: sergeiware/.github/.github/workflows/release.yml@main
     with:
       version-file: plugins/beads-ui/.claude-plugin/plugin.json
       title: beads-ui

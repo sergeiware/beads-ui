@@ -10,6 +10,29 @@ body {
   min-inline-size: 0;
 }
 
+.app-review {
+  box-sizing: border-box;
+  padding: 0.75rem;
+}
+
+.app-review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.app-review-shortcuts > summary {
+  min-block-size: var(--bu-target);
+  align-content: center;
+  cursor: pointer;
+}
+
+.app-review-shortcuts[open] {
+  flex-basis: 100%;
+}
+
 .app-store {
   font-weight: 600;
 }

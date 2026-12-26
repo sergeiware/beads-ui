@@ -408,9 +408,12 @@ const NOTE_RULES: readonly [RegExp, string][] = [
   [/@/, "an @ sign"],
   [/(?:^|[\s"'(=:])(?:~|\.{1,2})?\/[^\s/]+(?:\/|$|\s)/, "a file path"],
   [/(?:\b[A-Za-z]:)?\\/, "a file path"],
-  [/\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b/i, "a host name or address"],
-  [/\b\d{1,3}(?:\.\d{1,3}){3}\b/, "a host name or address"],
-  [/\blocalhost\b/i, "a host name or address"],
+  [
+    /\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b/i,
+    "a host, address or file name",
+  ],
+  [/\b\d{1,3}(?:\.\d{1,3}){3}\b/, "a host, address or file name"],
+  [/\blocalhost\b/i, "a host, address or file name"],
 ];
 
 /** Why a note cannot go in the block, whose text holds no address, host name or file path. */
