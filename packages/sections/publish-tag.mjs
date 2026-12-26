@@ -31,7 +31,7 @@ const root = git("rev-parse", "--show-toplevel");
 
 /** The package's files, and its package.json without the version. */
 function contentOf(tree) {
-  const files = git("ls-tree", "-r", tree)
+  const files = git("ls-tree", "-r", "--full-tree", tree)
     .split("\n")
     .filter((line) => !line.endsWith("\tpackage.json"));
   const { version: _, ...rest } = JSON.parse(git("show", `${tree}:package.json`));

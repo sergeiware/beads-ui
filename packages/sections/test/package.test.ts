@@ -112,7 +112,10 @@ describe("the tag an app installs from", () => {
   };
   const publish = async () =>
     (
-      await run(process.execPath, [join(here, "publish-tag.mjs"), built], { cwd: repo, env })
+      await run(process.execPath, [join(here, "publish-tag.mjs"), built], {
+        cwd: join(repo, "packages", "sections"),
+        env,
+      })
     ).stdout.trim();
 
   beforeAll(async () => {
