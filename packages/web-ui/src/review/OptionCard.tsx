@@ -7,6 +7,7 @@ export interface OptionCardProps {
   chosen?: string | undefined;
   /** Gives the card keyboard focus when it is drawn. */
   autoFocus?: boolean;
+  disabled?: boolean;
   onChoose(option: OptionChoice, quick?: boolean): void;
 }
 
@@ -20,7 +21,13 @@ const isTextField = (target: EventTarget | null): boolean => {
   return !["button", "checkbox", "radio", "submit", "reset"].includes(type);
 };
 
-export function OptionCard({ card, chosen, autoFocus = false, onChoose }: OptionCardProps) {
+export function OptionCard({
+  card,
+  chosen,
+  autoFocus = false,
+  disabled = false,
+  onChoose,
+}: OptionCardProps) {
   const ref = useRef<HTMLDivElement>(null);
   const recommended = card.options.findIndex((option) => option.recommended);
   const [highlight, setHighlight] = useState(recommended);
@@ -29,7 +36,8 @@ export function OptionCard({ card, chosen, autoFocus = false, onChoose }: Option
   }, [autoFocus]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.ctrlKey || event.metaKey || event.altKey || isTextField(event.target)) return;
+    if (disabled || event.ctrlKey || event.metaKey || event.altKey || isTextField(event.target))
+      return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const step = event.key === "ArrowDown" ? 1 : -1;
@@ -54,7 +62,8 @@ export function OptionCard({ card, chosen, autoFocus = false, onChoose }: Option
       className="bu-option-card"
       role="radiogroup"
       aria-labelledby={titleId}
-      tabIndex={0}
+      tabIndex={disabled ? -1 : 0}
+      aria-disabled={disabled || undefined}
       data-decision={card.id}
       onKeyDown={onKeyDown}
     >
@@ -73,6 +82,7 @@ export function OptionCard({ card, chosen, autoFocus = false, onChoose }: Option
               data-option={option.key}
               data-recommended={option.recommended ? "true" : undefined}
               tabIndex={-1}
+              disabled={disabled}
               onClick={() => {
                 setHighlight(index);
                 onChoose(option);
@@ -85,7 +95,7 @@ export function OptionCard({ card, chosen, autoFocus = false, onChoose }: Option
           </li>
         ))}
       </ul>
-      {card.recommended === null && (
+      {card.recommended === null && !disabled && (
         <p className="bu-dim">No option is recommended: press its number to choose one.</p>
       )}
     </div>

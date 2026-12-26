@@ -109,7 +109,7 @@ export const SPEC_TITLES: readonly (readonly [string, string])[] = [
     "should use the keyboard to browse items and disclose held and Beads details",
   ],
   ["review.spec.ts", "should show the recommended option in the queue and send option feedback"],
-  ["review.spec.ts", "should send general feedback when none of the options fit"],
+  ["review.spec.ts", "should send a written answer when none of the options fit"],
   [
     "responsive-board.spec.ts",
     "should shrink tracks to 13rem, then scroll the board within the page",
@@ -122,6 +122,7 @@ export const SPEC_TITLES: readonly (readonly [string, string])[] = [
     "responsive-board.spec.ts",
     "should keep additional status lanes in order and handle zero statuses",
   ],
+  ["decision-answer.spec.ts", "should answer decisions and show workflow progress"],
   ["review.spec.ts", "should answer a held decision with one key after the undo window"],
   ["review.spec.ts", "should cancel a one-key answer on Escape and write nothing"],
   [
@@ -384,7 +385,7 @@ export const inventory: readonly JourneyInventoryRow[] = [
     "mutation:POST /api/dispatch/answer",
     ["mutation"],
     probe("health"),
-    ["review.spec.ts"],
+    ["decision-answer.spec.ts"],
   ),
   row(
     "mutation-dispatch-unblock",

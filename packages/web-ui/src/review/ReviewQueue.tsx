@@ -146,6 +146,7 @@ export interface ReviewQueueProps {
   /** Why held items are not read at all (no `[review] command`), when they are not. */
   heldUnset?: string;
   readFailed?: boolean;
+  answeringConfigured?: boolean;
   actions: ReviewActions;
   keymap: Keymap;
   issueHref?: (entry: ReviewQueueEntry) => string | undefined;
@@ -164,8 +165,26 @@ const isTextField = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
+function answerProblem(entry: ReviewQueueEntry, configured: boolean): string | undefined {
+  if (!configured) return "Answering is not set up.";
+  if (entry.task === undefined) return "Link this decision to a task before answering.";
+  if (!(entry.issue?.assignee?.trim() || entry.item?.session.trim())) {
+    return "This decision needs a session before it can be answered.";
+  }
+  return undefined;
+}
+
+function canAnswer(entry: ReviewQueueEntry, configured: boolean): boolean {
+  return (
+    entry.source === "held" &&
+    entry.kind === "decision" &&
+    answerProblem(entry, configured) === undefined
+  );
+}
+
 /** The decisions an entry carries as cards, when every one has a recommendation to approve. */
-function approvable(entry: ReviewQueueEntry, options: OptionsRead) {
+function approvable(entry: ReviewQueueEntry, options: OptionsRead, configured: boolean) {
+  if (!canAnswer(entry, configured)) return undefined;
   if (options.state !== "ok" || entry.item === undefined) return undefined;
   const item = optionsForItem(options.output, entry.item.path);
   if (optionCardMode(item) !== "cards" || item === undefined) return undefined;
@@ -288,6 +307,7 @@ export function ReviewQueue({
   options,
   heldUnset,
   readFailed = false,
+  answeringConfigured = false,
   actions,
   keymap,
   issueHref,
@@ -314,6 +334,10 @@ export function ReviewQueue({
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const selected = ordered.find((entry) => entry.key === selectedKey) ?? ordered[0];
   const body = useBody(selected, actions.body);
+  const selectedAnswerProblem =
+    selected?.source === "held" && selected.kind === "decision"
+      ? answerProblem(selected, answeringConfigured)
+      : undefined;
 
   const select = useCallback(
     (entry: ReviewQueueEntry | undefined, focusRow = false) => {
@@ -378,7 +402,7 @@ export function ReviewQueue({
 
   const togglePick = useCallback(
     (entry: ReviewQueueEntry) => {
-      if (approvable(entry, options) === undefined) return;
+      if (approvable(entry, options, answeringConfigured) === undefined) return;
       setPicked((current) => {
         const next = new Set(current);
         if (next.has(entry.key)) next.delete(entry.key);
@@ -386,7 +410,7 @@ export function ReviewQueue({
         return next;
       });
     },
-    [options],
+    [options, answeringConfigured],
   );
 
   useEffect(() => {
@@ -407,7 +431,7 @@ export function ReviewQueue({
 
   const bulkItems: BulkItem[] = ordered.flatMap((entry) => {
     if (!picked.has(entry.key)) return [];
-    const cards = approvable(entry, options);
+    const cards = approvable(entry, options, answeringConfigured);
     return cards === undefined ? [] : [{ key: entry.key, title: entry.title, cards }];
   });
 
@@ -427,7 +451,7 @@ export function ReviewQueue({
           key: item.key,
           title: item.title,
           ok: true,
-          text: `answer dispatch ${sent.id}: ${sent.state}`,
+          text: `Answer workflow started for ${sent.recipient ?? "the fallback session"}`,
         });
       } catch (error) {
         results.push({
@@ -482,7 +506,9 @@ export function ReviewQueue({
                   .filter((option) => option.recommended)
                   .map((option) => `${card.id} (${option.key}) ${option.label}`),
               ) ?? [];
-            const canPick = recommendations.length > 0 && approvable(entry, options) !== undefined;
+            const canPick =
+              recommendations.length > 0 &&
+              approvable(entry, options, answeringConfigured) !== undefined;
             const delay = reviewDelayOf(entry);
             const effort = entry.item?.answerEffort;
             const previous = section.entries[start + index - 1];
@@ -493,7 +519,7 @@ export function ReviewQueue({
                 className="bu-review-row"
                 aria-current={entry.key === selected?.key ? "true" : undefined}
               >
-                {section.action === "answer" && (
+                {section.action === "answer" && canAnswer(entry, answeringConfigured) && (
                   <input
                     type="checkbox"
                     aria-label={`Select ${entry.title} for approve recommendations`}
@@ -513,7 +539,10 @@ export function ReviewQueue({
                   onKeyDown={(event) => moveFocus(event, entry)}
                   onClick={() => {
                     select(entry);
-                    if (entry.action !== "answer" || (itemOptions?.cards.length ?? 0) === 0) {
+                    if (
+                      !canAnswer(entry, answeringConfigured) ||
+                      (itemOptions?.cards.length ?? 0) === 0
+                    ) {
                       requestAnimationFrame(() => detailHeading.current?.focus());
                     }
                   }}
@@ -684,7 +713,10 @@ export function ReviewQueue({
             {selected.item !== undefined && selected.item.ask !== "" && (
               <p className="bu-review-ask">{selected.item.ask}</p>
             )}
-            {selected.action === "answer" && (
+            {selectedAnswerProblem !== undefined && (
+              <p className="bu-dim">{selectedAnswerProblem}</p>
+            )}
+            {selected.action === "answer" && canAnswer(selected, answeringConfigured) && (
               <HeldAnswer
                 options={heldOptions}
                 {...(optionsProblem === undefined ? {} : { optionsProblem })}
@@ -692,13 +724,14 @@ export function ReviewQueue({
                 showBody={false}
                 autoFocus={rowFocus === undefined}
                 answer={(input) => actions.answer(selected, input)}
-                status={actions.status}
+                readProgress={() => actions.answerProgress(selected)}
                 {...(pollMs === undefined ? {} : { pollMs })}
               />
             )}
             <ReviewContext entry={selected} body={body} readIssue={actions.issue} />
             {selected.action === "unblock" && (
               <UnblockForm
+                canFollowUp={Boolean(selected.issue?.assignee?.trim())}
                 unblock={(resolution, followUp) => actions.unblock(selected, resolution, followUp)}
                 status={actions.status}
                 {...(pollMs === undefined ? {} : { pollMs })}

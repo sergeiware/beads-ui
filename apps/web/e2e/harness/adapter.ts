@@ -30,6 +30,7 @@ import { screens } from "./screens/index.ts";
 
 export const BIN = fileURLToPath(new URL("../../bin/beads-ui-web.mjs", import.meta.url));
 const E2E = fileURLToPath(new URL("../", import.meta.url));
+const REVIEW_TASK = "fth-review";
 const FAKE_HELD = fileURLToPath(new URL("../../test/fixtures/fake-held.mjs", import.meta.url));
 
 export interface Served {
@@ -260,7 +261,7 @@ async function heldFixture(dir: string, repo: string, store: string, title: stri
     selection: "current",
     session: "holder@host-c",
     machine: "host-c",
-    task: "none",
+    task: REVIEW_TASK,
     title,
     ask: `Answer ${title}`,
     created_at: "2026-11-09T10:00:00Z",
@@ -335,7 +336,7 @@ function shapeRows(shape: DataShape, mark: string): Record<string, unknown>[] {
     row("Fix the board's column width", { issue_type: "bug", priority: 0 }),
     row("Tidy the settings page", { priority: 3 }),
     row("Add an export button", { issue_type: "feature", labels: ["sprint:s1"] }),
-    row("Review the sign-in copy", { status: "in_progress", assignee: "worker" }),
+    row("Review the sign-in copy", { id: REVIEW_TASK, status: "in_progress", assignee: "worker" }),
     row("Measure the tab switch", { status: "in_progress", assignee: "worker", priority: 1 }),
     row("Wait on the design review", { status: "blocked" }),
     row("Ship the favicon", { status: "closed", closed_at: day(-2), labels: ["sprint:s1"] }),
@@ -439,6 +440,7 @@ export const beadsUiAdapter: AppAdapter<BeadsCtx> = {
       extra: [
         `[hosts.host-c]\nallow_repos = ["${repo}"]`,
         `[review]\ncommand = ${JSON.stringify([process.execPath, FAKE_HELD, held])}`,
+        `[decision_answer]\ncommand = ${JSON.stringify([process.execPath, FAKE_HELD, held])}\ncwd = ${JSON.stringify(held)}\nanswered_by = "Reviewer"`,
         `[queue]\nurl = "${queue.url}"`,
         `[dispatch]\nhost = "host-c"\nrecord = "local"`,
       ].join("\n\n"),
