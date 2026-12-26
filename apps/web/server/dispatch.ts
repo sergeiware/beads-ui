@@ -569,7 +569,14 @@ async function heldRow(context: ApiContext, path: string): Promise<HeldRow | und
   const [tasks, held] = await Promise.all([readTasks(open), readHeld(context, settings, open)]);
   if (held.state !== "ok") return undefined;
   joinHeld(held.rows, tasks.issues);
-  const rows = new Map(held.rows.map((row) => [row.item.path, row]));
+  const rows = new Map<string, HeldRow>();
+  for (const row of held.rows) {
+    rows.set(row.item.path, row);
+    if (row.item.id) {
+      rows.set(row.item.id, row);
+      rows.set(`held:${row.item.id}`, row);
+    }
+  }
   cache.set(context, { at: Date.now(), rows });
   return rows.get(path);
 }
@@ -599,7 +606,7 @@ async function heldBodyRoute(request: ApiRequest, context: ApiContext): Promise<
     });
   }
   const settings = await readDispatchSettings(context);
-  const argv = [...heldBase(settings.held ?? []), "show", path, "--json"];
+  const argv = [...heldBase(settings.held ?? []), "show", row.item.path, "--json"];
   const outcome = await run(argv, { timeoutMs: REVIEW_TIMEOUT_MS });
   const failed = runFailure(HELD_SHOW_SOURCE, outcome, REVIEW_TIMEOUT_MS);
   if (outcome.kind !== "exited" || outcome.exitCode !== 0) {

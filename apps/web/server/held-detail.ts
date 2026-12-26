@@ -132,7 +132,9 @@ export async function heldItemRoute(request: ApiRequest, context: ApiContext): P
       message: output.ok ? "the review command printed no items" : output.error,
     });
   }
-  const item: ReviewItem | undefined = output.value.items.find((one) => one.path === path);
+  const item: ReviewItem | undefined = output.value.items.find(
+    (one) => one.path === path || one.id === path || one.path === `held:${path}`,
+  );
   if (item === undefined) {
     return failure({
       kind: "not-found",
@@ -149,7 +151,8 @@ export async function heldItemRoute(request: ApiRequest, context: ApiContext): P
     });
   }
 
-  const shown = await runHeld(showItemArgv(command, path), cwd);
+  const itemPath = item.path;
+  const shown = await runHeld(showItemArgv(command, itemPath), cwd);
   let body: string | undefined;
   let bodyError: HeldReadError | undefined;
   if (shown.exitCode === 0) {
@@ -172,12 +175,12 @@ export async function heldItemRoute(request: ApiRequest, context: ApiContext): P
     };
   }
 
-  const ran = await runHeld(optionsArgv(command, path), cwd);
+  const ran = await runHeld(optionsArgv(command, itemPath), cwd);
   let options: ItemOptions | undefined;
   let optionsError: HeldReadError | undefined;
   if (ran.exitCode === 0) {
     const parsed = parseDecisionOptions(ran.stdout);
-    if (parsed.ok) options = optionsForItem(parsed.value, path);
+    if (parsed.ok) options = optionsForItem(parsed.value, itemPath);
     else {
       optionsError = {
         source: "held options",
