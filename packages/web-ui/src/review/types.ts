@@ -19,6 +19,8 @@ export interface AnswerProgress {
   delivery: string;
   task_status: string;
   store_published: boolean;
+  failed?: boolean;
+  failure?: string;
 }
 
 export interface ReviewIssueContext {

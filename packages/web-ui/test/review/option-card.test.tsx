@@ -207,6 +207,26 @@ describe("a held decision's option card", () => {
     ).toEqual(["zerog"]);
   });
 
+  it("should show an alert instead of Answer workflow started when the answer workflow fails", async () => {
+    const done = actions({
+      answerProgress: vi.fn().mockResolvedValue({
+        saved: false,
+        sent_to_session: "",
+        delivery: "retrying",
+        task_status: "blocked",
+        store_published: false,
+        failed: true,
+        failure: "workflow failed",
+      }),
+    });
+    renderReview({ state: loaded([decisionWithTask(held)]), stdout, actions: done });
+    fireEvent.click(within(await waitFor(card)).getByRole("radio", { name: /Name the option/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Send choices" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Answer failed to save: workflow failed");
+    expect(screen.queryByText("Answer workflow started")).toBeNull();
+  });
+
   it("should show a decision without a task while hiding its answer controls", async () => {
     renderReview({ state: loaded([heldEntry(held)]), stdout });
     expect(await screen.findByText("Link this decision to a task before answering.")).toBeTruthy();
