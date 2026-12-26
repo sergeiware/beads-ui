@@ -75,6 +75,7 @@ stub: false
   - [D-4: What triggers an update](#d-4)
   - [D-5: Launcher and portal](#d-5)
   - [D-6: One origin or one per app](#d-6)
+  - [D-7: How whole page sections reach each app](#d-7)
 - [Open Questions](#open-questions)
 - [Approval Log](#approval-log)
 - [Sources](#sources)
@@ -480,6 +481,7 @@ Order: the portal first, because it supplies the launcher list, then the operati
 | D-4 | What triggers an update | (a) signal files plus a slow sweep, (b) a message broker, (c) timers only | (a) | | | Push on change with no service to run | `✅ Resolved by Opus architect` |
 | D-5 | Launcher and portal | (a) keep the registry and share the menu, (b) adopt a start-page product, (c) a portal that frames each app | (a) | | | Only (a) puts a menu inside each app and keeps deep links | `✅ Resolved by Opus architect` |
 | D-6 | One origin or one per app | (a) one origin with an entry condition, (b) a host name per app | (a) | | | Keeps the shared theme and app list; the condition limits the risk | `✅ Resolved by Opus architect` |
+| D-7 | How whole page sections reach each app | (a) a compiled package for sections and copied files for the frame, (b) copied files for both | (a) | (a) | No | One change to a section should reach every app | `✅ Resolved by coordinating session` |
 
 ### Decision Details
 
@@ -582,7 +584,7 @@ Many screens will depend on this choice, so the strongest upkeep and the system 
 <!-- decision-record: chosen-option=(a); ai-family=claude; ai-model=claude-opus-5-6; ai-effort=high; ai-profile=architect -->
 <!-- decision-lineage: decision-id=shared-web-app-design/D-2; decision-topic=distribution of shared web app code; governs=kit:registry,kit:modules; normalized-proposition=the kit ships behaviour as npm modules and markup as a shadcn registry pinned by tag; applicability=phases:1-4; outcome-id=kit-registry; relation=different-question; related-decision-id=; supersedes=; approval-log-decision-id=; approval-actor=; approval-date=; approval-commit= -->
 
-This keeps each app independent and adds no repository. The conformance check fails when a shared file differs from the pinned version, which handles edited copies. The kit's upgrade notes give both steps as one command to run. If more than about ten items end up shared, look at (b) again. Confidence: medium, because the build and policy tests in Phase 1 have not run.
+Whole page sections follow [D-7](#d-7) instead. This keeps each app independent and adds no repository. The conformance check fails when a shared file differs from the pinned version, which handles edited copies. The kit's upgrade notes give both steps as one command to run. If more than about ten items end up shared, look at (b) again. Confidence: medium, because the build and policy tests in Phase 1 have not run.
 <!-- format-decision:end -->
 
 ---
@@ -761,6 +763,57 @@ An app may join the shared origin if its policy allows scripts only from itself 
 
 ---
 
+<a id="d-7"></a>
+
+#### D-7: How whole page sections reach each app — `✅ Resolved by coordinating session`
+
+<!-- format-decision:begin id="D-7" task="none" -->
+**Context.** A whole section, such as a review list, the curation suggestions or a dashboard tile, should appear in more than one app. One change to it should reach every app that shows it. D-2 copies files into each app, so a change needs an upgrade step there.
+
+##### (a) A compiled package for whole sections, copied files for the frame
+
+**Pros:**
+- One source and one version, and copies cannot drift.
+- A new version can reach each app through an automatic version bump.
+
+**Cons:**
+- The package has to be built, and it has to share React and the theme with each app.
+- There are two ways to share, so each new item needs a choice.
+
+##### (b) Copied files for sections too, as in D-2
+
+**Pros:**
+- One way to share everything.
+
+**Cons:**
+- Each app upgrades by hand, and a section holds far more code than a menu, so copies drift sooner.
+
+##### Recommendation
+
+> **Decision:** `✅ Resolved by coordinating session` — (a) A compiled package for whole sections, copied files for the frame.
+
+The theme, launcher, theme button, app bar and live status stay as D-2 has them, because an app may adapt those. A section follows four rules:
+
+- It gets its data through one object the app passes in, and never reads a store or an address itself.
+- It holds no private data, and its tests use invented data.
+- A new version reaches each app by an automatic version bump, and that app's own tests decide whether it goes in.
+- It styles itself from the shared theme's variables.
+
+The package is `packages/sections` in this repository. Its first section is `CurationReview`. The web app here reads the package from source.
+
+A dashboard widget is a section with five more needs, agreed with the launcher's owner:
+
+- A stable id and title that the dashboard can list.
+- The sizes it supports, at least small and wide, with the host choosing one.
+- A link into its app, passed in by the host like the data.
+- Loading, empty and error states, and the time its data was read.
+- No page-level heading, so it can sit in a card.
+
+**Open:** how an app in another repository installs a version. npm cannot install a subfolder of a git repository, so the choice is a published package, a release tarball or a repository of its own.
+<!-- format-decision:end -->
+
+---
+
 > **Feedback Round 1:** Your approval/feedback on each decision:
 > 1. D-1:
 > 2. D-2:
@@ -768,6 +821,7 @@ An app may join the shared origin if its policy allows scripts only from itself 
 > 4. D-4:
 > 5. D-5:
 > 6. D-6:
+> 7. D-7:
 
 ## Open Questions
 

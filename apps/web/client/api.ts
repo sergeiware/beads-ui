@@ -1,6 +1,7 @@
 import type {
   AnalyticsView,
   Comment,
+  CurationDecision,
   Issue,
   ItemOptions,
   Priority,
@@ -194,7 +195,15 @@ const storeQuery = (repository: string | undefined) =>
 const issuePath = (ref: IssueRef, action = "") =>
   `issues/${encodeURIComponent(ref.id)}${action}${storeQuery(ref.repository)}`;
 
+export interface CurationListPayload {
+  asOf: string;
+  /** Every open issue flagged for curation, whatever its status. */
+  tasks: { repo: string; issue: Issue }[];
+  failures: ReviewPayload["failures"];
+}
+
 export const api = {
+  curation: () => call<CurationListPayload>("curation"),
   outcomes: () => call<OutcomesSnapshot>("outcomes"),
   board: (store?: string) =>
     call<BoardPayload>(
@@ -203,6 +212,9 @@ export const api = {
   issue: (ref: IssueRef) => call<IssuePayload>(issuePath(ref)),
   move: (ref: IssueRef, to: string, shown: string) =>
     post<MovePayload>(issuePath(ref, "/status"), { to, shown }),
+  curationIssue: (ref: IssueRef) => call<{ issue: Issue }>(issuePath(ref, "/curation")),
+  curate: (ref: IssueRef, decision: CurationDecision & { shown: Record<string, string> }) =>
+    post<{ id: string; action: string; settled: boolean }>(issuePath(ref, "/curation"), decision),
   close: (ref: IssueRef, shown: string, reason: string) =>
     post<MovePayload>(issuePath(ref, "/close"), { shown, reason }),
   priority: (ref: IssueRef, priority: Priority, shown: string) =>

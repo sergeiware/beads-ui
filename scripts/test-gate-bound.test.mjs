@@ -559,6 +559,7 @@ await vitest.close();`;
     "plugins/beads-ui",
     "packages/bd-node",
     "packages/mcp-server",
+    "packages/sections",
     "packages/web-ui",
     "apps/web",
   ];
@@ -823,6 +824,7 @@ await vitest.close();`;
     "apps/web",
     "packages/bd-node",
     "packages/mcp-server",
+    "packages/sections",
     "packages/web-ui",
     "plugins/beads-ui",
   ]) {

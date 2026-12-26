@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
 import { PR_SCOPE, testJobs, testScope } from "../../scripts/test-jobs.mjs";
+import { budget } from "../../scripts/time-scale.mjs";
 
 const coreSrc = fileURLToPath(new URL("../../plugins/beads-ui/core/src/", import.meta.url));
 
@@ -19,5 +20,7 @@ export default defineConfig({
       testScope() === PR_SCOPE
         ? [...configDefaults.exclude, "test/launch*.test.ts", "test/companion-self-cleanup.test.ts"]
         : configDefaults.exclude,
+    testTimeout: budget(5_000),
+    hookTimeout: budget(10_000),
   },
 });

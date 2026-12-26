@@ -142,6 +142,12 @@ export const SPEC_TITLES: readonly (readonly [string, string])[] = [
     "review.spec.ts",
     "should unblock a task with a resolution and hold its next-step prompt until the unblock is acted on",
   ],
+  ["curation.spec.ts", "should show the suggestions of a task and link a duplicate"],
+  ["curation.spec.ts", "should move a task to another parent only after the confirm"],
+  ["curation.spec.ts", "should lock the card when the task changed, until it is read again"],
+  ["curation.spec.ts", "should say when the read fails and when nothing is flagged"],
+  ["curation.spec.ts", "should decide a suggestion with the keyboard alone"],
+  ["curation.spec.ts", "should close a task another tool suggested, with a reason"],
   [
     "review-owner.spec.ts",
     "should list only the owner's decisions, costliest then oldest, and keep the rest aside",
@@ -363,6 +369,13 @@ export const inventory: readonly JourneyInventoryRow[] = [
   row("mutation-sprint", "mutation:POST /api/issues/:id/sprint", ["mutation"], probe("health"), [
     "views.spec.ts",
   ]),
+  row(
+    "mutation-curation",
+    "mutation:POST /api/issues/:id/curation",
+    ["mutation"],
+    probe("health"),
+    ["curation.spec.ts"],
+  ),
   row("mutation-owner", "mutation:POST /api/issues/:id/owner", ["mutation"], probe("health"), [
     "views.spec.ts",
   ]),

@@ -29,6 +29,7 @@ import {
   parseHeads,
   type QuickAdd,
   readyArgv,
+  relateArgv,
   STALE_WRITE_EXIT,
   type Status,
   showArgv,
@@ -83,6 +84,8 @@ export interface BdClient {
   count(argv: BdArgv, options?: CallOptions): Promise<BdResult<Record<string, number>>>;
   /** A stale guard returns `stale` and is never retried. */
   update(id: string, fields: UpdateFields, options?: UpdateOptions): Promise<BdResult<void>>;
+  /** Links `id` to `target` with `relates-to`. */
+  relate(id: string, target: string, options?: CallOptions): Promise<BdResult<void>>;
   /** Returns the new issue's hash id; display-id minting is a later step over it (D-9). */
   create(quickAdd: QuickAdd, options?: CreateOptions): Promise<BdResult<string>>;
   close(id: string, reason: string, options?: CloseOptions): Promise<BdResult<void>>;
@@ -295,12 +298,17 @@ export function createBdClient(options: BdClientOptions): BdClient {
     },
     update(id, fields, updateOptions = {}) {
       const guarded =
-        updateOptions.ifStatus !== undefined || updateOptions.ifAssignee !== undefined;
+        updateOptions.ifStatus !== undefined ||
+        updateOptions.ifAssignee !== undefined ||
+        updateOptions.ifRevision !== undefined;
       const run = (revision?: string) =>
         write(id, updateArgv(id, fields, updateOptions, revision), updateOptions, guarded);
-      return fields.status === CLOSED_STATUS && guarded
+      return fields.status === CLOSED_STATUS && guarded && updateOptions.ifRevision === undefined
         ? withCloseGuard(id, updateOptions, run)
-        : run();
+        : run(updateOptions.ifRevision);
+    },
+    relate(id, target, callOptions = {}) {
+      return write(id, relateArgv(id, target), callOptions, false);
     },
     create(quickAdd, createOptions = {}) {
       const { parent } = createOptions;

@@ -8,7 +8,7 @@ export const requestScope = new AsyncLocalStorage<AbortSignal>();
 export const DEFAULT_QUEUE_WAIT_SECONDS = 60;
 
 /** The calls that change a store; every other call is a read. */
-const WRITES = new Set<string>(["update", "create", "close", "comment"]);
+const WRITES = new Set<string>(["update", "create", "close", "comment", "relate"]);
 
 const failed = (message: string) => ({
   kind: "failed" as const,

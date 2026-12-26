@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import { testJobs } from "../../scripts/test-jobs.mjs";
+import { budget } from "../../scripts/time-scale.mjs";
 
 const coreSrc = fileURLToPath(new URL("../../plugins/beads-ui/core/src/", import.meta.url));
 
@@ -18,5 +19,7 @@ export default defineConfig({
     fsModuleCachePath: fileURLToPath(new URL("node_modules/.vitest-cache/", import.meta.url)),
     include: ["test/**/*.test.{ts,tsx}"],
     environment: "jsdom",
+    testTimeout: budget(5_000),
+    hookTimeout: budget(10_000),
   },
 });
