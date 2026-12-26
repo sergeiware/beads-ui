@@ -90,6 +90,9 @@ test("should show the suggestions of a task and link a duplicate", async ({
   await expect(section.getByRole("button", { name: /Water the ferns/ })).toContainText(
     "Possible duplicate, Another parent",
   );
+  const queue = await page.locator(".bu-review").boundingBox();
+  const list = await page.locator(".bu-review-list").boundingBox();
+  expect(list?.width).toBe(queue?.width);
   await shot(page, info, "list");
 
   await section.getByRole("button", { name: /Water the ferns/ }).click();

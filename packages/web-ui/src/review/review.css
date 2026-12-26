@@ -8,6 +8,11 @@
   align-items: start;
 }
 
+/* With nothing to answer the detail is hidden, so the list takes its column too. */
+.bu-review:has(> .bu-review-detail[hidden]) {
+  grid-template-columns: 1fr;
+}
+
 .bu-review-list,
 .bu-review-detail {
   min-width: 0;
