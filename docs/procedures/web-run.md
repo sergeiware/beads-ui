@@ -224,7 +224,11 @@ moved; then it pushes one `change` event naming them
 on `/api/events`, and the open page reads its view again. Stores on one Dolt sql-server answer in
 one query (`bd sql "SELECT @@<db>_head, ..."`), so a host whose stores share a server costs one
 `bd` process per poll; an embedded store answers alone, with `bd vc status`. A store's board read
-is kept until its head moves, and any write through the server drops every kept read. The server clears its feed cache when the last stream closes and fallback polling has stopped.
+is kept until its head moves, and any write through the server drops every kept read. The
+Review page's held items come from a command that can take 20 seconds, so the server runs it once at
+its start and answers with the last good output. Output older than a minute is still the answer,
+while one run in the background replaces it and pushes a `change` event when it differs; `asOf` is
+the time of the output shown. The server clears its feed cache when the last stream closes and fallback polling has stopped.
 
 When the heads cannot be read, the server keeps what it last read, pushes a `stale` event with the
 time it first failed, and retries after 1, 2, 4 seconds and so on up to

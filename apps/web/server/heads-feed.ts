@@ -221,6 +221,15 @@ export class HeadsFeed<T> {
     this.#kept.clear();
   }
 
+  /** Tells every open page to read again after something other than a store's head changed. */
+  announce(): void {
+    this.#version += 1;
+    this.#emit({
+      type: "change",
+      data: { stores: [], asOf: new Date(this.#clock()).toISOString() },
+    });
+  }
+
   start(): void {
     if (!this.#stopped) return;
     this.#stopped = false;

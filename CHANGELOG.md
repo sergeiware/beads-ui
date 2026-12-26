@@ -21,6 +21,10 @@ documentation.
 
 ### Fixed
 
+- The Review page no longer waits for the held store's commands on every visit. The server reads
+  the store once at its start and answers with the last good output; once that is old, one run in
+  the background replaces it and open pages load again when it differs. The two commands run at the
+  same time. `asOf` is the time of the output shown.
 - The host refresher no longer starts one `bd vc status` per store on every beat. It takes each
   store's head from `~/.beads/shared-server/change-keys.json`, which the ai-harness notifier
   writes every 15 seconds, while the entry is fresh (10 seconds by the file's own bound), and
