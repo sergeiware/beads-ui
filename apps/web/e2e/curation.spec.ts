@@ -57,8 +57,10 @@ async function open(page: Page, app: App) {
   return section;
 }
 
-const shot = (page: Page, info: TestInfo, name: string) =>
-  page.screenshot({ path: info.outputPath(`curation-${name}.png`), fullPage: true });
+async function shot(page: Page, info: TestInfo, name: string) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath(`curation-${name}.png`), fullPage: true });
+}
 
 interface Stored {
   parent?: string;
@@ -81,16 +83,21 @@ const decided = (page: Page, id: string) =>
 test("should show the suggestions of a task and link a duplicate", async ({
   unopened,
   page,
-  isMobile,
 }, info) => {
   const { twin, ferns } = await garden(unopened.store);
   const section = await open(page, unopened);
   await expect(section.getByRole("heading", { name: "Curation suggestions (2)" })).toBeVisible();
+  await expect(section.getByRole("button", { name: /Water the ferns/ })).toContainText(
+    "Possible duplicate, Another parent",
+  );
   await shot(page, info, "list");
 
   await section.getByRole("button", { name: /Water the ferns/ }).click();
   const duplicate = section.getByRole("region", { name: `Possible duplicate of ${twin}` });
   await expect(duplicate).toContainText("Water the ferns every morning");
+  await expect(
+    duplicate.getByRole("link", { name: "Water the ferns every morning" }),
+  ).toHaveAttribute("href", new RegExp(`issues/${twin}`));
   await expect(duplicate).toContainText("81% alike");
   await expect(section.getByRole("region", { name: /Could belong under/ })).toContainText(
     "Look after the beds",
@@ -100,7 +107,7 @@ test("should show the suggestions of a task and link a duplicate", async ({
     new RegExp(`issues/${ferns}`),
   );
   await shot(page, info, "card");
-  if (isMobile) {
+  if ((page.viewportSize()?.width ?? 0) <= 760) {
     for (const button of await section.getByRole("button").all()) {
       expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
@@ -112,7 +119,9 @@ test("should show the suggestions of a task and link a duplicate", async ({
   await duplicate.getByRole("button", { name: "Link them" }).click();
   expect((await reply).status()).toBe(200);
   await expect(duplicate).toHaveCount(0);
-  await expect(section.getByText(/Approved: possible duplicate of/)).toContainText(twin);
+  const saved = section.getByText(/Approved: possible duplicate of/);
+  await expect(saved).toContainText(twin);
+  await expect(saved).toContainText("Water the ferns every morning");
   await expect(section.getByText("Saved. Approved.")).toBeVisible();
   await shot(page, info, "history");
   await expect(section.getByRole("heading", { name: "Water the ferns" })).toBeFocused();
@@ -131,6 +140,9 @@ test("should move a task to another parent only after the confirm", async ({
   await expect(parent.getByText("Parent now")).toBeVisible();
   await expect(parent.getByText("None", { exact: true })).toBeVisible();
   await expect(parent.locator("dd").last()).toContainText("Look after the beds");
+  await expect(section.getByRole("region", { name: /Possible duplicate of/ })).toContainText(
+    "Water the ferns every morning",
+  );
   await shot(page, info, "parent-confirm");
   expect((await stored(unopened.store, ferns)).parent ?? "").toBe("");
 

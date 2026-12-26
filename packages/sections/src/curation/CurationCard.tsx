@@ -11,7 +11,7 @@ import {
   type Issue,
   readCuration,
 } from "@beads-ui/core";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { CurationRefusal, type CurationSource } from "./types.ts";
 
 interface Suggestion {
@@ -33,6 +33,21 @@ const HEADINGS: Readonly<Record<Suggestion["kind"], string>> = {
   missing_sections: "Sections are missing",
   relates_to: "Related to",
   parent: "Could belong under",
+  content: "Clearer text",
+  status: "Another status",
+  close: "Could be closed",
+  priority: "Another priority",
+};
+
+const HINTS: Readonly<Record<Suggestion["kind"], string>> = {
+  exact_url_duplicate: "Same source",
+  exact_content_duplicate: "Same text",
+  near_duplicate: "Possible duplicate",
+  suggested_relates_to: "Related task",
+  suggested_parent: "Another parent",
+  missing_sections: "Missing sections",
+  relates_to: "Related task",
+  parent: "Another parent",
   content: "Clearer text",
   status: "Another status",
   close: "Could be closed",
@@ -78,6 +93,12 @@ function suggestionsOf(issue: Issue): Suggestion[] {
       assessed: row.assessed,
     }));
   return [...findings, ...proposals];
+}
+
+/** What a task's open suggestions propose, for its row in the list. */
+export function curationHint(issue: Issue): string {
+  const heads = suggestionsOf(issue).map(({ kind }) => HINTS[kind]);
+  return [...new Set(heads)].join(", ");
 }
 
 function whyOf(kind: Suggestion["kind"], score: number | null, detail: string): string {
@@ -128,6 +149,8 @@ export interface CurationCardProps {
   repo: string;
   issue: Issue;
   source: CurationSource;
+  /** Where another task the card names can be opened. */
+  hrefOf(issue: Issue): string | undefined;
   /** Reads the task again, after a decision or when it changed under the card. */
   reload(): Promise<void>;
   /** Called once the task is read again, with what to say of it. */
@@ -149,7 +172,7 @@ function refusalOf(error: unknown): Refusal {
   return { head: "Read this task again before you decide.", text, reread: true };
 }
 
-export function CurationCard({ repo, issue, source, reload, onRead }: CurationCardProps) {
+export function CurationCard({ repo, issue, source, hrefOf, reload, onRead }: CurationCardProps) {
   const read = useMemo(() => readCuration(issue), [issue]);
   const suggestions = useMemo(() => suggestionsOf(issue), [issue]);
   const [open, setOpen] = useState<Open>(undefined);
@@ -162,14 +185,16 @@ export function CurationCard({ repo, issue, source, reload, onRead }: CurationCa
   const named = useMemo(
     () => [
       ...new Set(
-        [issue.parent, ...suggestions.map((one) => one.target?.key)].filter(
-          (id): id is string => id !== undefined && id !== "",
-        ),
+        [
+          issue.parent,
+          ...suggestions.map((one) => one.target?.key),
+          ...(read.state === "ok" ? read.block.history.map((row) => row.target?.key) : []),
+        ].filter((id): id is string => id !== undefined && id !== ""),
       ),
     ],
-    [issue.parent, suggestions],
+    [issue.parent, suggestions, read],
   );
-  const titles = useTitles(source, repo, named);
+  const others = useOthers(source, repo, named);
 
   const close = () => {
     setOpen(undefined);
@@ -231,11 +256,16 @@ export function CurationCard({ repo, issue, source, reload, onRead }: CurationCa
   };
 
   const locked = busy || refusal?.reread === true;
-  const name = (id: string) => (
-    <>
-      <span className="bu-id">{id}</span> {titles[id] ?? ""}
-    </>
-  );
+  const name = (id: string) => {
+    const other = others[id];
+    const href = other === undefined ? undefined : hrefOf(other);
+    return (
+      <>
+        <span className="bu-id">{id}</span>{" "}
+        {href === undefined ? (other?.title ?? "") : <a href={href}>{other?.title}</a>}
+      </>
+    );
+  };
 
   return (
     <div className="bu-curation-card" aria-busy={busy}>
@@ -247,7 +277,7 @@ export function CurationCard({ repo, issue, source, reload, onRead }: CurationCa
           {refusal.reread && (
             <button
               type="button"
-              className="bu-button"
+              className="bu-button bu-curation-primary"
               disabled={busy}
               onClick={() => void refresh()}
             >
@@ -427,7 +457,7 @@ export function CurationCard({ repo, issue, source, reload, onRead }: CurationCa
         );
       })}
       {read.state === "ok" && read.block.history.length > 0 && (
-        <CurationHistory rows={read.block.history} />
+        <CurationHistory rows={read.block.history} name={name} />
       )}
     </div>
   );
@@ -437,7 +467,9 @@ export function CurationCard({ repo, issue, source, reload, onRead }: CurationCa
 function Assessment({ changed, reasons, sources }: CurationAssessment) {
   return (
     <>
-      {changed && <p className="bu-dim">This task changed after the suggestion was made.</p>}
+      {changed && (
+        <p className="bu-curation-changed">This task changed after the suggestion was made.</p>
+      )}
       {reasons.length + sources.length > 0 && (
         <details>
           <summary>Reasons and sources</summary>
@@ -477,7 +509,13 @@ function timeOf(at: string): string {
   return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-function CurationHistory({ rows }: { rows: CurationHistoryRow[] }) {
+function CurationHistory({
+  rows,
+  name,
+}: {
+  rows: CurationHistoryRow[];
+  name(id: string): ReactNode;
+}) {
   return (
     <>
       <h4>History</h4>
@@ -488,7 +526,7 @@ function CurationHistory({ rows }: { rows: CurationHistoryRow[] }) {
               {timeOf(row.at)}
             </time>{" "}
             {historyVerb(row)}
-            {row.target !== null && <span className="bu-id"> {row.target.key}</span>}
+            {row.target !== null && <> {name(row.target.key)}</>}
             {row.rationale !== "" && `. ${row.rationale}`}
           </li>
         ))}
@@ -497,15 +535,15 @@ function CurationHistory({ rows }: { rows: CurationHistoryRow[] }) {
   );
 }
 
-/** The titles of the tasks a card names; one that cannot be read keeps its id alone. */
-function useTitles(source: CurationSource, repo: string, ids: string[]): Record<string, string> {
-  const [titles, setTitles] = useState<Record<string, string>>({});
+/** The other tasks a card names; one that cannot be read keeps its id alone. */
+function useOthers(source: CurationSource, repo: string, ids: string[]): Record<string, Issue> {
+  const [others, setOthers] = useState<Record<string, Issue>>({});
   useEffect(() => {
     let current = true;
     for (const id of ids) {
       source.read(repo, id).then(
         (issue) => {
-          if (current) setTitles((known) => ({ ...known, [id]: issue.title }));
+          if (current) setOthers((known) => ({ ...known, [id]: issue }));
         },
         () => undefined,
       );
@@ -514,5 +552,5 @@ function useTitles(source: CurationSource, repo: string, ids: string[]): Record<
       current = false;
     };
   }, [source, repo, ids]);
-  return titles;
+  return others;
 }

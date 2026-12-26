@@ -72,7 +72,7 @@ const changedReply = (id: string, changed: readonly string[]): ApiReply => {
   const reply = failure({
     kind: "stale",
     source: "bd show",
-    message: `${id} changed since this card was read: ${changed.join(", ")}. Nothing was written`,
+    message: `${id} changed since this card was read: ${changed.join(", ")}. Nothing was written.`,
   });
   return { status: reply.status, body: { ...(reply.body as object), changed } };
 };

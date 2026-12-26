@@ -1,6 +1,6 @@
 import type { CurationDecision, Issue } from "@beads-ui/core";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { CurationCard } from "./CurationCard.tsx";
+import { CurationCard, curationHint } from "./CurationCard.tsx";
 import type { CurationRow, CurationSource } from "./types.ts";
 
 const PAGE_SIZE = 15;
@@ -136,7 +136,7 @@ export function CurationReview({ source, issueHref }: CurationReviewProps) {
           The suggestions could not be read: {error}{" "}
           <button
             type="button"
-            className="bu-button"
+            className="bu-button bu-curation-primary"
             onClick={() => void load().then(() => listHeading.current?.focus())}
           >
             Try again
@@ -148,127 +148,128 @@ export function CurationReview({ source, issueHref }: CurationReviewProps) {
           {problem}
         </p>
       ))}
-      <div className="bu-curation" data-showing={selected === undefined ? "list" : "detail"}>
-        <section className="bu-curation-list" aria-label="Tasks to tidy up">
-          {rows === undefined && error === undefined && (
-            <p className="bu-dim" role="status">
-              Reading the suggestions…
-            </p>
-          )}
-          {rows === undefined && error !== undefined && (
-            <p className="bu-dim">No suggestions were read.</p>
-          )}
-          {rows?.length === 0 && (
-            <p className="bu-dim" role="status">
-              Nothing to tidy up.
-            </p>
-          )}
-          <ul className="bu-curation-rows">
-            {list.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE).map((row) => (
-              <li key={keyOf(row)}>
+      {(rows !== undefined || error === undefined) && (
+        <div className="bu-curation" data-showing={selected === undefined ? "list" : "detail"}>
+          <section className="bu-curation-list" aria-label="Tasks to tidy up">
+            {rows === undefined && error === undefined && (
+              <p className="bu-dim" role="status">
+                Reading the suggestions…
+              </p>
+            )}
+            {rows?.length === 0 && (
+              <p className="bu-dim" role="status">
+                Nothing to tidy up.
+              </p>
+            )}
+            <ul className="bu-curation-rows">
+              {list.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE).map((row) => (
+                <li key={keyOf(row)}>
+                  <button
+                    type="button"
+                    className="bu-curation-open"
+                    aria-current={
+                      selected !== undefined && keyOf(row) === keyOf(selected) ? "true" : undefined
+                    }
+                    onClick={(event) => select(row, event.currentTarget)}
+                  >
+                    <span className="bu-id">P{row.issue.priority}</span> {row.issue.title}{" "}
+                    <span className="bu-id">{row.issue.displayId ?? row.issue.id}</span>
+                    <span className="bu-curation-hint">{curationHint(row.issue)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {pages > 1 && (
+              <div className="bu-curation-actions">
                 <button
                   type="button"
-                  className="bu-curation-open"
-                  aria-current={
-                    selected !== undefined && keyOf(row) === keyOf(selected) ? "true" : undefined
-                  }
-                  onClick={(event) => select(row, event.currentTarget)}
+                  className="bu-button"
+                  disabled={at === 0}
+                  onClick={() => setPage(at - 1)}
                 >
-                  <span className="bu-id">P{row.issue.priority}</span> {row.issue.title}{" "}
-                  <span className="bu-id">{row.issue.displayId ?? row.issue.id}</span>
+                  Previous page
                 </button>
-              </li>
-            ))}
-          </ul>
-          {pages > 1 && (
-            <div className="bu-curation-actions">
-              <button
-                type="button"
-                className="bu-button"
-                disabled={at === 0}
-                onClick={() => setPage(at - 1)}
-              >
-                Previous page
-              </button>
-              <span aria-live="polite">
-                Page {at + 1} of {pages}
-              </span>
-              <button
-                type="button"
-                className="bu-button"
-                disabled={at + 1 === pages}
-                onClick={() => setPage(at + 1)}
-              >
-                Next page
-              </button>
-            </div>
+                <span aria-live="polite">
+                  Page {at + 1} of {pages}
+                </span>
+                <button
+                  type="button"
+                  className="bu-button"
+                  disabled={at + 1 === pages}
+                  onClick={() => setPage(at + 1)}
+                >
+                  Next page
+                </button>
+              </div>
+            )}
+          </section>
+          {(selected !== undefined || list.length > 0) && (
+            <section className="bu-curation-detail" aria-label="Task to decide">
+              {selected === undefined ? (
+                <p className="bu-dim">Pick a task to see its suggestions.</p>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="bu-button bu-curation-back"
+                    onClick={() => {
+                      wanted.current = "";
+                      visit.current += 1;
+                      setSelected(undefined);
+                      requestAnimationFrame(() => {
+                        const back = opener.current?.isConnected ? opener : listHeading;
+                        back.current?.focus();
+                      });
+                    }}
+                  >
+                    Back to the list
+                  </button>
+                  <h3 ref={heading} tabIndex={-1}>
+                    {(detail ?? selected.issue).title}
+                  </h3>
+                  <p className="bu-dim bu-curation-where">
+                    {selected.issue.displayId ?? selected.issue.id}, {selected.repo}
+                    {href !== undefined && (
+                      <>
+                        {" "}
+                        <a href={href}>Open the task</a>
+                      </>
+                    )}
+                  </p>
+                  {detailError !== undefined && (
+                    <p className="bu-read-error" role="alert">
+                      The task could not be read: {detailError}
+                    </p>
+                  )}
+                  {detail === undefined && detailError === undefined && (
+                    <p className="bu-dim" role="status">
+                      Reading the task…
+                    </p>
+                  )}
+                  {detail !== undefined && (
+                    <CurationCard
+                      key={keyOf(selected)}
+                      repo={selected.repo}
+                      issue={detail}
+                      source={watched}
+                      hrefOf={(issue) => issueHref?.({ repo: selected.repo, issue })}
+                      reload={async () => {
+                        await readDetail(selected);
+                        await load();
+                      }}
+                      onRead={(what) => {
+                        if (wanted.current !== keyOf(selected)) return;
+                        setSaid(what);
+                        heading.current?.focus();
+                      }}
+                    />
+                  )}
+                </>
+              )}
+            </section>
           )}
-        </section>
-        <section className="bu-curation-detail" aria-label="Task to decide">
-          {selected === undefined ? (
-            <p className="bu-dim">
-              {list.length > 0 ? "Pick a task to see its suggestions." : "No task to show."}
-            </p>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="bu-button bu-curation-back"
-                onClick={() => {
-                  wanted.current = "";
-                  visit.current += 1;
-                  setSelected(undefined);
-                  requestAnimationFrame(() => {
-                    const back = opener.current?.isConnected ? opener : listHeading;
-                    back.current?.focus();
-                  });
-                }}
-              >
-                Back to the list
-              </button>
-              <h3 ref={heading} tabIndex={-1}>
-                {(detail ?? selected.issue).title}
-              </h3>
-              <p className="bu-dim bu-curation-where">
-                {selected.issue.displayId ?? selected.issue.id}, {selected.repo}
-                {href !== undefined && (
-                  <>
-                    {" "}
-                    <a href={href}>Open the task</a>
-                  </>
-                )}
-              </p>
-              {detailError !== undefined && (
-                <p className="bu-read-error" role="alert">
-                  The task could not be read: {detailError}
-                </p>
-              )}
-              {detail === undefined && detailError === undefined && (
-                <p className="bu-dim" role="status">
-                  Reading the task…
-                </p>
-              )}
-              {detail !== undefined && (
-                <CurationCard
-                  key={keyOf(selected)}
-                  repo={selected.repo}
-                  issue={detail}
-                  source={watched}
-                  reload={async () => {
-                    await readDetail(selected);
-                    await load();
-                  }}
-                  onRead={(what) => {
-                    if (wanted.current !== keyOf(selected)) return;
-                    setSaid(what);
-                    heading.current?.focus();
-                  }}
-                />
-              )}
-            </>
-          )}
-        </section>
-      </div>
+        </div>
+      )}
     </section>
   );
 }

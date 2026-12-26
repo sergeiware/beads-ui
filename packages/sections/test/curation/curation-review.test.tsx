@@ -71,6 +71,37 @@ describe("CurationReview", () => {
     expect(await screen.findByRole("region", { name: "Curation suggestions (1)" })).toBeTruthy();
   });
 
+  it("should say in the list what is proposed when a task has suggestions", async () => {
+    render(<CurationReview source={sourceOf(FERNS)} />);
+    const row = await screen.findByRole("button", { name: /Water the ferns/ });
+    expect(row.textContent).toContain("Possible duplicate, Another parent");
+  });
+
+  it("should show one pane when nothing is flagged", async () => {
+    const nothing = sourceOf(FERNS, { list: vi.fn(async () => ({ rows: [], problems: [] })) });
+    render(<CurationReview source={nothing} />);
+    expect(await screen.findByText("Nothing to tidy up.")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Task to decide" })).toBeNull();
+  });
+
+  it("should name the other task in the history when it can be read", async () => {
+    const row = {
+      at: "2026-01-02T08:00:00Z",
+      actor: "gardener",
+      action: "approve",
+      finding_kind: "near_duplicate",
+      proposal_id: null,
+      target: target("g-2"),
+      rationale: "",
+    };
+    const issue = task("g-1", "Water the ferns", {
+      metadata: block({ findings: [], history: [row] }),
+    });
+    render(<CurationReview source={sourceOf(issue)} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Water the ferns/ }));
+    expect(await screen.findByText(/Water all ferns/)).toBeTruthy();
+  });
+
   it("should send the shown fields and read again when a duplicate is linked", async () => {
     const source = sourceOf(FERNS);
     const duplicate = await openCard(source);
