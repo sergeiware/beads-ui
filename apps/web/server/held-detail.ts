@@ -75,12 +75,41 @@ async function real(path: string): Promise<string> {
   }
 }
 
+const lastSegment = (value: string) => trimmed(value).split(/[\\/]/).at(-1) ?? "";
+
+export interface HeldStoreMap {
+  dirs: ReadonlyMap<string, string>;
+  pgStores: ReadonlySet<string>;
+}
+
+function parseHeldStoreMap(stdout: string): HeldStoreMap {
+  const dirs = new Map<string, string>();
+  const pgStores = new Set<string>();
+  try {
+    const json = JSON.parse(stdout) as {
+      stores?: Record<string, { path?: unknown; backend?: unknown }>;
+    };
+    for (const [name, store] of Object.entries(json.stores ?? {})) {
+      if (typeof store?.path === "string")
+        dirs.set(name, store.path.replace(/\/docs\/held\/?$/, ""));
+      if (store?.backend === "postgres") pgStores.add(name);
+    }
+  } catch {}
+  return { dirs, pgStores };
+}
+
 export async function heldOwner(
   item: Pick<ReviewItem, "store">,
   open: readonly OpenStore[],
+  storeMap?: HeldStoreMap,
 ): Promise<OpenStore | undefined> {
-  const itemStore = await real(item.store);
-  for (const store of open) if ((await real(store.path)) === itemStore) return store;
+  const mappedDir = storeMap?.dirs.get(item.store);
+  const itemStore = await real(mappedDir ?? item.store);
+  for (const store of open) {
+    if ((await real(store.path)) === itemStore) return store;
+    if (storeMap?.pgStores.has(item.store) && lastSegment(store.repository) === item.store)
+      return store;
+  }
   return undefined;
 }
 
@@ -142,7 +171,8 @@ export async function heldItemRoute(request: ApiRequest, context: ApiContext): P
       message: `${path} is not a held item the review command lists on this host`,
     });
   }
-  const store = await heldOwner(item, await context.stores.open());
+  const storeMap = parseHeldStoreMap(listed.stdout);
+  const store = await heldOwner(item, await context.stores.open(), storeMap);
   if (store === undefined) {
     return failure({
       kind: "forbidden",

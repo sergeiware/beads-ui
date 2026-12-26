@@ -549,11 +549,13 @@ describe("GET /api/held/item", () => {
 
   it("should resolve an item by its UUID id and call show and options with its path", async () => {
     const ID = "3614c799-c102-5d48-b1a0-eb2b713aa3d2";
-    const base = review(store.dir);
+    const shortName = store.dir.split("/").at(-1) ?? store.dir;
+    const base = review(shortName);
     const byIdReview = {
       ...base,
       stdout: {
         ...base.stdout,
+        stores: { [shortName]: { path: `${store.dir}/docs/held` } },
         items: [{ ...base.stdout.items[0], id: ID }],
       },
     };
