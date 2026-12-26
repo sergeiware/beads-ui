@@ -9,7 +9,7 @@ import { AllowlistHealth } from "../server/allowlist.ts";
 import { createApp } from "../server/app.ts";
 import { AuthLayer, type AuthSettings } from "../server/auth.ts";
 import { readWebConfig } from "../server/config.ts";
-import { forgetReview } from "../server/dispatch.ts";
+import { forgetReview, KEPT_THROUGH_FAILURE_MS } from "../server/dispatch.ts";
 import { HeadsFeed } from "../server/heads-feed.ts";
 import type { OpenStore, StoreRegistry } from "../server/registry.ts";
 import { type ApiContext, readStoreBoard } from "../server/routes.ts";
@@ -252,8 +252,34 @@ it("should answer from the kept held output, and read it again behind the answer
   app.advance(app.feed.maxReadAgeMs);
   await writeFile(join(host.configHome, "review.exit"), "3");
   await writeFile(join(host.configHome, "review.json"), "");
-  expect((await (await app.get("review")).json()).held.state).toBe("ok");
-  await vi.waitFor(() => expect(events).toHaveLength(2));
+  const reviewRuns = async () =>
+    (await readFile(join(host.configHome, "calls.jsonl"), "utf8"))
+      .split("\n")
+      .filter((line) => line.startsWith('["review"')).length;
+  const beforeFailure = await reviewRuns();
+  const stillOk = async () =>
+    expect((await (await app.get("review")).json()).held.state).toBe("ok");
+  await stillOk();
+  app.advance(app.feed.maxReadAgeMs);
+  await vi.waitFor(
+    async () => {
+      await stillOk();
+      expect(await reviewRuns()).toBe(beforeFailure + 2);
+    },
+    { timeout: 10_000 },
+  );
+  await stillOk();
+  expect(await reviewRuns()).toBe(beforeFailure + 2);
+  expect(events).toHaveLength(1);
+
+  app.advance(KEPT_THROUGH_FAILURE_MS);
+  await vi.waitFor(
+    async () => {
+      await app.get("review");
+      expect(events).toHaveLength(2);
+    },
+    { timeout: 10_000 },
+  );
   expect((await (await app.get("review")).json()).held.state).toBe("failed");
   await rm(join(host.configHome, "review.exit"));
   await writeReview("2026-11-01T03:00:00Z", { ...item, title: "Back again" });

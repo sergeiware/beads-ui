@@ -142,7 +142,7 @@ export function PromptComposer({
           type="checkbox"
           checked={armGoal}
           onChange={(event) => setArmGoal(event.currentTarget.checked)}
-        />{" "}
+        />
         Arm a goal if none is active
       </label>
       {sent !== undefined && shown.status === undefined && (

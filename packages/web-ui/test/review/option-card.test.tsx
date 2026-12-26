@@ -63,6 +63,27 @@ describe("a held decision's option card", () => {
     );
   });
 
+  it("should choose the option that has focus on Enter, and move focus with the arrow keys", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const done = actions();
+    renderReview({ state: loaded([decisionWithTask(held)]), stdout, actions: done });
+    await waitFor(() => expect(document.activeElement).toBe(card()));
+    const [, second, third] = within(card()).getAllByRole("radio");
+    const marked = () => within(card()).getByRole("radio", { checked: true });
+    const before = marked();
+    act(() => third?.focus());
+    act(() => second?.focus());
+    expect(marked()).toBe(before);
+    fireEvent.keyDown(second as HTMLElement, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(third);
+    expect(marked()).toBe(third);
+    fireEvent.keyDown(third as HTMLElement, { key: "Enter" });
+    await act(async () => vi.advanceTimersByTime(UNDO_MS + 10));
+    expect(done.answer).toHaveBeenCalledWith(expect.anything(), {
+      choices: [{ decision: "D-3", key: "c" }],
+    });
+  });
+
   it("should choose an option with its number key", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const done = actions();
@@ -99,6 +120,7 @@ describe("a held decision's option card", () => {
   });
 
   it("should let Enter and the number keys type into a text field and choose no option", async () => {
+    await import("../../src/composer/Composer.tsx");
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const done = actions();
     renderReview({ state: loaded([decisionWithTask(held)]), stdout, actions: done });

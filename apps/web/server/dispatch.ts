@@ -324,7 +324,12 @@ interface KeptOutput {
   argv: string;
   outcome?: { at: number; run: Run };
   running?: Promise<Run>;
+  /** When the last run started, so a failing command runs at the pace of a good one. */
+  triedAt?: number;
 }
+
+/** How long the last good output stays the answer while the command keeps failing. */
+export const KEPT_THROUGH_FAILURE_MS = 10 * 60_000;
 
 const keptOutputs = new WeakMap<NonNullable<ApiContext["feed"]>, Map<string, KeptOutput>>();
 
@@ -346,7 +351,8 @@ function withoutReadTime(run: Run): string {
 /**
  * Runs a held command, or answers at once with its last good output. Output past the feed's age
  * limit is still the answer, while one run in the background replaces it and tells open pages when
- * it differs. A run the page cannot show is not kept, so the read after it runs the command again.
+ * it differs. A run the page cannot show leaves the last good output in place for
+ * {@link KEPT_THROUGH_FAILURE_MS}, so one bad run makes nobody wait; after that the error shows.
  */
 function keptCommand(
   context: ApiContext,
@@ -367,12 +373,15 @@ function keptCommand(
     const refresh = (): Promise<Run> => {
       entry.running ??= (async () => {
         const at = feed.cacheTime();
+        entry.triedAt = at;
         const run = await runReviewCommand(argv);
         delete entry.running;
         if (keptOutputs.get(feed)?.get(verb) !== entry) return run;
         const previous = entry.outcome;
         if (run.kind === "exited" && keep(run)) {
           entry.outcome = { at, run };
+        } else if (previous !== undefined && at - previous.at < KEPT_THROUGH_FAILURE_MS) {
+          return run;
         } else {
           entries.delete(verb);
         }
@@ -386,7 +395,7 @@ function keptCommand(
 
     if (entry.outcome === undefined) return refresh();
     const { at, run } = entry.outcome;
-    if (feed.cacheTime() - at >= feed.maxReadAgeMs) void refresh();
+    if (feed.cacheTime() - (entry.triedAt ?? at) >= feed.maxReadAgeMs) void refresh();
     servedAt(at);
     return run;
   };

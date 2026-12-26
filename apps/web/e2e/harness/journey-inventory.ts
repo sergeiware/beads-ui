@@ -124,6 +124,10 @@ export const SPEC_TITLES: readonly (readonly [string, string])[] = [
   ],
   ["decision-answer.spec.ts", "should answer decisions and show workflow progress"],
   ["review.spec.ts", "should answer a held decision with one key after the undo window"],
+  [
+    "review.spec.ts",
+    "should give a phone 44 px targets, reach each option with Tab and not move while it loads",
+  ],
   ["review.spec.ts", "should cancel a one-key answer on Escape and write nothing"],
   [
     "review.spec.ts",

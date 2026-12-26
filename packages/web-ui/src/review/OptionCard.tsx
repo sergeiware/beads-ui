@@ -39,15 +39,20 @@ export function OptionCard({
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (disabled || event.ctrlKey || event.metaKey || event.altKey || isTextField(event.target))
       return;
+    const buttons = [...(ref.current?.querySelectorAll<HTMLButtonElement>(".bu-option") ?? [])];
+    const focused = buttons.findIndex((button) => button === event.target);
+    const current = focused < 0 ? highlight : focused;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const step = event.key === "ArrowDown" ? 1 : -1;
       const count = card.options.length;
-      setHighlight((current) => (current < 0 ? 0 : (current + step + count) % count));
+      const next = current < 0 ? 0 : (current + step + count) % count;
+      setHighlight(next);
+      buttons[next]?.focus();
       return;
     }
     let option: OptionChoice | undefined;
-    if (event.key === "Enter" || event.key === " ") option = card.options[highlight];
+    if (event.key === "Enter" || event.key === " ") option = card.options[current];
     else if (/^[1-9]$/.test(event.key)) {
       option = card.options.find((one) => one.number === Number(event.key));
     }
@@ -82,7 +87,6 @@ export function OptionCard({
               className="bu-option"
               data-option={option.key}
               data-recommended={option.recommended ? "true" : undefined}
-              tabIndex={-1}
               disabled={disabled}
               onClick={() => {
                 setHighlight(index);
