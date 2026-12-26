@@ -15,6 +15,7 @@ import {
   type ReviewQueueFilterKey,
   type ReviewQueueSort,
   type ReviewQueueState,
+  reviewDelayOf,
   reviewFilterValues,
   reviewQueueView,
 } from "@beads-ui/core";
@@ -482,6 +483,8 @@ export function ReviewQueue({
                   .map((option) => `${card.id} (${option.key}) ${option.label}`),
               ) ?? [];
             const canPick = recommendations.length > 0 && approvable(entry, options) !== undefined;
+            const delay = reviewDelayOf(entry);
+            const effort = entry.item?.answerEffort;
             const previous = section.entries[start + index - 1];
             const next = section.entries[start + index + 1];
             return (
@@ -521,6 +524,15 @@ export function ReviewQueue({
                   <span className="bu-review-kind">{entry.kind}</span>{" "}
                   <span className="bu-review-title">{entry.title}</span>{" "}
                   {entry.source === "task" && <span className="bu-dim">{entry.id}</span>}
+                  {delay !== undefined && (
+                    <span className="bu-review-tag">
+                      Delay: {delay.level}
+                      {delay.fromPriority === undefined
+                        ? ""
+                        : ` (derived from P${delay.fromPriority})`}
+                    </span>
+                  )}
+                  {effort !== undefined && <span className="bu-review-tag">Effort: {effort}</span>}
                   {entry.impact !== undefined && (
                     <span className="bu-review-tag">Impact {entry.impact}</span>
                   )}

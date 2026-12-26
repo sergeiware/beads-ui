@@ -519,6 +519,7 @@ export {
   REVIEW_ACTIONS,
   REVIEW_QUEUE_FILTER_KEYS,
   reduceReviewQueue,
+  reviewDelayOf,
   reviewFilterValues,
   reviewQueueView,
   sortQueueEntries,
