@@ -314,14 +314,19 @@ export function decodeQueueFilters(query: string): QueueFilters {
   for (const pair of body.split("&")) {
     const at = pair.indexOf("=");
     if (at < 0) continue;
-    const key = decodePart(pair.slice(0, at));
-    if (key === undefined || !isFilterKey(key)) continue;
+    const rawKey = decodePart(pair.slice(0, at));
+    if (rawKey === undefined) continue;
+    const isSessionAlias = rawKey === "session";
+    const key = isSessionAlias ? "owner" : rawKey;
+    if (!isFilterKey(key)) continue;
     const values = pair
       .slice(at + 1)
       .split(",")
       .flatMap((part) => {
         const value = decodePart(part);
-        return value === undefined || value === "" ? [] : [value];
+        if (value === undefined || value === "") return [];
+        const normalized = isSessionAlias ? sessionName(value) : value;
+        return normalized === "" ? [] : [normalized];
       });
     filters[key] = [...(filters[key] ?? []), ...values];
   }
@@ -335,7 +340,7 @@ export function withQueueFilters(query: string, filters: QueueFilters): string {
     if (pair === "") return false;
     const at = pair.indexOf("=");
     const key = decodePart(at < 0 ? pair : pair.slice(0, at));
-    return key === undefined || !isFilterKey(key);
+    return key === undefined || (key !== "session" && !isFilterKey(key));
   });
   const encoded = encodeQueueFilters(filters);
   return [...kept, ...(encoded === "" ? [] : [encoded])].join("&");
