@@ -18,8 +18,12 @@ test("should answer decisions and show workflow progress", async ({ page, isMobi
     await page.clock.setFixedTime(new Date(answerAt));
     const capture = async (state: string) => {
       const path = `${evidence}decision-answer-${width}-${state}.png`;
+      const before = await readFile(path).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== "ENOENT") throw error;
+        return undefined;
+      });
+      if (before !== undefined && process.env.UPDATE_EVIDENCE === undefined) return;
       const next = await page.screenshot({ animations: "disabled", fullPage: true, scale: "css" });
-      const before = await readFile(path).catch(() => undefined);
       if (before?.equals(next)) return;
       await writeFile(`${path}.next`, next);
       await rename(`${path}.next`, path);
