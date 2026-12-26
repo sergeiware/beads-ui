@@ -1,4 +1,4 @@
-import type { ReviewItem } from "@beads-ui/core";
+import { heldEntry, type ReviewItem } from "@beads-ui/core";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { installClipboardStubs } from "../composer/harness.ts";
@@ -53,6 +53,57 @@ describe("the Review view's main list", () => {
       "Decide untriaged",
     ]);
   });
+
+  it("should show triage and order by delay, then shortest answer, then age", () => {
+    renderReview({
+      state: loaded([
+        decision("long", { costOfDelay: "high", answerEffort: "read" }),
+        decision("medium", { costOfDelay: "medium", answerEffort: "one-word" }),
+        decision("quick", { costOfDelay: "high", answerEffort: "one-word" }),
+        decision("minutes", { costOfDelay: "high", answerEffort: "minutes" }),
+        decision("quick-old", {
+          costOfDelay: "high",
+          answerEffort: "one-word",
+          createdAt: "2026-11-01T10:00:00Z",
+        }),
+      ]),
+    });
+    expect(titles("Answer")).toEqual([
+      "Decide quick-old",
+      "Decide quick",
+      "Decide minutes",
+      "Decide long",
+      "Decide medium",
+    ]);
+    expect(screen.getAllByText("Delay: high")).toHaveLength(4);
+    expect(screen.getAllByText("Effort: one-word")).toHaveLength(3);
+    expect(screen.getByText("Effort: minutes")).toBeTruthy();
+    expect(screen.getByText("Effort: read")).toBeTruthy();
+  });
+
+  it.each([
+    [0, "high"],
+    [1, "high"],
+    [2, "medium"],
+    [3, "low"],
+    [4, "low"],
+  ] as const)(
+    "should show derived delay for a held item linked to a P%s task",
+    (priority, delay) => {
+      const joined = { issue: issue("linked", { priority }), repo: "work-repo" };
+      renderReview({
+        state: loaded([
+          decision("unlinked"),
+          heldEntry(item("linked"), joined),
+          heldEntry(item("stated", { costOfDelay: "low" }), joined),
+        ]),
+      });
+      expect(titles("Answer")).toContain("Decide linked");
+      expect(titles("Answer").at(-1)).toBe("Decide unlinked");
+      expect(screen.getByText(`Delay: ${delay} (derived from P${priority})`)).toBeTruthy();
+      expect(screen.getByText("Delay: low", { exact: true })).toBeTruthy();
+    },
+  );
 
   it("should say nothing waits and offer the other documents when no decision is open", () => {
     renderReview({ state: loaded([heldOf(item("progress", { kind: "progress-review" }))]) });

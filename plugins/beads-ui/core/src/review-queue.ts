@@ -1,5 +1,5 @@
 import type { Issue } from "./model.js";
-import { COSTS_OF_DELAY, type ReviewItem } from "./review.js";
+import { ANSWER_EFFORTS, COSTS_OF_DELAY, type CostOfDelay, type ReviewItem } from "./review.js";
 
 /** The next action each section holds, in the order the view draws them. */
 export const REVIEW_ACTIONS = ["answer", "unblock", "prompt"] as const;
@@ -165,16 +165,35 @@ function present(a: number | undefined, b: number | undefined, sign: number): nu
 const impactOf = (entry: ReviewQueueEntry): number | undefined =>
   typeof entry.impact === "number" && Number.isFinite(entry.impact) ? entry.impact : undefined;
 
+export function reviewDelayOf(
+  entry: ReviewQueueEntry,
+): { level: CostOfDelay; fromPriority?: number } | undefined {
+  const item = entry.item;
+  if (item === undefined) return undefined;
+  if (item.costOfDelay !== undefined) return { level: item.costOfDelay };
+  const priority = finitePriority(entry.priority) ?? finitePriority(item.issue?.priority);
+  if (priority === undefined) return undefined;
+  return {
+    level: priority === 0 || priority === 1 ? "high" : priority === 2 ? "medium" : "low",
+    fromPriority: priority,
+  };
+}
+
 const costRankOf = (entry: ReviewQueueEntry): number | undefined => {
-  const level = entry.item?.costOfDelay;
+  const level = reviewDelayOf(entry)?.level;
   return level === undefined ? undefined : COSTS_OF_DELAY.indexOf(level);
+};
+
+const effortRankOf = (entry: ReviewQueueEntry): number | undefined => {
+  const level = entry.item?.answerEffort;
+  return level === undefined ? undefined : ANSWER_EFFORTS.indexOf(level);
 };
 
 export const needsOwner = (entry: ReviewQueueEntry): boolean => entry.item?.kind === "decision";
 
 /**
- * A stated cost of delay first (highest first, then oldest), then priority (P0 first), impact
- * (highest first), age (oldest first) and id.
+ * Cost of delay first (highest first), then answer effort (shortest first). Rated items break
+ * ties by age, followed by priority (P0 first), impact (highest first), age and id.
  */
 export function compareQueueEntries(a: ReviewQueueEntry, b: ReviewQueueEntry): number {
   const ida = String(a.id ?? "");
@@ -182,6 +201,7 @@ export function compareQueueEntries(a: ReviewQueueEntry, b: ReviewQueueEntry): n
   const cost = costRankOf(a);
   return (
     present(cost, costRankOf(b), 1) ||
+    present(effortRankOf(a), effortRankOf(b), 1) ||
     (cost === undefined ? 0 : present(ageOf(a), ageOf(b), 1)) ||
     present(finitePriority(a.priority), finitePriority(b.priority), 1) ||
     present(impactOf(a), impactOf(b), -1) ||

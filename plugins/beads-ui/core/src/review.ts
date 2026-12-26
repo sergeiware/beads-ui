@@ -77,6 +77,8 @@ export interface ReviewIssue {
 /** One held item as the review verb prints it: its frontmatter keys, never its body. */
 export const COSTS_OF_DELAY = ["high", "medium", "low"] as const;
 export type CostOfDelay = (typeof COSTS_OF_DELAY)[number];
+export const ANSWER_EFFORTS = ["one-word", "minutes", "read"] as const;
+export type AnswerEffort = (typeof ANSWER_EFFORTS)[number];
 
 export interface ReviewItem {
   id?: string;
@@ -96,6 +98,7 @@ export interface ReviewItem {
   answerRecordedIn?: string;
   decider?: string;
   costOfDelay?: CostOfDelay;
+  answerEffort?: AnswerEffort;
   /** current, superseded, escalated or ai-resolved, as the held store's compile chooses it. */
   selection: string;
   supersededBy?: string;
@@ -123,12 +126,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const text = (value: unknown): string | undefined =>
   typeof value === "string" && value !== "" ? value : undefined;
 
-function costOfDelayOf(decisions: unknown): CostOfDelay | undefined {
-  if (!Array.isArray(decisions)) return undefined;
-  const stated = decisions.map((one) =>
-    isRecord(one) && isRecord(one.triage) ? one.triage.cost_of_delay : undefined,
-  );
-  return COSTS_OF_DELAY.find((level) => stated.includes(level));
+function triageOf(decisions: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(decisions)) return [];
+  return decisions.flatMap((one) => (isRecord(one) && isRecord(one.triage) ? [one.triage] : []));
 }
 
 /** One item of the verb's `items`; undefined when a key every item carries is missing. */
@@ -165,9 +165,15 @@ function itemOf(row: unknown): ReviewItem | undefined {
   if (recorded !== undefined) item.answerRecordedIn = recorded;
   const decider = text(row.decider);
   if (decider !== undefined) item.decider = decider;
+  const triage = triageOf(row.decisions);
   const cost =
-    costOfDelayOf(row.decisions) ?? COSTS_OF_DELAY.find((level) => level === row.costOfDelay);
+    COSTS_OF_DELAY.find((level) => triage.some((card) => card.cost_of_delay === level)) ??
+    COSTS_OF_DELAY.find((level) => level === row.costOfDelay);
   if (cost !== undefined) item.costOfDelay = cost;
+  const effort =
+    ANSWER_EFFORTS.findLast((level) => triage.some((card) => card.answer_effort === level)) ??
+    ANSWER_EFFORTS.find((level) => level === row.answerEffort);
+  if (effort !== undefined) item.answerEffort = effort;
   const superseded = text(row.superseded_by) ?? text(row.supersededBy);
   if (superseded !== undefined) item.supersededBy = superseded;
   const issue = reviewIssueOf(row.issue);
