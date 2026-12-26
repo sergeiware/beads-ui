@@ -119,3 +119,12 @@
     list-style: none;
   }
 }
+
+@media (max-width: 480px) {
+  header button,
+  header a,
+  [data-slot="button"] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
