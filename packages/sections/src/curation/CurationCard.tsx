@@ -95,10 +95,9 @@ function suggestionsOf(issue: Issue): Suggestion[] {
   return [...findings, ...proposals];
 }
 
-/** What a task's open suggestions propose, for its row in the list. */
-export function curationHint(issue: Issue): string {
-  const heads = suggestionsOf(issue).map(({ kind }) => HINTS[kind]);
-  return [...new Set(heads)].join(", ");
+/** What a task's open suggestions propose, each kind once, for its row in the list. */
+export function curationHints(issue: Issue): string[] {
+  return [...new Set(suggestionsOf(issue).map(({ kind }) => HINTS[kind]))];
 }
 
 function whyOf(kind: Suggestion["kind"], score: number | null, detail: string): string {

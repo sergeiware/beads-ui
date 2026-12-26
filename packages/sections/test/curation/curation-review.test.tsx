@@ -77,6 +77,37 @@ describe("CurationReview", () => {
     expect(row.textContent).toContain("Possible duplicate, Another parent");
   });
 
+  it("should list one kind of suggestion when that kind is chosen", async () => {
+    const moss = task("g-4", "Trim the moss", {
+      metadata: block({
+        findings: [{ kind: "near_duplicate", target: target("g-2"), score: 0.7 }],
+      }),
+    });
+    const rows = [FERNS, moss].map((issue) => ({ repo: "garden", issue }));
+    const source = sourceOf(FERNS, { list: vi.fn(async () => ({ rows, problems: [] })) });
+    render(<CurationReview source={source} />);
+    const kinds = await screen.findByRole("combobox", { name: "Kind of suggestion" });
+    expect([...kinds.querySelectorAll("option")].map((one) => one.textContent)).toEqual([
+      "All kinds (2)",
+      "Another parent (1)",
+      "Possible duplicate (1)",
+    ]);
+    fireEvent.change(kinds, { target: { value: "Another parent" } });
+    expect(screen.getByRole("button", { name: /Water the ferns/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Trim the moss/ })).toBeNull();
+  });
+
+  it("should name a store by its last part when the app names it by its folder", async () => {
+    const row = { repo: "/srv/stores/garden", issue: FERNS };
+    const problems = ["A suggestion for /srv/stores/shed could not be read: line 3"];
+    const source = sourceOf(FERNS, { list: vi.fn(async () => ({ rows: [row], problems })) });
+    render(<CurationReview source={source} />);
+    expect(await screen.findByText(/for shed could not be read: line 3/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: /Water the ferns/ }));
+    expect(await screen.findByText(/g-1, garden/)).toBeTruthy();
+    expect(source.read).toHaveBeenCalledWith("/srv/stores/garden", "g-1");
+  });
+
   it("should show one pane when nothing is flagged", async () => {
     const nothing = sourceOf(FERNS, { list: vi.fn(async () => ({ rows: [], problems: [] })) });
     render(<CurationReview source={nothing} />);

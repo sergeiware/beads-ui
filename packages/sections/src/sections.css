@@ -64,6 +64,16 @@
   list-style: none;
 }
 
+.bu-curation-rows {
+  display: grid;
+  gap: 1px;
+  background: var(--bu-border);
+}
+
+.bu-curation-rows > li {
+  background: var(--bu-surface-card);
+}
+
 .bu-curation-open {
   width: 100%;
   min-height: 44px;
@@ -143,20 +153,28 @@
   white-space: pre-wrap;
 }
 
+.bu-curation-suggestion summary {
+  min-height: var(--bu-target);
+  align-content: center;
+  cursor: pointer;
+}
+
 .bu-curation-suggestion li {
   overflow-wrap: anywhere;
 }
 
+.bu-curation-kind,
 .bu-curation-confirm label {
   display: grid;
   gap: 0.25rem;
   margin-bottom: 0.75rem;
 }
 
+.bu-curation-kind select,
 .bu-curation-confirm :is(input, select) {
   min-height: var(--bu-target);
   padding: 0.35rem 0.5rem;
-  border: 1px solid var(--bu-border);
+  border: 1px solid var(--bu-text-dim);
   border-radius: calc(var(--bu-radius) - 2px);
   background: var(--bu-page);
   color: inherit;

@@ -1,9 +1,12 @@
 import type { CurationDecision, Issue } from "@beads-ui/core";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { CurationCard, curationHint } from "./CurationCard.tsx";
+import { CurationCard, curationHints } from "./CurationCard.tsx";
 import type { CurationRow, CurationSource } from "./types.ts";
 
 const PAGE_SIZE = 15;
+
+/** A store can be named by its folder; the last part says enough to a person. */
+const shortNames = (text: string) => text.replace(/(^|\s)(?:\/[^\s/]+)+\/([^\s/:]+)/g, "$1$2");
 
 const keyOf = (row: CurationRow) => `${row.repo}:${row.issue.id}`;
 
@@ -24,6 +27,7 @@ export function CurationReview({ source, issueHref }: CurationReviewProps) {
   const [detail, setDetail] = useState<Issue | undefined>(undefined);
   const [detailError, setDetailError] = useState<string | undefined>(undefined);
   const [page, setPage] = useState(0);
+  const [kind, setKind] = useState("");
   const [said, setSaid] = useState("");
   const [missed, setMissed] = useState<string[]>([]);
   const visit = useRef(0);
@@ -103,7 +107,17 @@ export function CurationReview({ source, issueHref }: CurationReviewProps) {
     requestAnimationFrame(() => heading.current?.focus());
   };
 
-  const list = rows ?? [];
+  const kinds = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const { issue } of rows ?? []) {
+      for (const hint of curationHints(issue)) counts.set(hint, (counts.get(hint) ?? 0) + 1);
+    }
+    return [...counts].sort(([a], [b]) => a.localeCompare(b));
+  }, [rows]);
+  const chosen = kinds.some(([hint]) => hint === kind) ? kind : "";
+  const list = (rows ?? []).filter(
+    ({ issue }) => chosen === "" || curationHints(issue).includes(chosen),
+  );
   const pages = Math.ceil(list.length / PAGE_SIZE);
   const at = Math.min(page, Math.max(0, pages - 1));
   const href = selected === undefined ? undefined : issueHref?.(selected);
@@ -145,7 +159,7 @@ export function CurationReview({ source, issueHref }: CurationReviewProps) {
       )}
       {problems.map((problem) => (
         <p key={problem} className="bu-read-error" role="alert">
-          {problem}
+          {shortNames(problem)}
         </p>
       ))}
       {(rows !== undefined || error === undefined) && (
@@ -161,6 +175,25 @@ export function CurationReview({ source, issueHref }: CurationReviewProps) {
                 Nothing to tidy up.
               </p>
             )}
+            {kinds.length > 1 && (
+              <label className="bu-curation-kind">
+                Kind of suggestion
+                <select
+                  value={chosen}
+                  onChange={(event) => {
+                    setKind(event.currentTarget.value);
+                    setPage(0);
+                  }}
+                >
+                  <option value="">All kinds ({rows?.length})</option>
+                  {kinds.map(([hint, count]) => (
+                    <option key={hint} value={hint}>
+                      {hint} ({count})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <ul className="bu-curation-rows">
               {list.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE).map((row) => (
                 <li key={keyOf(row)}>
@@ -174,7 +207,7 @@ export function CurationReview({ source, issueHref }: CurationReviewProps) {
                   >
                     <span className="bu-id">P{row.issue.priority}</span> {row.issue.title}{" "}
                     <span className="bu-id">{row.issue.displayId ?? row.issue.id}</span>
-                    <span className="bu-curation-hint">{curationHint(row.issue)}</span>
+                    <span className="bu-curation-hint">{curationHints(row.issue).join(", ")}</span>
                   </button>
                 </li>
               ))}
@@ -228,7 +261,7 @@ export function CurationReview({ source, issueHref }: CurationReviewProps) {
                     {(detail ?? selected.issue).title}
                   </h3>
                   <p className="bu-dim bu-curation-where">
-                    {selected.issue.displayId ?? selected.issue.id}, {selected.repo}
+                    {selected.issue.displayId ?? selected.issue.id}, {shortNames(selected.repo)}
                     {href !== undefined && (
                       <>
                         {" "}
