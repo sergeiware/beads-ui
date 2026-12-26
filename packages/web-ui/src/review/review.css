@@ -168,6 +168,7 @@
 }
 
 .bu-review-open:focus-visible,
+.bu-option:focus-visible,
 .bu-option-card:focus-visible {
   outline: 2px solid var(--bu-surface-focus);
 }

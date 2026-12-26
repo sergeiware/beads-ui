@@ -21,10 +21,13 @@ documentation.
 
 ### Fixed
 
+- The Review page on a phone: controls are 44 px high at a width of 600 px or less, also without a
+  touch pointer. Tab reaches each option of a decision, and Enter chooses the one that has focus.
+  The page no longer moves when the queue arrives.
 - The Review page no longer waits for the held store's commands on every visit. The server reads
   the store once at its start and answers with the last good output; once that is old, one run in
-  the background replaces it and open pages load again when it differs. The two commands run at the
-  same time. `asOf` is the time of the output shown.
+  the background replaces it and open pages load again when it differs. A run that fails leaves the
+  last good output in place for ten minutes. The two commands run at the same time. `asOf` is the time of the output shown.
 - The host refresher no longer starts one `bd vc status` per store on every beat. It takes each
   store's head from `~/.beads/shared-server/change-keys.json`, which the ai-harness notifier
   writes every 15 seconds, while the entry is fresh (10 seconds by the file's own bound), and

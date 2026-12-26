@@ -318,6 +318,56 @@ reviewTest.describe("the Review view", () => {
   );
 
   reviewTest(
+    "should give a phone 44 px targets, reach each option with Tab and not move while it loads",
+    async ({ review }, info) => {
+      const { page } = review;
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.route("**/api/review", async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+      });
+      await page.addInitScript(() => {
+        const moved: number[] = [];
+        Object.assign(window, { moved });
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            moved.push((entry as PerformanceEntry & { value: number }).value);
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+      });
+      await page.reload();
+      const options = page.getByRole("radio");
+      await expect(options.first()).toBeVisible();
+      const moved = await page.evaluate(() => (window as unknown as { moved: number[] }).moved);
+      expect(moved.reduce((sum, value) => sum + value, 0)).toBeLessThan(0.1);
+
+      const small = await page
+        .locator(".app-review :is(button, summary, select, label:has(input[type=checkbox]))")
+        .evaluateAll((controls) =>
+          controls
+            .filter((control) => control.checkVisibility())
+            .map((control) => ({
+              name: control.textContent?.trim().slice(0, 40),
+              height: control.getBoundingClientRect().height,
+              width: control.getBoundingClientRect().width,
+            }))
+            .filter(({ height, width }) => height < 44 || width < 44),
+        );
+      expect(small).toEqual([]);
+
+      await page.getByRole("radiogroup").first().focus();
+      const marked = page.getByRole("radio", { checked: true });
+      const before = await marked.getAttribute("data-option");
+      for (const option of await options.all()) {
+        await page.keyboard.press("Tab");
+        await expect(option).toBeFocused();
+      }
+      await expect(marked).toHaveAttribute("data-option", before ?? "");
+      await page.screenshot({ path: info.outputPath("phone-decision.png") });
+    },
+  );
+
+  reviewTest(
     "should offer the skill catalog on / in the composer and complete the chosen skill",
     async ({ review }) => {
       const { page, ids } = review;

@@ -33,6 +33,13 @@
   cursor: pointer;
 }
 
+.bu-composer-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: var(--bu-target);
+}
+
 .bu-button:hover {
   background: var(--bu-surface-hover);
 }

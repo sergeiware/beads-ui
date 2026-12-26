@@ -34,7 +34,7 @@
   --bu-radius: 8px;
   --bu-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --bu-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  /* WCAG 2.2 2.5.8: 24 px targets; 44 px under a coarse pointer. */
+  /* WCAG 2.2 2.5.8: 24 px targets; 44 px under a coarse pointer and at phone width. */
   --bu-target: 24px;
 }
 
@@ -46,7 +46,7 @@
   color-scheme: dark;
 }
 
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 600px) {
   :root {
     --bu-target: 44px;
   }

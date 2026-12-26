@@ -23,6 +23,10 @@ body {
   margin-bottom: 0.75rem;
 }
 
+.app-review-bar > .bu-button {
+  min-inline-size: 6.5rem;
+}
+
 .app-review-shortcuts > summary {
   min-block-size: var(--bu-target);
   align-content: center;

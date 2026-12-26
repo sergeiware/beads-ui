@@ -230,11 +230,13 @@ export function ReviewPage({
         <button type="button" className="bu-button" disabled={reading} onClick={load}>
           {reading ? "Reading..." : "Read again"}
         </button>
-        {payload !== undefined && <span className="bu-dim">read at {localTime(payload.asOf)}</span>}
         <details className="app-review-shortcuts">
           <summary>Keyboard shortcuts</summary>
           <ShortcutSettings keymap={keymap} onChange={keymapSetting.set} />
         </details>
+        <span className="bu-dim">
+          {payload === undefined ? "not read yet" : `read at ${localTime(payload.asOf)}`}
+        </span>
       </div>
       {error !== undefined && (
         <p className="bu-read-error" role="alert">
@@ -273,7 +275,9 @@ export function ReviewPage({
           issueHref={issueHref}
         />
       )}
-      <CurationSection issueHref={issueHref} />
+      <div hidden={payload === undefined && error === undefined}>
+        <CurationSection issueHref={issueHref} />
+      </div>
     </div>
   );
 }
