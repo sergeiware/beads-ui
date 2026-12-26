@@ -27,7 +27,7 @@
   --bu-warning: light-dark(oklch(0.52 0.12 75), oklch(0.8 0.14 80));
   --bu-error: light-dark(oklch(0.55 0.21 27), oklch(0.7 0.18 27));
   --bu-conflict: light-dark(oklch(0.52 0.18 305), oklch(0.72 0.15 305));
-  --bu-control: light-dark(oklch(0.55 0.15 45), oklch(0.74 0.14 50));
+  --bu-control: light-dark(oklch(0.53 0.15 45), oklch(0.74 0.14 50));
 
   --bu-page: light-dark(oklch(0.985 0.003 260), oklch(0.17 0.01 260));
   --bu-border: light-dark(oklch(0.88 0.01 260), oklch(0.34 0.015 260));

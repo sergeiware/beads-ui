@@ -50,6 +50,35 @@ test.describe("the Backlog", () => {
     ).toEqual([p1, rankedP2, oldP2, newP2]);
   });
 
+  test("should open a long list with its first rows and add the rest on request", async ({
+    app,
+    page,
+  }) => {
+    const many = Array.from({ length: 130 }, (_, index) => ({
+      id: `e2e-many-${String(index).padStart(3, "0")}`,
+      title: `Long list item ${index + 1}`,
+      created_at: new Date(Date.UTC(2020, 0, 1, 0, index)).toISOString(),
+      issue_type: "task",
+      priority: 2,
+      status: "open",
+    }));
+    await writeFile(
+      join(app.store.dir, "backlog-many.jsonl"),
+      many.map((issue) => JSON.stringify(issue)).join("\n"),
+      { flag: "wx" },
+    );
+    await app.store.bd("import", "backlog-many.jsonl");
+
+    await openBacklog(page, app.url);
+
+    const rows = page.locator("tr[data-row-id]");
+    await expect(rows).toHaveCount(100);
+    await expect(page.locator(".bu-backlog-count")).toHaveText("130 open");
+    await page.getByRole("button", { name: "Show 30 more of 30" }).click();
+    await expect(rows).toHaveCount(130);
+    await expect(page.getByRole("link", { name: "Long list item 101", exact: true })).toBeFocused();
+  });
+
   test("should write a row's priority and status with guarded writes", async ({
     unopened: app,
     page,

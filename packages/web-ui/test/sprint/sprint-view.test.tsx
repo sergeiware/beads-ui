@@ -10,6 +10,7 @@ import {
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BACKLOG_PAGE } from "../../src/Backlog.tsx";
 import {
   Backlog,
   type BacklogProps,
@@ -157,6 +158,60 @@ describe("list reorder and sprint moves on a row", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Sprint s1" }));
 
     expect(props.onSprint).toHaveBeenCalledWith("r-1", "sprint:s1");
+  });
+
+  describe("a long list", () => {
+    const MANY = Array.from({ length: 250 }, (_, index) =>
+      issue(`m-${String(index).padStart(3, "0")}`, { priority: 1 }),
+    );
+    const longList = (count: number) => ({
+      view: backlogView(MANY.slice(0, count), {
+        statuses: STATUSES,
+        filter: EMPTY_FILTER_STATE,
+        titleWidth: 10_000,
+        rank: true,
+      }),
+      issue: (id: string) => MANY.find((one) => one.id === id),
+    });
+    const drawn = () => document.querySelectorAll("tr[data-row-id]").length;
+
+    it("should draw the first rows, keep the full count and add more on request", async () => {
+      renderList(longList(250));
+
+      expect(drawn()).toBe(BACKLOG_PAGE);
+      expect(screen.getByText("250 open")).toBeTruthy();
+
+      const more = screen.getByRole("button", { name: "Show 100 more of 150" });
+      await userEvent.click(more);
+      expect(drawn()).toBe(200);
+      expect(document.activeElement).toBe(more);
+    });
+
+    it("should move the focus to the first added row when the button goes away", async () => {
+      renderList(longList(130));
+
+      await userEvent.click(screen.getByRole("button", { name: "Show 30 more of 30" }));
+
+      expect(drawn()).toBe(130);
+      expect(screen.queryByRole("button", { name: /more of/ })).toBeNull();
+      expect(document.activeElement?.closest("tr")?.getAttribute("data-row-id")).toBe("m-100");
+    });
+
+    it("should keep a row in view when it steps past the last drawn row", async () => {
+      const props = renderList(longList(250));
+
+      await userEvent.click(screen.getByRole("button", { name: "Move m-099 down one place" }));
+
+      expect(props.onStep).toHaveBeenCalledWith("m-099", 1);
+      expect(drawn()).toBe(101);
+    });
+
+    it("should offer nothing more when every row fits", () => {
+      renderList(longList(BACKLOG_PAGE));
+
+      expect(drawn()).toBe(BACKLOG_PAGE);
+      expect(screen.queryByRole("button", { name: /more of/ })).toBeNull();
+    });
   });
 
   it("should plan a key between the new neighbours among the rows of the same priority", () => {

@@ -226,7 +226,14 @@ export function ReviewPage({
   return (
     <div className="app-review">
       <div className="app-review-bar">
-        <button type="button" className="bu-button" disabled={reading} onClick={load}>
+        <button
+          type="button"
+          className="bu-button"
+          aria-disabled={reading}
+          onClick={() => {
+            if (!reading) load();
+          }}
+        >
           {reading ? "Reading..." : "Read again"}
         </button>
         <details className="app-review-shortcuts">
