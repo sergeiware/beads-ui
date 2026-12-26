@@ -34,7 +34,7 @@ async function fixture(configEnv = {}) {
     status: "blocked",
     priority: 2,
     type: "task",
-    labels: [],
+    labels: ["curation:review"],
     dependencies: [{ id: "work-2", type: "blocks" }],
     metadata: { rank: "a1", sprint: { starts_at: "2026-11-01" }, unrelated: "detail" },
     createdAt: "2026-11-01T00:00:00Z",
@@ -98,37 +98,40 @@ async function fixture(configEnv = {}) {
   };
 }
 
-it.each(["board", "review"])("should validate and negotiate the %s response", async (path) => {
-  const app = await fixture();
-  const first = await app.get(path, { "accept-encoding": "gzip" });
-  expect(first.status).toBe(200);
-  expect(first.headers.get("content-encoding")).toBe("gzip");
-  expect(first.headers.get("cache-control")).toBe("no-store");
-  expect(first.headers.get("vary")).toBe("Accept-Encoding");
-  const etag = first.headers.get("etag") ?? "";
-  expect(etag).toMatch(/^W\/"[a-f0-9]+"$/);
-  const body = await first.json();
-  expect(body[path === "board" ? "issues" : "tasks"]).toHaveLength(1);
+it.each(["board", "review", "curation"])(
+  "should validate and negotiate the %s response",
+  async (path) => {
+    const app = await fixture();
+    const first = await app.get(path, { "accept-encoding": "gzip" });
+    expect(first.status).toBe(200);
+    expect(first.headers.get("content-encoding")).toBe("gzip");
+    expect(first.headers.get("cache-control")).toBe("no-store");
+    expect(first.headers.get("vary")).toBe("Accept-Encoding");
+    const etag = first.headers.get("etag") ?? "";
+    expect(etag).toMatch(/^W\/"[a-f0-9]+"$/);
+    const body = await first.json();
+    expect(body[path === "board" ? "issues" : "tasks"]).toHaveLength(1);
 
-  app.advance(1_000);
-  const same = await app.get(path, {
-    "accept-encoding": "identity",
-    "if-none-match": `"other", ${etag.slice(2)}`,
-  });
-  expect(same.status).toBe(304);
-  expect(same.headers.get("etag")).toBe(etag);
-  expect(await same.text()).toBe("");
+    app.advance(1_000);
+    const same = await app.get(path, {
+      "accept-encoding": "identity",
+      "if-none-match": `"other", ${etag.slice(2)}`,
+    });
+    expect(same.status).toBe(304);
+    expect(same.headers.get("etag")).toBe(etag);
+    expect(await same.text()).toBe("");
 
-  const identity = await app.get(path, { "accept-encoding": "gzip;q=0, *;q=0.5" });
-  expect(identity.headers.get("content-encoding")).toBeNull();
-  expect((await identity.json()).asOf).not.toBe(body.asOf);
+    const identity = await app.get(path, { "accept-encoding": "gzip;q=0, *;q=0.5" });
+    expect(identity.headers.get("content-encoding")).toBeNull();
+    expect((await identity.json()).asOf).not.toBe(body.asOf);
 
-  app.issue.title = "Changed title";
-  const changed = await app.get(path, { "if-none-match": etag });
-  expect(changed.status).toBe(200);
-  expect(changed.headers.get("etag")).not.toBe(etag);
-  expect(await changed.text()).toContain("Changed title");
-});
+    app.issue.title = "Changed title";
+    const changed = await app.get(path, { "if-none-match": etag });
+    expect(changed.status).toBe(200);
+    expect(changed.headers.get("etag")).not.toBe(etag);
+    expect(await changed.text()).toContain("Changed title");
+  },
+);
 
 it("should omit detail fields from the board list and return them for the selected issue", async () => {
   const app = await fixture();

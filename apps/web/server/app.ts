@@ -40,6 +40,7 @@ function sendJson(response: ServerResponse, status: number, body: unknown): void
 }
 
 const compress = promisify(gzip);
+const COMPRESSED_READS = new Set(["/api/board", "/api/review", "/api/curation"]);
 
 function acceptsGzip(header: string | undefined): boolean {
   const codings = new Map(
@@ -206,7 +207,7 @@ async function handleApi(
   }
   if (
     match.route.method === "GET" &&
-    (pathname === "/api/board" || pathname === "/api/review") &&
+    COMPRESSED_READS.has(pathname) &&
     reply.status === 200 &&
     isObject(reply.body)
   ) {
