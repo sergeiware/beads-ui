@@ -61,9 +61,13 @@ export function FleetOutcomes({
           <p>
             Freshness checked at <time dateTime={snapshot.checked_at}>{snapshot.checked_at}</time>.
           </p>
-          <p>
-            Configuration fingerprint (SHA-256): <code>{snapshot.config_fingerprint}</code>
-          </p>
+          <details className="fleet-outcome-fingerprint">
+            <summary>
+              Configuration fingerprint (SHA-256):{" "}
+              <code>{snapshot.config_fingerprint.slice(0, 12)}…</code>
+            </summary>
+            <code>{snapshot.config_fingerprint}</code>
+          </details>
         </div>
       )}
       {snapshot?.state === "ready" ? (
@@ -158,8 +162,9 @@ export function FleetOutcomes({
                 <ol>
                   {snapshot.signals.reports.map((report) => (
                     <li key={report.sequence}>
-                      {report.reason}: {report.subject} · {report.owner} · age at report{" "}
-                      {report.age}s
+                      {report.reason}:{" "}
+                      {report.subject.replace(/[0-9a-f]{64}/gi, (hash) => hash.slice(0, 12))} ·{" "}
+                      {report.owner} · age at report {report.age}s
                     </li>
                   ))}
                 </ol>

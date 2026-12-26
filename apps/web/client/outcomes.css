@@ -40,11 +40,17 @@
 
 .fleet-outcomes-list > li {
   min-inline-size: 0;
-  padding: 0.625rem;
+  padding: 0.75rem;
   border: 1px solid var(--bu-border);
   border-radius: var(--bu-radius);
   background: var(--bu-surface-card);
   overflow-wrap: anywhere;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.fleet-outcomes-list > li > p {
+  margin: 0;
 }
 
 .fleet-outcome-title {
@@ -100,11 +106,27 @@
   overflow-wrap: anywhere;
 }
 
+.fleet-outcomes-list details {
+  border-top: 1px solid var(--bu-border);
+}
+
 .fleet-outcomes-list summary {
   min-block-size: var(--bu-target);
-  align-content: center;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--bu-text-dim);
+}
+
+.fleet-outcome-fingerprint {
+  margin-top: 0.25rem;
+}
+
+.fleet-outcome-fingerprint summary {
   cursor: pointer;
   font-size: 0.75rem;
+  color: var(--bu-text-dim);
 }
 
 .fleet-outcomes-list code {
