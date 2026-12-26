@@ -93,17 +93,16 @@ const ownerChange = (id: string, to: string, shown: string, status: string, extr
       ...extra,
     },
   );
+interface ReadHandoff {
+  state: string;
+  source: string;
+  final: boolean;
+  observation?: string;
+}
+const handoffReply = (id: string) =>
+  get(`/api/handoff?store=${encodeURIComponent(repoName(store.dir))}&id=${encodeURIComponent(id)}`);
 const handoff = async (id: string) =>
-  (
-    await get(
-      `/api/handoff?store=${encodeURIComponent(repoName(store.dir))}&id=${encodeURIComponent(id)}`,
-    )
-  ).json() as {
-    state: string;
-    source: string;
-    final: boolean;
-    observation?: string;
-  };
+  ((await handoffReply(id)).json() as { handoff: ReadHandoff }).handoff;
 const listed = async (session: string) =>
   (
     (await receiver(`/dispatches?session=${session}`)).json() as {
@@ -150,6 +149,17 @@ afterAll(async () => {
   await server?.close();
   await env?.remove();
   await store?.remove();
+});
+
+describe("GET /api/handoff", () => {
+  it("should answer that there is no handoff, not an error, when none was started for the task", async () => {
+    const { id } = await claimed();
+
+    const reply = await handoffReply(id);
+
+    expect(reply.status).toBe(200);
+    expect(reply.json()).toEqual({ handoff: null });
+  });
 });
 
 describe("the receiver the handoff rules allow (T-W2.2)", () => {

@@ -1516,16 +1516,10 @@ async function deliverNowRoute(request: ApiRequest, context: ApiContext): Promis
   return { status: 200, body: { id, released: true } };
 }
 
-/** The work queue's skill catalog, for the composer's typeahead. */
+/** The work queue's skill catalog, for the composer's typeahead; null with no queue configured. */
 async function skillsRoute(_request: ApiRequest, context: ApiContext): Promise<ApiReply> {
   const config = await context.config();
-  if (config.queueUrl === undefined) {
-    return failure({
-      kind: "not-found",
-      source: "[queue] url",
-      message: "no work queue is configured, so there is no skill catalog",
-    });
-  }
+  if (config.queueUrl === undefined) return { status: 200, body: { skills: null } };
   let response: Response;
   try {
     response = await fetch(`${config.queueUrl.replace(/\/+$/, "")}/api/queue/skills`, {

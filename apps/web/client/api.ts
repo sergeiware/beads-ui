@@ -325,9 +325,11 @@ export const dispatchApi = {
   unblock: (body: { repo: string; task: string; resolution: string; followUp?: string }) =>
     post<UnblockResult>("dispatch/unblock", body),
   status: (id: string) => call<DispatchStatus>(`dispatch/${encodeURIComponent(id)}`),
-  skills: () => call<{ skills: Skill[] }>("dispatch/skills"),
+  skills: () => call<{ skills: Skill[] | null }>("dispatch/skills"),
   handoff: (store: string, id: string) =>
-    call<HandoffView>(`handoff?${new URLSearchParams({ store, id }).toString()}`),
+    call<{ handoff: HandoffView | null }>(
+      `handoff?${new URLSearchParams({ store, id }).toString()}`,
+    ),
   /** The prompts a model drafted through the MCP server, waiting for the user (server/mcp.ts). */
   drafts: () => call<{ drafts: PromptDraft[] }>("drafts"),
   confirmDraft: (id: string) => post<Written>(`drafts/${encodeURIComponent(id)}/confirm`, {}),

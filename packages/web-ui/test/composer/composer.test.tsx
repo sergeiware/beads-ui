@@ -26,7 +26,7 @@ interface Harness {
 }
 
 /** The composer with `CATALOG`, or with no catalog given when `loadSkills` reads one. */
-function renderComposer(loadSkills?: () => Promise<Skill[]>) {
+function renderComposer(loadSkills?: () => Promise<Skill[] | null>) {
   const skills = loadSkills === undefined ? CATALOG : undefined;
   let editor: LexicalEditor | null = null;
   let markdown = "";
@@ -328,6 +328,13 @@ describe("the skill catalog", () => {
     typeInto(harness, "/implement");
     await waitFor(() => expect(tokens()).toEqual({ implement: "unknown" }));
     expect(screen.getByText(/skill catalog unavailable/i)).toBeTruthy();
+  });
+
+  it("should keep tokens unknown and say so when there is no catalog", async () => {
+    const harness = renderComposer(() => Promise.resolve(null));
+    typeInto(harness, "/implement");
+    await waitFor(() => expect(tokens()).toEqual({ implement: "unknown" }));
+    expect(await screen.findByText(/skill catalog unavailable/i)).toBeTruthy();
   });
 
   it("should decide validity once the read catalog arrives", async () => {

@@ -50,5 +50,5 @@ export interface ReviewActions {
   /** A held item's Markdown body. */
   body(entry: ReviewQueueEntry): Promise<string>;
   issue?(entry: ReviewQueueEntry): Promise<ReviewIssueContext | undefined>;
-  loadSkills?: () => Promise<Skill[]>;
+  loadSkills?: () => Promise<Skill[] | null>;
 }

@@ -599,7 +599,7 @@ store holding the id, or says no open store holds it.
 | `POST /api/dispatch/answer` | `{ "item", "choices": [{ "decision", "key" }] }` or `{ "item", "text" }`: an answer to the item's holder; 201 with the dispatch and the exact answer text |
 | `POST /api/dispatch/unblock` | `{ "repo", "task", "resolution", "followUp" }`: an unblock dispatch to the task's owner (201), or the server's own unblock for a task with no owner (200, `"via": "server"`) |
 | `GET /api/dispatch/:id` | The dispatch's three indicators, `liveness`, `delivery` and `response`, each with its `source`, and an unblock's `followUp` |
-| `GET /api/dispatch/skills` | The work queue's skill catalog, for the composer's typeahead |
+| `GET /api/dispatch/skills` | The work queue's skill catalog, for the composer's typeahead; `null` when no queue is configured |
 | `POST /api/issues/:id/sprint?store=` | `{ "to", "from", "shown" }`, each of `to` and `from` `backlog` or `sprint:<name>`: the sprint label, guarded by the shown status; 409 when the status or the sprint moved first |
 | `POST /api/issues/:id/owner?store=` | `{ "to", "shown", "status" }`: an unclaimed task's assignee, guarded by the shown assignee and status; 400 for a session the handoff rule does not allow; 409 `handoff-required` for a claimed task, with nothing written |
 | `POST /api/issues/:id/list-rank?store=` | `{ "shown", "priority", "above", "below", "aboveStore", "belowStore" }`: a list row's rank key between its neighbours of the same priority; 409 when one moved first |

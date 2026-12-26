@@ -347,6 +347,15 @@ describe("POST /api/dispatch/prompt (T-W1.3)", () => {
   });
 });
 
+describe("GET /api/dispatch/skills", () => {
+  it("should answer that there is no catalog, not an error, when no work queue is configured", async () => {
+    const reply = await get("/api/dispatch/skills");
+
+    expect(reply.status).toBe(200);
+    expect(reply.json()).toEqual({ skills: null });
+  });
+});
+
 describe("GET /api/dispatch/:id (T-W1.3, D-5)", () => {
   it("should show liveness, delivery and the response as three indicators, each naming its source, as receipts arrive", async () => {
     const { dispatch } = (

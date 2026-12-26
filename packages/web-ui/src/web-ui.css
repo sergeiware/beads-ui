@@ -672,7 +672,7 @@
 }
 
 .bu-session-state[data-state="busy"] {
-  color: var(--bu-status-wip);
+  color: var(--bu-control);
 }
 
 /* A table whose rows stack as cards on a narrow screen, each cell under its column's name. */
