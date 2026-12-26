@@ -147,6 +147,7 @@ export const SPEC_TITLES: readonly (readonly [string, string])[] = [
   ["curation.spec.ts", "should lock the card when the task changed, until it is read again"],
   ["curation.spec.ts", "should say when the read fails and when nothing is flagged"],
   ["curation.spec.ts", "should decide a suggestion with the keyboard alone"],
+  ["curation.spec.ts", "should close a task another tool suggested, with a reason"],
   [
     "review-owner.spec.ts",
     "should list only the owner's decisions, costliest then oldest, and keep the rest aside",

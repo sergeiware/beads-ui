@@ -747,3 +747,14 @@ hooks run every Vitest suite, the web server suites and the ones that read docum
 `claude plugin test` loop and the script tests (`mod-and-script-tests` runs `npm run test:push`,
 turbo's `test:mod` and `//#test:scripts` tasks, with `BEADS_UI_TEST_SCOPE` cleared), and then the
 Playwright specs in full (`npm run test:e2e`), so no push skips them.
+
+## Curation suggestions from another tool
+
+The Curation suggestions section of Review shows what the tasks themselves carry. Another tool can add suggestions without writing to a store: name a folder in your own `beads-ui.toml`, and the server reads `<store name>.jsonl` there at every request.
+
+```toml
+[curation]
+suggestions = "~/.local/state/garden/suggestions"   # absolute or starting with ~/; unset reads nothing
+```
+
+Each line is one suggestion with the schema `curation-suggestion/1`: `id`, `store`, `task`, `task_updated_at`, `kind` (`relates_to`, `parent`, `content`, `status`, `close` or `priority`), `target` (`{store, key}` or null), `payload`, `rationale`, `proposed_by`, `proposed_at` and an optional `assessment` with the lists `reasons` and `sources`. A line that cannot be read is named above the list and hides no other. The server never writes the file. To approve a `close`, choose a reason class and write why. The server refuses a reason without a configured class before it writes anything. A decided suggestion is recorded in the task and no longer shown, so the tool may write the whole file again.

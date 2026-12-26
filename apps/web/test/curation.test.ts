@@ -17,12 +17,20 @@ import { createStore, type TestStore } from "./store.ts";
 let store: TestStore;
 let env: HostEnv;
 let clientDir: string;
+let suggestions: string;
 let server: RunningServer;
 const cleanup: (() => Promise<void>)[] = [];
 
 beforeAll(async () => {
   store = await createStore("curation");
-  env = await hostEnv(hostConfig({ allowRepos: [repoName(store.dir)] }));
+  env = await hostEnv();
+  suggestions = join(env.configHome, "suggestions");
+  await env.write(
+    hostConfig({
+      allowRepos: [repoName(store.dir)],
+      extra: `[curation]\nsuggestions = "${suggestions}"\n`,
+    }),
+  );
   clientDir = join(env.configHome, "client");
   await mkdir(clientDir);
   await writeFile(join(clientDir, "index.html"), "<!doctype html><title>beads-ui client</title>");
@@ -256,5 +264,106 @@ describe("POST /api/issues/:id/curation", () => {
       (await post(id, { shown: {}, action: "close", subject: { proposal: "p" } })).status,
     ).toBe(400);
     expect((await post(id, { shown: {}, action: "approve", subject: {} })).status).toBe(400);
+  });
+});
+
+describe("a suggestion file", () => {
+  const suggest = async (...lines: (object | string)[]) => {
+    await mkdir(suggestions, { recursive: true });
+    await writeFile(
+      join(suggestions, `${repoName(store.dir).split("/").pop()}.jsonl`),
+      lines.map((line) => (typeof line === "string" ? line : JSON.stringify(line))).join("\n"),
+    );
+  };
+  const suggestion = (task: string, extra: object = {}) => ({
+    schema: "curation-suggestion/1",
+    id: `close-${task}`,
+    store: "garden",
+    task,
+    task_updated_at: "2099-01-01T00:00:00Z",
+    kind: "close",
+    target: null,
+    payload: {},
+    rationale: "Nobody waters it.",
+    proposed_by: "ai:curation-pass",
+    proposed_at: "2026-10-03T00:00:00Z",
+    ...extra,
+  });
+  const card = async (id: string, from = server) =>
+    ((await send(from, `/api/issues/${id}/curation`)).json() as { issue: Issue }).issue;
+
+  it("should list a task that only the file names, and report a bad line", async () => {
+    const id = await store.create("Dry bed");
+    await suggest("{", suggestion(id));
+
+    const reply = await send(server, "/api/curation");
+
+    const { tasks, failures } = reply.json() as {
+      tasks: { issue: Issue }[];
+      failures: { detail?: string }[];
+    };
+    expect(tasks.map(({ issue }) => issue.id)).toContain(id);
+    expect(failures.map(({ detail }) => detail)).toEqual(["line 1: not JSON"]);
+    expect((await read(id)).metadata.curation).toBeUndefined();
+  });
+
+  it("should close the task with the reason and hide the suggestion", async () => {
+    const id = await store.create("Bed to close");
+    await suggest(suggestion(id));
+
+    const reply = await post(id, {
+      shown: curationShown(await card(id)),
+      action: "approve",
+      subject: { proposal: `close-${id}` },
+      note: "stale: The bed is gone",
+    });
+
+    expect(reply.status).toBe(200);
+    const now = await card(id);
+    expect(now.status).toBe("closed");
+    expect(curation(now).proposals).toMatchObject([{ id: `close-${id}`, state: "approved" }]);
+    expect(curation(now).history).toMatchObject([
+      { action: "approve", rationale: "stale: The bed is gone" },
+    ]);
+  });
+
+  it("should write nothing when the reason names no class", async () => {
+    const id = await store.create("Bed without a class");
+    await suggest(suggestion(id));
+    const before = await read(id);
+
+    const reply = await post(id, {
+      shown: curationShown(await card(id)),
+      action: "approve",
+      subject: { proposal: `close-${id}` },
+      note: "The bed is gone",
+    });
+
+    expect(reply.status).toBe(400);
+    expect(JSON.stringify(reply.json())).toContain("Valid classes are");
+    expect(await read(id)).toEqual(before);
+  });
+
+  it("should take the decision back when bd refuses the close", async () => {
+    const id = await store.create("Bed that stays");
+    await suggest(suggestion(id));
+    const refusing = await serverWithBd("close", "echo no >&2; exit 1");
+
+    const reply = await post(
+      id,
+      {
+        shown: curationShown(await card(id, refusing)),
+        action: "approve",
+        subject: { proposal: `close-${id}` },
+        note: "stale: The bed is gone",
+      },
+      refusing,
+    );
+
+    expect(reply.status).toBeGreaterThanOrEqual(400);
+    expect(JSON.stringify(reply.json())).toContain("taken back");
+    const now = await card(id);
+    expect(now.status).toBe("open");
+    expect(curation(now).proposals).toMatchObject([{ id: `close-${id}`, state: "open" }]);
   });
 });

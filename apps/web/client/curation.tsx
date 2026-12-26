@@ -11,7 +11,7 @@ export const curationSource: CurationSource = {
       ),
     };
   },
-  read: async (repo, id) => (await api.issue({ id, repository: repo })).issue,
+  read: async (repo, id) => (await api.curationIssue({ id, repository: repo })).issue,
   decide: async (repo, id, decision) => {
     try {
       await api.curate({ id, repository: repo }, decision);

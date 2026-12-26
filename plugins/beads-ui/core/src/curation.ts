@@ -1,4 +1,4 @@
-import type { Issue } from "./model.js";
+import type { Issue, Priority } from "./model.js";
 
 /** The metadata key holding an issue's curation block, and the label a flagged issue carries. */
 export const CURATION_KEY = "curation";
@@ -19,7 +19,7 @@ const FINDING_KINDS = [
 ] as const;
 export type CurationFindingKind = (typeof FINDING_KINDS)[number];
 
-const PROPOSAL_KINDS = ["relates_to", "parent", "content", "status"] as const;
+const PROPOSAL_KINDS = ["relates_to", "parent", "content", "status", "close", "priority"] as const;
 export type CurationProposalKind = (typeof PROPOSAL_KINDS)[number];
 
 const PROPOSAL_STATES = ["open", "approved", "rejected"] as const;
@@ -48,7 +48,28 @@ export interface CurationProposal {
   proposed_by: string;
   proposed_at: string;
   state: CurationProposalState;
+  /** Set on a suggestion from a file, which is not in the store until it is decided. */
+  assessed?: CurationAssessment;
 }
+
+/** What the tool that wrote a suggestion file said of one suggestion. */
+export interface CurationAssessment {
+  /** Whether the task changed after it was assessed. */
+  changed: boolean;
+  reasons: string[];
+  sources: string[];
+}
+
+/** One line of a suggestion file. */
+export interface CurationSuggestion {
+  task: string;
+  taskUpdatedAt: string;
+  proposal: Omit<CurationProposal, "assessed">;
+  reasons: string[];
+  sources: string[];
+}
+
+export const CURATION_SUGGESTION_SCHEMA = "curation-suggestion/1";
 
 export interface CurationHistoryRow {
   at: string;
@@ -191,6 +212,106 @@ export function readCuration(issue: Issue): CurationRead {
   }
 }
 
+const isText = (value: unknown): value is string => typeof value === "string";
+
+const textsOf = (value: unknown): string[] => (Array.isArray(value) ? value.filter(isText) : []);
+
+const time = (at: string): number => new Date(at).getTime();
+
+function suggestionOf(line: string): CurationSuggestion {
+  let value: unknown;
+  try {
+    value = JSON.parse(line);
+  } catch {
+    throw new Malformed("not JSON");
+  }
+  const row = rowAt(value, "the line");
+  if (row.schema !== CURATION_SUGGESTION_SCHEMA) {
+    throw new Malformed(`schema is ${JSON.stringify(row.schema)}`);
+  }
+  const at = (key: string) => textAt(row, key, "the line");
+  const task = at("task");
+  const taskUpdatedAt = at("task_updated_at");
+  if (Number.isNaN(time(taskUpdatedAt))) throw new Malformed("task_updated_at is not a time");
+  const kind = oneOf(PROPOSAL_KINDS, row, "kind", "the line");
+  const named = targetOrNull(row, "the line");
+  if (named === null && (kind === "relates_to" || kind === "parent")) {
+    throw new Malformed(`${kind} names no target`);
+  }
+  const rationale = at("rationale");
+  const problem = curationNoteProblem(rationale);
+  if (problem !== undefined) throw new Malformed(problem.replace("the note", "rationale"));
+  const assessment = isRow(row.assessment) ? row.assessment : {};
+  return {
+    task,
+    taskUpdatedAt,
+    proposal: {
+      id: at("id"),
+      kind,
+      target: named ?? { store: at("store"), key: task },
+      payload: rowAt(row.payload, "payload"),
+      rationale,
+      proposed_by: at("proposed_by"),
+      proposed_at: at("proposed_at"),
+      state: "open",
+    },
+    reasons: textsOf(assessment.reasons),
+    sources: textsOf(assessment.sources),
+  };
+}
+
+/** The suggestions of a JSON Lines file, and one problem for each line that cannot be read. */
+export function parseSuggestions(text: string): {
+  suggestions: CurationSuggestion[];
+  problems: string[];
+} {
+  const suggestions = new Map<string, CurationSuggestion>();
+  const problems: string[] = [];
+  for (const [index, line] of text.split("\n").entries()) {
+    if (line.trim() === "") continue;
+    try {
+      const suggestion = suggestionOf(line);
+      suggestions.set(suggestion.proposal.id, suggestion);
+    } catch (error) {
+      if (!(error instanceof Malformed)) throw error;
+      problems.push(`line ${index + 1}: ${error.message}`);
+    }
+  }
+  return { suggestions: [...suggestions.values()], problems };
+}
+
+/**
+ * The issue with the suggestions made for it as open proposals of its block, leaving out each one
+ * the block already holds or its history names. A block that cannot be read is left as it is.
+ */
+export function withSuggestions(issue: Issue, suggestions: readonly CurationSuggestion[]): Issue {
+  const read = readCuration(issue);
+  if (read.state === "malformed") return issue;
+  const block: CurationBlock =
+    read.state === "ok"
+      ? read.block
+      : { schema: CURATION_SCHEMA, findings: [], proposals: [], history: [], dismissed: [] };
+  const known = new Set([
+    ...block.proposals.map(({ id }) => id),
+    ...block.history.map((row) => row.proposal_id),
+  ]);
+  const added = suggestions.filter(
+    ({ task, proposal }) => task === issue.id && !known.has(proposal.id),
+  );
+  if (added.length === 0) return issue;
+  const proposals = added.map(({ proposal, taskUpdatedAt, reasons, sources }) => ({
+    ...proposal,
+    assessed: { changed: time(issue.updatedAt) > time(taskUpdatedAt), reasons, sources },
+  }));
+  return {
+    ...issue,
+    metadata: {
+      ...issue.metadata,
+      [CURATION_KEY]: { ...block, proposals: [...block.proposals, ...proposals] },
+    },
+  };
+}
+
 /** Whether the block still asks for a decision; missing sections alone do not. */
 export function curationNeedsReview(block: CurationBlock): boolean {
   return (
@@ -264,6 +385,7 @@ export interface CurationFields {
   acceptanceCriteria?: string;
   design?: string;
   status?: string;
+  priority?: Priority;
   parent?: string;
 }
 
@@ -274,6 +396,8 @@ export interface CurationWrite {
   settled: boolean;
   /** The issue to link with `relates-to`, when it is not linked yet. */
   link?: string;
+  /** The reason to close the issue with. */
+  close?: string;
 }
 
 export type CurationOutcome =
@@ -315,7 +439,7 @@ const refuse = (message: string, kind: "invalid" | "stale" = "invalid"): Curatio
   error: { kind, message },
 });
 
-type Suggestion = "link" | "parent" | "content" | "status" | "sections";
+type Suggestion = "link" | "parent" | "content" | "status" | "close" | "priority" | "sections";
 
 const FINDING_SUGGESTS: Readonly<Record<CurationFindingKind, Suggestion>> = {
   exact_url_duplicate: "link",
@@ -331,6 +455,8 @@ const PROPOSAL_SUGGESTS: Readonly<Record<CurationProposalKind, Suggestion>> = {
   parent: "parent",
   content: "content",
   status: "status",
+  close: "close",
+  priority: "priority",
 };
 
 /** The decisions a finding or proposal of `kind` takes, in the order a card offers them. */
@@ -366,10 +492,27 @@ function statusFields(payload: Row): CurationFields | string {
   return { status };
 }
 
+function priorityFields(payload: Row): CurationFields | string {
+  const { priority } = payload;
+  return priority === 0 || priority === 1 || priority === 2 || priority === 3 || priority === 4
+    ? { priority }
+    : "the proposal names no priority from 0 to 4";
+}
+
+const FIELDS_OF = {
+  content: contentFields,
+  status: statusFields,
+  priority: priorityFields,
+} as const satisfies Partial<Record<CurationProposalKind, unknown>>;
+
+const setsFields = (kind: string | undefined): kind is keyof typeof FIELDS_OF =>
+  kind !== undefined && Object.hasOwn(FIELDS_OF, kind);
+
 /**
  * The write a decision makes to `issue`, stamped `at`. A decided finding leaves the findings and
  * joins the dismissed ones, so a later sweep does not raise it again; a decided proposal keeps its
- * place with its new state. Every decision adds one history row.
+ * place with its new state. A suggestion from a file joins the block only once it is decided. Every
+ * decision adds one history row.
  */
 export function decideCuration(
   issue: Issue,
@@ -407,6 +550,7 @@ export function decideCuration(
 
   let fields: CurationFields = {};
   let link: string | undefined;
+  let close: string | undefined;
   let { target } = found;
   if (decision.action === "reparent") {
     const { from, to } = decision;
@@ -418,14 +562,14 @@ export function decideCuration(
     fields = { parent: to };
     target =
       to === "" ? null : to === target?.key ? target : { store: target?.store ?? "", key: to };
-  } else if (action === "approve" && proposal?.kind === "content") {
-    const read = contentFields(proposal.payload);
+  } else if (action === "approve" && proposal !== undefined && setsFields(proposal.kind)) {
+    const read = FIELDS_OF[proposal.kind](proposal.payload);
     if (typeof read === "string") return refuse(read);
     fields = read;
-  } else if (action === "approve" && proposal?.kind === "status") {
-    const read = statusFields(proposal.payload);
-    if (typeof read === "string") return refuse(read);
-    fields = read;
+  } else if (action === "approve" && proposal?.kind === "close") {
+    if (decision.note === "") return refuse("closing a task needs a reason");
+    if (issue.status === CLOSED) return refuse("the task is already closed", "stale");
+    close = decision.note;
   } else if (action !== "reject") {
     const to = decision.action === "relink" ? decision.to : target?.key;
     if (to === undefined || to === "") return refuse("the suggestion names no task to link");
@@ -437,9 +581,13 @@ export function decideCuration(
   const next: CurationBlock = {
     ...block,
     findings: block.findings.filter((row) => row !== finding),
-    proposals: block.proposals.map((row) =>
-      row === proposal ? { ...row, state: action === "reject" ? "rejected" : "approved" } : row,
-    ),
+    proposals: block.proposals
+      .filter((row) => row === proposal || row.assessed === undefined)
+      .map((row) => {
+        if (row !== proposal) return row;
+        const { assessed: _, ...kept } = row;
+        return { ...kept, state: action === "reject" ? "rejected" : "approved" };
+      }),
     dismissed:
       finding === undefined
         ? block.dismissed
@@ -467,6 +615,7 @@ export function decideCuration(
       fields,
       settled: !curationNeedsReview(next),
       ...(link === undefined ? {} : { link }),
+      ...(close === undefined ? {} : { close }),
     },
   };
 }

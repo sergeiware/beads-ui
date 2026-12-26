@@ -212,6 +212,7 @@ export const api = {
   issue: (ref: IssueRef) => call<IssuePayload>(issuePath(ref)),
   move: (ref: IssueRef, to: string, shown: string) =>
     post<MovePayload>(issuePath(ref, "/status"), { to, shown }),
+  curationIssue: (ref: IssueRef) => call<{ issue: Issue }>(issuePath(ref, "/curation")),
   curate: (ref: IssueRef, decision: CurationDecision & { shown: Record<string, string> }) =>
     post<{ id: string; action: string; settled: boolean }>(issuePath(ref, "/curation"), decision),
   close: (ref: IssueRef, shown: string, reason: string) =>

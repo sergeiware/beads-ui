@@ -23,11 +23,13 @@ import {
   type StoredDispatch,
   type TomlTable,
   type TomlValue,
+  withSuggestions,
 } from "@beads-ui/core";
 import type { BdResult } from "@sergeiwallace/beads-ui-bd-node";
 import { filterAllowed } from "./allowlist.ts";
 import { CONCURRENT_STORES, inTurn } from "./concurrency.ts";
 import { readUserConfig } from "./config.ts";
+import { readSuggestions } from "./curation-suggestions.ts";
 import { DispatchRefused } from "./dispatch-service.ts";
 import { Serial } from "./dispatch-store/common.ts";
 import { QueueClient } from "./queue.ts";
@@ -514,17 +516,43 @@ async function reviewRoute(_request: ApiRequest, context: ApiContext): Promise<A
   };
 }
 
-/** The curation section's read: every open task flagged for curation, whatever its status. */
+/**
+ * The curation section's read: every open task with a suggestion, flagged in the store or named in
+ * a suggestion file, whatever its status.
+ */
 async function curationListRoute(_request: ApiRequest, context: ApiContext): Promise<ApiReply> {
-  const tasks = await readTasks(await openStores(context), context.feed);
+  const open = await openStores(context);
+  const [tasks, reads] = await Promise.all([
+    readTasks(open, context.feed),
+    Promise.all(
+      open.map(async ({ repository }) => ({
+        repository,
+        ...(await readSuggestions(context, repository)),
+      })),
+    ),
+  ]);
+  const suggested = new Map(reads.map((read) => [read.repository, read.suggestions]));
   return {
     status: 200,
     body: {
       asOf: context.now(),
-      tasks: tasks.issues.filter(
-        ({ issue }) => issue.status !== CLOSED_STATUS && isCurationFlagged(issue),
-      ),
-      failures: tasks.failures,
+      tasks: tasks.issues
+        .filter(({ issue }) => issue.status !== CLOSED_STATUS)
+        .map((row) => ({
+          ...row,
+          issue: withSuggestions(row.issue, suggested.get(row.repo) ?? []),
+        }))
+        .filter(({ issue }) => isCurationFlagged(issue)),
+      failures: [
+        ...tasks.failures,
+        ...reads.flatMap(({ repository, problems }) =>
+          problems.map((detail) => ({
+            source: `A suggestion for ${repository}`,
+            exitCode: null,
+            detail,
+          })),
+        ),
+      ],
     },
   };
 }

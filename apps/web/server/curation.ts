@@ -3,12 +3,17 @@ import {
   CURATION_LABEL,
   type CurationDecision,
   type CurationSubject,
+  type CurationSuggestion,
   type CurationWrite,
+  closeReasonHelp,
   curationChanges,
   curationShown,
   decideCuration,
   type Issue,
+  validCloseReason,
+  withSuggestions,
 } from "@beads-ui/core";
+import { readSuggestions } from "./curation-suggestions.ts";
 import type { OpenStore } from "./registry.ts";
 import {
   type ApiContext,
@@ -72,7 +77,7 @@ const changedReply = (id: string, changed: readonly string[]): ApiReply => {
   return { status: reply.status, body: { ...(reply.body as object), changed } };
 };
 
-/** Puts the block and label `before` had back, after the link its decision needs was refused. */
+/** Puts back the block and label `before` had, after the link or close of a decision was refused. */
 async function takeBack(store: OpenStore, before: Issue, write: CurationWrite): Promise<boolean> {
   const read = await store.bd.show(before.id);
   if (read.kind !== "ok" || read.value.revision === undefined) return false;
@@ -81,7 +86,7 @@ async function takeBack(store: OpenStore, before: Issue, write: CurationWrite): 
   const undone = await store.bd.update(
     before.id,
     {
-      metadata: { [CURATION_KEY]: before.metadata[CURATION_KEY] },
+      metadata: { [CURATION_KEY]: before.metadata[CURATION_KEY] ?? null },
       addLabels: before.labels.includes(CURATION_LABEL) ? [CURATION_LABEL] : [],
     },
     { ifRevision: read.value.revision },
@@ -92,8 +97,8 @@ async function takeBack(store: OpenStore, before: Issue, write: CurationWrite): 
 /**
  * One decision on a curation card. The task is read again and compared with what the card drew: a
  * field that differs is named and nothing is written. The write then holds the revision of that
- * read, so a change made in between refuses it too. A link is a second bd call, since bd writes no
- * edge with an update; when it fails the decision is taken back, and the reply says if it was not.
+ * read, so a change made in between refuses it too. A link or a close is a second bd call, since an
+ * update does neither; when it fails the decision is taken back, and the reply says if it was not.
  */
 export async function curationRoute(request: ApiRequest, context: ApiContext): Promise<ApiReply> {
   const id = request.params.id ?? "";
@@ -104,11 +109,35 @@ export async function curationRoute(request: ApiRequest, context: ApiContext): P
   const store = await storeOf(request, context);
   if (!isStore(store)) return store;
   try {
-    return await decide(store, id, shown, decision, context.now());
+    const { suggestions } = await readSuggestions(context, store.repository);
+    const { closeReasonClasses } = await context.config();
+    return await decide(
+      store,
+      id,
+      shown,
+      decision,
+      { suggestions, closeReasonClasses },
+      context.now(),
+    );
   } catch (error) {
     if (error instanceof RangeError) return invalid(error.message);
     throw error;
   }
+}
+
+/** One task as a curation card shows it: with the suggestions that are only in a file yet. */
+export async function curationIssueRoute(
+  request: ApiRequest,
+  context: ApiContext,
+): Promise<ApiReply> {
+  const store = await storeOf(request, context);
+  if (!isStore(store)) return store;
+  const [read, { suggestions }] = await Promise.all([
+    store.bd.show(request.params.id ?? ""),
+    readSuggestions(context, store.repository),
+  ]);
+  if (read.kind !== "ok") return bdFailure("bd show", read);
+  return { status: 200, body: { issue: withSuggestions(read.value, suggestions) } };
 }
 
 async function decide(
@@ -116,11 +145,16 @@ async function decide(
   id: string,
   shown: Record<string, unknown>,
   decision: CurationDecision,
+  {
+    suggestions,
+    closeReasonClasses,
+  }: { suggestions: readonly CurationSuggestion[]; closeReasonClasses: readonly string[] },
   at: string,
 ): Promise<ApiReply> {
   const read = await store.bd.show(id);
   if (read.kind !== "ok") return bdFailure("bd show", read);
-  const issue = read.value;
+  const stored = read.value;
+  const issue = withSuggestions(stored, suggestions);
   const { revision } = issue;
   const changed = curationChanges(shown, issue);
   if (changed.length > 0) return changedReply(id, changed);
@@ -133,7 +167,10 @@ async function decide(
   }
   const decided = decideCuration(issue, decision, at);
   if (!decided.ok) return failure({ ...decided.error, source: "curation" });
-  const { block, fields, link, settled } = decided.value;
+  const { block, fields, link, close, settled } = decided.value;
+  if (close !== undefined && !validCloseReason(close, closeReasonClasses)) {
+    return invalid(closeReasonHelp(closeReasonClasses));
+  }
   const other = link ?? fields.parent;
   if (other !== undefined && other !== "") {
     const target = await store.bd.show(other);
@@ -153,19 +190,30 @@ async function decide(
   if (isReply(written)) return written;
   if (written.kind === "stale") {
     const now = await store.bd.show(id);
-    const since = now.kind === "ok" ? curationChanges(shown, now.value) : [];
+    const since =
+      now.kind === "ok" ? curationChanges(shown, withSuggestions(now.value, suggestions)) : [];
     return since.length > 0 ? changedReply(id, since) : bdFailure("bd update", written);
   }
   if (written.kind !== "ok") return bdFailure("bd update", written);
-  if (link !== undefined) {
-    const linked = await store.bd.relate(id, link);
-    if (linked.kind !== "ok") {
-      const undone = await takeBack(store, issue, decided.value);
-      const reply = bdFailure("bd dep add", linked);
+  const second =
+    link !== undefined
+      ? {
+          name: "bd dep add",
+          run: store.bd.relate(id, link),
+          open: `the link to ${link} is missing`,
+        }
+      : close !== undefined
+        ? { name: "bd close", run: store.bd.close(id, close), open: "the task is not closed" }
+        : undefined;
+  if (second !== undefined) {
+    const done = await second.run;
+    if (done.kind !== "ok") {
+      const undone = await takeBack(store, stored, decided.value);
+      const reply = bdFailure(second.name, done);
       const { error } = reply.body as { error: { message: string } };
       const after = undone
         ? "The decision was taken back"
-        : `The decision is recorded on ${id}, but the link to ${link} is missing`;
+        : `The decision is recorded on ${id}, but ${second.open}`;
       return { ...reply, body: { error: { ...error, message: `${error.message}. ${after}` } } };
     }
   }

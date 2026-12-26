@@ -1,4 +1,5 @@
 import {
+  type CurationAssessment,
   type CurationDecision,
   type CurationHistoryRow,
   type CurationSubject,
@@ -6,6 +7,7 @@ import {
   curationActions,
   curationNoteProblem,
   curationShown,
+  DEFAULT_CLOSE_REASON_CLASSES,
   type Issue,
   readCuration,
 } from "@beads-ui/core";
@@ -19,6 +21,7 @@ interface Suggestion {
   target: CurationTarget | null;
   why: string;
   payload: Record<string, unknown>;
+  assessed?: CurationAssessment | undefined;
 }
 
 const HEADINGS: Readonly<Record<Suggestion["kind"], string>> = {
@@ -32,6 +35,8 @@ const HEADINGS: Readonly<Record<Suggestion["kind"], string>> = {
   parent: "Could belong under",
   content: "Clearer text",
   status: "Another status",
+  close: "Could be closed",
+  priority: "Another priority",
 };
 
 const FIELD_NAMES: Readonly<Record<string, string>> = {
@@ -40,6 +45,7 @@ const FIELD_NAMES: Readonly<Record<string, string>> = {
   acceptance_criteria: "Acceptance criteria",
   design: "Design",
   status: "Status",
+  priority: "Priority",
 };
 
 const HISTORY_VERBS: Readonly<Record<string, string>> = {
@@ -66,9 +72,10 @@ function suggestionsOf(issue: Issue): Suggestion[] {
       key: `proposal:${row.id}`,
       kind: row.kind,
       subject: { proposal: row.id },
-      target: row.kind === "content" || row.kind === "status" ? null : row.target,
+      target: row.kind === "relates_to" || row.kind === "parent" ? row.target : null,
       why: row.rationale,
       payload: row.payload,
+      assessed: row.assessed,
     }));
   return [...findings, ...proposals];
 }
@@ -84,21 +91,38 @@ function currentValue(issue: Issue, key: string): string {
   if (key === "description") return issue.description ?? "";
   if (key === "acceptance_criteria") return issue.acceptanceCriteria ?? "";
   if (key === "design") return issue.design ?? "";
+  if (key === "priority") return `P${issue.priority}`;
   return key === "status" ? issue.status : "";
+}
+
+function proposedValue(key: string, value: unknown): string {
+  if (typeof value === "string") return value;
+  return key === "priority" ? `P${value}` : JSON.stringify(value);
 }
 
 function approveLabel(suggestion: Suggestion): string {
   if (suggestion.kind === "content") return "Use this text";
-  return suggestion.kind === "status" ? "Set this status" : "Link them";
+  if (suggestion.kind === "status") return "Set this status";
+  if (suggestion.kind === "priority") return "Set this priority";
+  return suggestion.kind === "close" ? "Close it" : "Link them";
 }
 
 function rejectLabel(kind: Suggestion["kind"]): string {
   if (kind.endsWith("_duplicate")) return "Not a duplicate";
   if (kind === "missing_sections") return "Leave it so";
+  if (kind === "close") return "Keep it open";
   return kind.includes("relates_to") ? "Not related" : "Keep as it is";
 }
 
-type Open = { key: string; mode: "relink" | "reparent" } | undefined;
+type Mode = "relink" | "reparent" | "close";
+
+function submitLabel(mode: Mode, chosen: string): string {
+  if (mode === "close") return "Close the task";
+  if (mode === "relink") return "Link it";
+  return chosen === "" ? "Remove the parent" : `Move to ${chosen}`;
+}
+
+type Open = { key: string; mode: Mode } | undefined;
 
 export interface CurationCardProps {
   repo: string;
@@ -131,6 +155,7 @@ export function CurationCard({ repo, issue, source, reload, onRead }: CurationCa
   const [open, setOpen] = useState<Open>(undefined);
   const [to, setTo] = useState("");
   const [note, setNote] = useState("");
+  const [reasonClass, setReasonClass] = useState("");
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
   const [refusal, setRefusal] = useState<Refusal | undefined>(undefined);
@@ -150,6 +175,7 @@ export function CurationCard({ repo, issue, source, reload, onRead }: CurationCa
     setOpen(undefined);
     setTo("");
     setNote("");
+    setReasonClass("");
   };
 
   const decide = async (decision: CurationDecision) => {
@@ -245,6 +271,12 @@ export function CurationCard({ repo, issue, source, reload, onRead }: CurationCa
         const mode = open?.key === suggestion.key ? open.mode : undefined;
         const from = issue.parent ?? "";
         const chosen = to.trim();
+        const ready =
+          mode === "close"
+            ? reasonClass !== "" && note.trim() !== ""
+            : mode === "relink"
+              ? chosen !== ""
+              : chosen !== from;
         return (
           <section
             key={suggestion.key}
@@ -260,10 +292,11 @@ export function CurationCard({ repo, issue, source, reload, onRead }: CurationCa
                 <dt>{FIELD_NAMES[field] ?? field} now</dt>
                 <dd>{currentValue(issue, field) || "Empty"}</dd>
                 <dt>After</dt>
-                <dd>{typeof value === "string" ? value : JSON.stringify(value)}</dd>
+                <dd>{proposedValue(field, value)}</dd>
               </dl>
             ))}
             {suggestion.why !== "" && <p className="bu-dim">{suggestion.why}</p>}
+            {suggestion.assessed !== undefined && <Assessment {...suggestion.assessed} />}
             {mode === undefined ? (
               <div className="bu-curation-actions">
                 {actions.includes("approve") && (
@@ -271,7 +304,14 @@ export function CurationCard({ repo, issue, source, reload, onRead }: CurationCa
                     type="button"
                     className="bu-button bu-curation-primary"
                     disabled={locked}
-                    onClick={() => void decide({ action: "approve", subject, note: "" })}
+                    onClick={() => {
+                      if (suggestion.kind !== "close") {
+                        void decide({ action: "approve", subject, note: "" });
+                        return;
+                      }
+                      close();
+                      setOpen({ key: suggestion.key, mode: "close" });
+                    }}
                   >
                     {approveLabel(suggestion)}
                   </button>
@@ -318,11 +358,12 @@ export function CurationCard({ repo, issue, source, reload, onRead }: CurationCa
                 ref={focusFirstField}
                 onSubmit={(event) => {
                   event.preventDefault();
-                  void decide(
-                    mode === "relink"
-                      ? { action: "relink", subject, note: note.trim(), to: chosen }
-                      : { action: "reparent", subject, note: note.trim(), from, to: chosen },
-                  );
+                  const why = note.trim();
+                  if (mode === "close") {
+                    void decide({ action: "approve", subject, note: `${reasonClass}: ${why}` });
+                  } else if (mode === "relink") {
+                    void decide({ action: "relink", subject, note: why, to: chosen });
+                  } else void decide({ action: "reparent", subject, note: why, from, to: chosen });
                 }}
               >
                 {mode === "reparent" && (
@@ -333,25 +374,40 @@ export function CurationCard({ repo, issue, source, reload, onRead }: CurationCa
                     <dd>{chosen === "" ? "None" : name(chosen)}</dd>
                   </dl>
                 )}
+                {mode === "close" ? (
+                  <label>
+                    <span>Close as</span>
+                    <select
+                      value={reasonClass}
+                      onChange={(event) => setReasonClass(event.target.value)}
+                    >
+                      <option value="">Choose one</option>
+                      {DEFAULT_CLOSE_REASON_CLASSES.map((one) => (
+                        <option key={one}>{one}</option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <label>
+                    <span>{mode === "reparent" ? "New parent" : "Task to link"}</span>
+                    <input value={to} onChange={(event) => setTo(event.target.value)} />
+                  </label>
+                )}
                 <label>
-                  <span>{mode === "reparent" ? "New parent" : "Task to link"}</span>
-                  <input value={to} onChange={(event) => setTo(event.target.value)} />
-                </label>
-                <label>
-                  <span>Why (optional, kept in the history)</span>
+                  <span>
+                    {mode === "close"
+                      ? "Reason to close it (kept in the history)"
+                      : "Why (optional, kept in the history)"}
+                  </span>
                   <input value={note} onChange={(event) => setNote(event.target.value)} />
                 </label>
                 <div className="bu-curation-actions">
                   <button
                     type="submit"
                     className="bu-button bu-curation-primary"
-                    disabled={locked || (mode === "relink" ? chosen === "" : chosen === from)}
+                    disabled={locked || !ready}
                   >
-                    {mode === "relink"
-                      ? "Link it"
-                      : chosen === ""
-                        ? "Remove the parent"
-                        : `Move to ${chosen}`}
+                    {submitLabel(mode, chosen)}
                   </button>
                   <button
                     type="button"
@@ -377,7 +433,35 @@ export function CurationCard({ repo, issue, source, reload, onRead }: CurationCa
   );
 }
 
-const focusFirstField = (form: HTMLFormElement | null) => form?.querySelector("input")?.focus();
+/** Why another tool made the suggestion, and whether the task is still the one it read. */
+function Assessment({ changed, reasons, sources }: CurationAssessment) {
+  return (
+    <>
+      {changed && <p className="bu-dim">This task changed after the suggestion was made.</p>}
+      {reasons.length + sources.length > 0 && (
+        <details>
+          <summary>Reasons and sources</summary>
+          <ul>
+            {[...new Set([...reasons, ...sources])].map((text) => (
+              <li key={text}>
+                {text.startsWith("https://") ? (
+                  <a href={text} target="_blank" rel="noreferrer">
+                    {text}
+                  </a>
+                ) : (
+                  text
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
+  );
+}
+
+const focusFirstField = (form: HTMLFormElement | null) =>
+  form?.querySelector<HTMLElement>("select, input")?.focus();
 
 /** What was done, naming the suggestion when it was approved or rejected as it stood. */
 function historyVerb({ action, finding_kind }: CurationHistoryRow): string {

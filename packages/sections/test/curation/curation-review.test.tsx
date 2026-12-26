@@ -254,4 +254,50 @@ describe("CurationReview", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Water the ferns/ }));
     expect((await screen.findByRole("alert")).textContent).toContain("cannot be read");
   });
+
+  it("should ask for a reason when a task is to be closed", async () => {
+    const suggested = {
+      id: "s1",
+      kind: "close",
+      target: target("g-1"),
+      payload: {},
+      rationale: "Nobody waters them.",
+      proposed_by: "ai:curation-pass",
+      proposed_at: "2026-01-02T08:00:00Z",
+      state: "open",
+      assessed: {
+        changed: true,
+        reasons: ["No fern is left"],
+        sources: ["https://garden.example/ferns"],
+      },
+    };
+    const source = sourceOf(
+      task("g-1", "Water the ferns", { metadata: block({ findings: [], proposals: [suggested] }) }),
+    );
+    render(<CurationReview source={source} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Water the ferns/ }));
+    const card = await screen.findByRole("region", { name: "Could be closed" });
+    expect(within(card).getByText(/changed after the suggestion/)).toBeTruthy();
+    expect(within(card).getByText("No fern is left")).toBeTruthy();
+    expect(within(card).getByRole("link", { hidden: true }).getAttribute("href")).toBe(
+      "https://garden.example/ferns",
+    );
+
+    fireEvent.click(within(card).getByRole("button", { name: "Close it" }));
+    const submit = within(card).getByRole("button", { name: "Close the task" });
+    expect(submit).toHaveProperty("disabled", true);
+    fireEvent.change(within(card).getByLabelText(/Reason to close it/), {
+      target: { value: "Given away" },
+    });
+    expect(submit).toHaveProperty("disabled", true);
+    fireEvent.change(within(card).getByLabelText("Close as"), { target: { value: "stale" } });
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(source.decide).toHaveBeenCalledWith(
+        "garden",
+        "g-1",
+        expect.objectContaining({ action: "approve", note: "stale: Given away" }),
+      ),
+    );
+  });
 });

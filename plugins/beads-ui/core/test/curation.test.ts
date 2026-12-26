@@ -9,7 +9,9 @@ import {
   decideCuration,
   type Issue,
   isCurationFlagged,
+  parseSuggestions,
   readCuration,
+  withSuggestions,
 } from "../src/index.js";
 
 const AT = "2026-10-05T09:00:00Z";
@@ -248,5 +250,104 @@ describe("a decision", () => {
     expect(curationActions("near_duplicate")).toEqual(["approve", "relink", "reject"]);
     expect(curationActions("parent")).toEqual(["reparent", "reject"]);
     expect(curationActions("missing_sections")).toEqual(["reject"]);
+  });
+});
+
+describe("suggestions from a file", () => {
+  const line = (extra: object = {}) =>
+    JSON.stringify({
+      schema: "curation-suggestion/1",
+      id: "s1",
+      store: "garden",
+      task: "gd-1",
+      task_updated_at: "2026-10-02T00:00:00Z",
+      kind: "close",
+      target: null,
+      payload: {},
+      rationale: "The ferns were given away.",
+      proposed_by: "ai:curation-pass",
+      proposed_at: "2026-10-03T00:00:00Z",
+      assessment: { reasons: ["No fern is left"], sources: ["https://garden.example/ferns"] },
+      ...extra,
+    });
+  const from = (...lines: string[]) => parseSuggestions(lines.join("\n")).suggestions;
+  const approve = { action: "approve", subject: { proposal: "s1" } } as const;
+
+  test("should keep the other lines when one cannot be read", () => {
+    const read = parseSuggestions(
+      ["{", line(), "", line({ id: "s2", kind: "parent" }), line({ id: "s3", kind: "burn" })].join(
+        "\n",
+      ),
+    );
+    expect(read.suggestions.map(({ proposal }) => proposal.id)).toEqual(["s1"]);
+    expect(read.problems).toEqual([
+      "line 1: not JSON",
+      "line 4: parent names no target",
+      'line 5: the line.kind is "burn"',
+    ]);
+  });
+
+  test("should refuse a line when its text names a file path", () => {
+    const { suggestions, problems } = parseSuggestions(line({ rationale: "see /srv/plan here" }));
+    expect(suggestions).toEqual([]);
+    expect(problems).toEqual(["line 1: rationale holds a file path; leave it out"]);
+  });
+
+  test("should flag an issue when a suggestion names it, and leave others alone", () => {
+    const plain = issue(undefined, { labels: [] });
+    expect(isCurationFlagged(plain)).toBe(false);
+    expect(isCurationFlagged(withSuggestions(plain, from(line())))).toBe(true);
+    expect(withSuggestions({ ...plain, id: "gd-5" }, from(line()))).toEqual({
+      ...plain,
+      id: "gd-5",
+    });
+  });
+
+  test("should hide a suggestion when it was decided before", () => {
+    const plain = issue(undefined);
+    const shown = withSuggestions(plain, from(line()));
+    const { block: next } = decided(shown, { ...approve, action: "reject", note: "" });
+    const after = issue(next);
+    expect(withSuggestions(after, from(line()))).toEqual(after);
+  });
+
+  test("should say that the task changed when it was updated after the assessment", () => {
+    const changed = (updatedAt: string) => {
+      const read = readCuration(withSuggestions(issue(undefined, { updatedAt }), from(line())));
+      return read.state === "ok" && read.block.proposals[0]?.assessed?.changed;
+    };
+    expect(changed("2026-10-02T00:00:00.000Z")).toBe(false);
+    expect(changed("2026-10-02T00:00:01Z")).toBe(true);
+  });
+
+  test("should store only the decided suggestion when others are still open", () => {
+    const shown = withSuggestions(
+      issue(block({ proposals: [proposal("status", { status: "deferred" })] })),
+      from(line({ kind: "priority", payload: { priority: 4 } }), line({ id: "s2" })),
+    );
+    const write = decided(shown, { ...approve, note: "" });
+    expect(write.fields).toEqual({ priority: 4 });
+    expect(write.block.proposals.map(({ id, state }) => [id, state])).toEqual([
+      ["p1", "open"],
+      ["s1", "approved"],
+    ]);
+    expect(write.block.proposals[1]).not.toHaveProperty("assessed");
+  });
+
+  test("should close only when a reason is given", () => {
+    const shown = withSuggestions(issue(undefined), from(line()));
+    expect(refused(shown, { ...approve, note: "" }).message).toContain("reason");
+    expect(decided(shown, { ...approve, note: "Given away" })).toMatchObject({
+      close: "Given away",
+      fields: {},
+    });
+  });
+
+  test("should refuse a priority when it is out of range", () => {
+    const shown = withSuggestions(
+      issue(undefined),
+      from(line({ kind: "priority", payload: { priority: 9 } })),
+    );
+    expect(refused(shown, { ...approve, note: "" }).kind).toBe("invalid");
   });
 });

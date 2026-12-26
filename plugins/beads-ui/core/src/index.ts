@@ -141,6 +141,7 @@ export type {
 } from "./cost.js";
 export { COST_METRIC, costPerIssue, parseCostExport, TOKEN_METRIC } from "./cost.js";
 export type {
+  CurationAssessment,
   CurationBlock,
   CurationDecision,
   CurationDismissal,
@@ -154,6 +155,7 @@ export type {
   CurationProposalState,
   CurationRead,
   CurationSubject,
+  CurationSuggestion,
   CurationTarget,
   CurationWrite,
 } from "./curation.js";
@@ -164,6 +166,7 @@ export {
   CURATION_NOTE_LIMIT,
   CURATION_OWNER,
   CURATION_SCHEMA,
+  CURATION_SUGGESTION_SCHEMA,
   curationActions,
   curationChanges,
   curationNeedsReview,
@@ -171,7 +174,9 @@ export {
   curationShown,
   decideCuration,
   isCurationFlagged,
+  parseSuggestions,
   readCuration,
+  withSuggestions,
 } from "./curation.js";
 export type {
   DecisionOptionsOutput,

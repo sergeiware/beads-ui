@@ -105,13 +105,17 @@
   white-space: pre-wrap;
 }
 
+.bu-curation-suggestion li {
+  overflow-wrap: anywhere;
+}
+
 .bu-curation-confirm label {
   display: grid;
   gap: 0.25rem;
   margin-bottom: 0.75rem;
 }
 
-.bu-curation-confirm input {
+.bu-curation-confirm :is(input, select) {
   min-height: var(--bu-target);
   padding: 0.35rem 0.5rem;
   border: 1px solid var(--bu-border);

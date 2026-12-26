@@ -16,7 +16,7 @@ import type { Allowlist, AllowlistHealth, TenantDeclaration } from "./allowlist.
 import type { Caller } from "./auth.ts";
 import { CONCURRENT_STORES, inTurn } from "./concurrency.ts";
 import type { WebConfig } from "./config.ts";
-import { curationRoute } from "./curation.ts";
+import { curationIssueRoute, curationRoute } from "./curation.ts";
 import { DISPATCH_ROUTES } from "./dispatch.ts";
 import type { DispatchLadder } from "./dispatch-ladder.ts";
 import type { DispatchService } from "./dispatch-service.ts";
@@ -751,6 +751,7 @@ export const ROUTES: readonly Route[] = [
   { method: "GET", path: "/api/hosted-status", handle: hostedStatusRoute },
   { method: "POST", path: "/api/issues/:id/sprint", handle: sprintRoute },
   { method: "POST", path: "/api/issues/:id/owner", handle: ownerRoute },
+  { method: "GET", path: "/api/issues/:id/curation", handle: curationIssueRoute },
   { method: "POST", path: "/api/issues/:id/curation", handle: curationRoute },
   { method: "GET", path: "/api/handoff", handle: handoffRoute },
   { method: "POST", path: "/api/issues/:id/list-rank", handle: listRankRoute },

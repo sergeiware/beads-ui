@@ -1,3 +1,5 @@
+import { appendFile, mkdir, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
 import type { TestStore } from "../test/store.ts";
 import { type App, expect, test, unbudgeted } from "./fixtures.ts";
@@ -207,4 +209,57 @@ test("should decide a suggestion with the keyboard alone", async ({ unopened, pa
   await expect(section.getByText(/Rejected: related to/)).toBeVisible();
   await expect(section.getByRole("heading", { name: "Trim the moss" })).toBeFocused();
   expect((await stored(unopened.store, moss)).labels ?? []).not.toContain("curation:review");
+});
+
+test("should close a task another tool suggested, with a reason", async ({
+  unopened,
+  page,
+}, info) => {
+  const { store, configHome } = unopened;
+  const compost = await unbudgeted(() => store.create("Turn the compost"));
+  const folder = join(configHome, "home", "suggestions");
+  await mkdir(folder, { recursive: true });
+  const suggestion = {
+    schema: "curation-suggestion/1",
+    id: "compost-1",
+    store: "garden",
+    task: compost,
+    task_updated_at: "2020-01-01T00:00:00Z",
+    kind: "close",
+    target: null,
+    payload: {},
+    rationale: "The heap was turned last week.",
+    proposed_by: "ai:garden-helper",
+    proposed_at: "2020-01-02T00:00:00Z",
+    assessment: { reasons: ["The garden diary says so."], sources: ["https://example.com/diary"] },
+  };
+  await writeFile(join(folder, `${basename(store.dir)}.jsonl`), `${JSON.stringify(suggestion)}\n`);
+  await appendFile(
+    join(configHome, "beads-ui", "beads-ui.toml"),
+    `\n[curation]\nsuggestions = "~/suggestions"\n`,
+  );
+
+  const section = await open(page, unopened);
+  await section.getByRole("button", { name: /Turn the compost/ }).click();
+  const closing = section.getByRole("region", { name: "Could be closed" });
+  await expect(closing).toContainText("The heap was turned last week.");
+  await expect(closing).toContainText("This task changed after the suggestion was made.");
+  await closing.getByText("Reasons and sources").click();
+  await expect(closing.getByRole("link", { name: "https://example.com/diary" })).toBeVisible();
+  await closing.getByRole("button", { name: "Close it" }).click();
+  const submit = closing.getByRole("button", { name: "Close the task" });
+  await expect(submit).toBeDisabled();
+  await closing.getByLabel("Close as").selectOption("done");
+  await closing.getByLabel("Reason to close it (kept in the history)").fill("Turned last week");
+  await shot(page, info, "close");
+  expect((await store.show(compost)) as { status: string }).toMatchObject({ status: "open" });
+
+  const reply = decided(page, compost);
+  await submit.click();
+  expect((await reply).status()).toBe(200);
+  await expect
+    .poll(async () => (await store.show(compost)) as object)
+    .toMatchObject({
+      status: "closed",
+    });
 });
