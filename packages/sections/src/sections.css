@@ -112,6 +112,7 @@
 
 .bu-curation a {
   color: var(--bu-control);
+  text-decoration: underline;
 }
 
 .bu-curation-hint {

@@ -34,3 +34,16 @@ The defaults have a light and a dark value. They follow `color-scheme`, so set i
 ## Versions
 
 A change on the main branch that alters the package makes a new tag by itself. A `feat` commit raises the minor part, a breaking one the major part, anything else the patch part. An app moves to a new tag with its own pull request and its own tests.
+
+Dependabot can open that pull request. It compares only tags with the same prefix, so the other tags of this repository do not matter:
+
+```yaml
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    allow:
+      - dependency-name: "@sergeiwallace/app-sections"
+```
