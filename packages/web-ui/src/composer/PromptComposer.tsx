@@ -20,7 +20,7 @@ export interface PromptComposerProps {
   status(id: string): Promise<DispatchStatus>;
   /** Releases a dispatch waiting on a paused goal at once; without it no "Deliver now" is drawn. */
   deliverNow?: (id: string) => Promise<unknown>;
-  loadSkills?: () => Promise<Skill[]>;
+  loadSkills?: () => Promise<Skill[] | null>;
   /** What the region is called, for a screen reader: `Prompt BU-12`. */
   label: string;
   submitLabel?: string;

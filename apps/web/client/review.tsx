@@ -18,7 +18,6 @@ import {
 import {
   DraftList,
   HandoffStatus,
-  type HandoffView,
   type OptionsRead,
   PromptComposer,
   type PromptDraft,
@@ -285,14 +284,7 @@ export function ReviewPage({
 /** An owner change's handoff on a task's detail (T-W2.2), when one was started on this host. */
 export function TaskHandoff({ id, repository }: { id: string; repository: string }) {
   const read = useCallback(
-    () =>
-      dispatchApi.handoff(repository, id).then(
-        (view): HandoffView | undefined => view,
-        (error: unknown) => {
-          if (error instanceof ApiFailure && error.status === 404) return undefined;
-          throw error;
-        },
-      ),
+    () => dispatchApi.handoff(repository, id).then((reply) => reply.handoff ?? undefined),
     [id, repository],
   );
   return <HandoffStatus read={read} />;

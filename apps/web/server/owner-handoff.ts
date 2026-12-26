@@ -510,30 +510,26 @@ async function handoffState(
   };
 }
 
-/** `GET /api/handoff?store=&id=`: the task's handoff, if the server started one. */
+/** `GET /api/handoff?store=&id=`: the task's handoff, or null when none was started here. */
 export async function handoffRoute(request: ApiRequest, context: ApiContext): Promise<ApiReply> {
   const repo = request.query.get("store") ?? "";
   const id = request.query.get("id") ?? "";
   const handoff = (await readHandoffs(context))[keyOf(repo, id)];
-  if (handoff === undefined) {
-    return failure({
-      kind: "not-found",
-      source: "handoff",
-      message: `no handoff of ${id} was started here`,
-    });
-  }
+  if (handoff === undefined) return { status: 200, body: { handoff: null } };
   const open = await context.stores.open();
   const store = open.find((one) => one.repository === repo);
   const state = await handoffState(handoff, store, context);
   return {
     status: 200,
     body: {
-      id,
-      store: repo,
-      holder: handoff.holder,
-      receiver: handoff.receiver,
-      mode: handoff.mode,
-      ...state,
+      handoff: {
+        id,
+        store: repo,
+        holder: handoff.holder,
+        receiver: handoff.receiver,
+        mode: handoff.mode,
+        ...state,
+      },
     },
   };
 }

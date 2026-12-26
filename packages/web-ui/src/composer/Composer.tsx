@@ -98,10 +98,10 @@ export type ComposerProps = {
   submitting: boolean;
   /** Set when the secret guard refused the text; rendered beside the action. */
   refusal: string | null;
-  /** A catalog to use as it is; with none, `loadSkills` fetches one. */
+  /** A catalog to use as it is; with none, `loadSkills` fetches one, or null when there is none. */
   skills?: Skill[];
   /** Reads the skill catalog once per mount; absent or failing, every token stays unknown. */
-  loadSkills?: () => Promise<Skill[]>;
+  loadSkills?: () => Promise<Skill[] | null>;
   /** The submit action's label. */
   submitLabel?: string;
   /**
@@ -136,7 +136,9 @@ export function Composer({
     let active = true;
     loadSkills().then(
       (loaded) => {
-        if (active) setFetched(loaded);
+        if (!active) return;
+        if (loaded === null) setUnavailable(true);
+        else setFetched(loaded);
       },
       () => {
         if (active) setUnavailable(true);
