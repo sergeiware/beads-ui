@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { budget } from "../../../scripts/time-scale.mjs";
+import { FOLLOW_UPS_FILE } from "../server/dispatch.ts";
 import { type RunningServer, startServer } from "../server/server.ts";
 import {
   type HostEnv,
@@ -69,6 +70,7 @@ function config(settings: Settings = {}) {
         `mod_submit_command = ${tool("mod-submit")}`,
         settings.local ?? "",
       ].join("\n"),
+      `[decision_answer]\ncommand = ${JSON.stringify([process.execPath, FAKE_HELD, heldDir])}\ncwd = ${JSON.stringify(heldDir)}\nanswered_by = "Reviewer"`,
     ].join("\n\n"),
   });
 }
@@ -526,17 +528,18 @@ describe("goal arming (T-W2.3)", () => {
     ).toBe(false);
   });
 
-  it("should set arm_goal on an answer that carries next-step text, and not on one without", async () => {
+  it("should start the answer workflow without queuing a signed dispatch or next-step prompt", async () => {
+    const task = await ownedTask();
     const item = (name: string) => ({
       path: `/stores/held/docs/held/${HOST}/answerer/2026/11/09/${name}.md`,
       relpath: `docs/held/${HOST}/answerer/2026/11/09/${name}.md`,
       store: repoName(store.dir),
-      kind: "question",
+      kind: "decision",
       status: "open",
       selection: "current",
       session: `answerer@${HOST}`,
       machine: HOST,
-      task: "none",
+      task: task.id,
       title: `Question ${name}`,
       ask: "Which one?",
       created_at: "2026-11-09T10:00:00Z",
@@ -557,22 +560,21 @@ describe("goal arming (T-W2.3)", () => {
       }),
     );
     await writeFile(join(heldDir, "options.json"), JSON.stringify({ version: 1, items: [] }));
-    expect((await get("/api/review")).status).toBe(200);
+    await writeFile(join(heldDir, "answer.json"), JSON.stringify({ workflow_id: "answer/test" }));
     const answer = (name: string, followUp?: string) =>
       post("/api/dispatch/answer", {
         item: item(name).path,
-        text: "The second one",
+        kind: "text",
+        value: "The second one",
         ...(followUp === undefined ? {} : { followUp }),
       });
-    const withNext = await answer("with-next", "Then ship it");
-    const plain = await answer("plain");
-    expect(withNext.status, withNext.text).toBe(201);
-    const ids = [withNext, plain].map(
-      (reply) => (reply.json() as { dispatch: { id: string } }).dispatch.id,
-    );
-    const sent = await listed("answerer");
-    expect(sent.find((one) => one.id === ids[0])?.arm_goal).toBe(true);
-    expect(sent.find((one) => one.id === ids[1])?.arm_goal).toBe(false);
+    const followUps = join(env.stateDir, FOLLOW_UPS_FILE);
+    const pending = await readFile(followUps, "utf8").catch(() => "");
+    expect((await answer("with-next", "Then ship it")).status).toBe(202);
+    expect((await answer("plain")).status).toBe(202);
+    expect(await listed(task.owner)).toEqual([]);
+    expect(await listed("answerer")).toEqual([]);
+    expect(await readFile(followUps, "utf8").catch(() => "")).toBe(pending);
   });
 
   it("should show waiting: goal paused and hold the dispatch back while the receiving session reports its goal paused", async () => {

@@ -6,14 +6,16 @@ import type { DispatchStatus, DispatchSummary } from "../composer/types.ts";
 import type { UnblockResult } from "./types.ts";
 
 export interface UnblockFormProps {
+  canFollowUp: boolean;
   unblock(resolution: string, followUp: string): Promise<UnblockResult>;
   status(id: string): Promise<DispatchStatus>;
   pollMs?: number;
 }
 
-export function UnblockForm({ unblock, status, pollMs }: UnblockFormProps) {
+export function UnblockForm({ canFollowUp, unblock, status, pollMs }: UnblockFormProps) {
   const [resolution, setResolution] = useState("");
-  const [followUp, setFollowUp] = useState("");
+  const [nextPrompt, setFollowUp] = useState("");
+  const followUp = canFollowUp ? nextPrompt : "";
   const [writing, setWriting] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   const [done, setDone] = useState<string | undefined>(undefined);
@@ -55,15 +57,18 @@ export function UnblockForm({ unblock, status, pollMs }: UnblockFormProps) {
           onChange={(event) => setResolution(event.target.value)}
         />
       </label>
-      <label className="bu-field">
-        <span>Next-step prompt (optional), sent once the unblock is acted on</span>
-        <textarea
-          className="bu-textarea"
-          rows={3}
-          value={followUp}
-          onChange={(event) => setFollowUp(event.target.value)}
-        />
-      </label>
+      {canFollowUp && (
+        <label className="bu-field">
+          <span>Next-step prompt (optional), sent once the unblock is acted on</span>
+          <textarea
+            className="bu-textarea"
+            rows={3}
+            value={followUp}
+            disabled={writing || sent !== undefined || done !== undefined}
+            onChange={(event) => setFollowUp(event.target.value)}
+          />
+        </label>
+      )}
       <button
         type="button"
         className="bu-button"

@@ -3,7 +3,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { CONTROL_STATEMENT, controlAnswer, FOLLOW_UPS_FILE } from "../server/dispatch.ts";
+import { CONTROL_STATEMENT, FOLLOW_UPS_FILE } from "../server/dispatch.ts";
 import { type RunningServer, startServer } from "../server/server.ts";
 import {
   type HostEnv,
@@ -97,6 +97,7 @@ async function resetHeld() {
         { item: itemPath("superseded"), kind: "decision", decisions: DECISIONS, error: null },
       ],
     }),
+    "answer.json": JSON.stringify({ workflow_id: "answer/test" }),
     "bodies/decide-one.md": "# Decide one\n\n## Decision D-3\n",
   });
 }
@@ -111,6 +112,7 @@ function config(extra = "") {
       `[hosts.host-c]\nallow_repos = ["${name}"]`,
       `[review]\ncommand = ${JSON.stringify([process.execPath, FAKE_HELD, heldDir])}`,
       `[dispatch]\nhost = "host-b"\nunblock_command = ${JSON.stringify([process.execPath, FAKE_UNBLOCK, heldDir])}`,
+      `[decision_answer]\ncommand = ${JSON.stringify([process.execPath, FAKE_HELD, heldDir])}\ncwd = ${JSON.stringify(heldDir)}\nanswered_by = "Reviewer"`,
       extra,
     ].join("\n\n"),
   });
@@ -368,53 +370,48 @@ describe("GET /api/dispatch/:id (T-W1.3, D-5)", () => {
 });
 
 describe("POST /api/dispatch/answer (T-W1.2)", () => {
-  it("should write an answer of the option letter and the control statement to the session holding the item", async () => {
-    const reply = await post("/api/dispatch/answer", {
-      item: itemPath("decide-one"),
-      choices: [{ decision: "D-3", key: "a" }],
-    });
-    expect(reply.status).toBe(201);
-    const { dispatch, answer } = reply.json() as Written & { answer: string };
-    expect(dispatch).toMatchObject({
-      kind: "answer",
-      target: { session: "holder", host: "host-c" },
-    });
-    expect(answer).toBe(
-      controlAnswer([{ decision: "D-3", key: "a", label: DECISIONS[0]?.options[0]?.label ?? "" }]),
-    );
-    expect(answer).toContain("D-3: (a)");
-    expect(answer).toContain(CONTROL_STATEMENT);
-    const body = await receiver("host-c", `/dispatches/${dispatch.id}/body?session=holder`);
-    expect(JSON.parse(body.text)).toEqual({
-      version: 1,
-      item: {
-        store: repoName(store.dir),
-        relpath: "docs/held/host-c/holder/2026/11/09/decide-one.md",
-        path: itemPath("decide-one"),
-      },
-      answer,
-    });
-    const texts = (await comments(ids.joined)).map((comment) => comment.text);
-    expect(texts.some((text) => text.includes(dispatch.id))).toBe(true);
-  });
+  const commandCalls = async () =>
+    (await readFile(join(heldDir, "calls.jsonl"), "utf8"))
+      .trim()
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as string[]);
 
-  it("should record a typed answer exactly as typed", async () => {
+  it("should pass a typed answer to the workflow exactly as typed", async () => {
     const typed = "(b), but only for the bulk path.\n\nThe rest stays (a).";
-    const { dispatch } = (
-      await post("/api/dispatch/answer", { item: itemPath("decide-one"), text: typed })
-    ).json() as Written;
-    const body = await receiver("host-c", `/dispatches/${dispatch.id}/body?session=holder`);
-    expect((JSON.parse(body.text) as { answer: string }).answer).toBe(typed);
+    await writeHeld({
+      "review.json": JSON.stringify({
+        schema: 1,
+        fingerprint: "typed",
+        items: [reviewItem("typed", { task: ids.joined })],
+      }),
+    });
+    try {
+      const reply = await post("/api/dispatch/answer", {
+        item: itemPath("typed"),
+        kind: "text",
+        value: typed,
+      });
+      expect(reply.status).toBe(202);
+      const call = (await commandCalls()).find(
+        (args) => args[0] === "answer" && args.includes(itemPath("typed")),
+      );
+      expect(call?.[call.indexOf("--value") + 1]).toBe(typed);
+    } finally {
+      await resetHeld();
+    }
   });
 
   it("should refuse a choice that is not one of the decision's options, and an item the queue does not hold", async () => {
     const wrong = await post("/api/dispatch/answer", {
       item: itemPath("decide-one"),
+      kind: "choice",
       choices: [{ decision: "D-3", key: "z" }],
     });
     expect(wrong.status).toBe(400);
     const elsewhere = await post("/api/dispatch/answer", {
       item: itemPath("decide-elsewhere"),
+      kind: "choice",
       choices: [{ decision: "D-3", key: "a" }],
     });
     expect(elsewhere.status).toBe(403);
@@ -425,6 +422,7 @@ describe("POST /api/dispatch/answer (T-W1.2)", () => {
     try {
       const reply = await post("/api/dispatch/answer", {
         item: itemPath("decide-one"),
+        kind: "choice",
         choices: [{ decision: "D-3", key: "a" }],
       });
       expect(reply.status).toBe(403);
@@ -451,14 +449,14 @@ describe("POST /api/dispatch/answer (T-W1.2)", () => {
           [repoName(store.dir)]: { path: "/stores/held/docs/held", status: "ok", error: null },
         },
         items: [
-          reviewItem("decide-one", { task: ids.joined }),
+          reviewItem("safe-path", { task: ids.joined }),
           { ...reviewItem("dashed"), path: dashed },
         ],
       }),
       "options.json": JSON.stringify({
         version: 1,
         items: [
-          { item: itemPath("decide-one"), kind: "decision", decisions: DECISIONS, error: null },
+          { item: itemPath("safe-path"), kind: "decision", decisions: DECISIONS, error: null },
           { item: dashed, kind: "decision", decisions: DECISIONS, error: null },
         ],
       }),
@@ -468,29 +466,55 @@ describe("POST /api/dispatch/answer (T-W1.2)", () => {
       await writeFile(join(heldDir, "calls.jsonl"), "");
       const refusedReply = await post("/api/dispatch/answer", {
         item: dashed,
+        kind: "choice",
         choices: [{ decision: "D-3", key: "a" }],
       });
       expect(refusedReply.status).toBe(403);
       expect(
         (refusedReply.json() as { error: { source: string; message: string } }).error,
       ).toMatchObject({
-        source: "held options",
-        message: expect.stringMatching(/starts with "-"/),
+        message: expect.stringMatching(/no open decision/),
       });
       const answered = await post("/api/dispatch/answer", {
-        item: itemPath("decide-one"),
+        item: itemPath("safe-path"),
+        kind: "choice",
         choices: [{ decision: "D-3", key: "a" }],
       });
-      expect(answered.status).toBe(201);
-      const calls = (await readFile(join(heldDir, "calls.jsonl"), "utf8"))
-        .split("\n")
-        .filter(Boolean)
-        .map((line) => JSON.parse(line) as string[])
-        .filter((call) => call[0] === "options");
-      expect(calls).toEqual([["options", "--scope", "pair", "--", itemPath("decide-one")]]);
+      expect(answered.status).toBe(202);
+      const calls = (await commandCalls()).filter(([verb]) => verb === "options");
+      expect(calls).toEqual([["options", "--scope", "pair", "--", itemPath("safe-path")]]);
     } finally {
       await resetHeld();
     }
+  });
+  it("should start the workflow with the option letter, control statement and fallback session", async () => {
+    const reply = await post("/api/dispatch/answer", {
+      item: itemPath("decide-one"),
+      kind: "choice",
+      choices: [{ decision: "D-3", key: "a" }],
+    });
+    expect(reply.status).toBe(202);
+    expect(reply.json()).toEqual({ workflowId: "answer/test", recipient: null });
+    const call = (await commandCalls()).find(([verb]) => verb === "answer");
+    expect(call).toEqual([
+      "answer",
+      "--decision-id",
+      itemPath("decide-one"),
+      "--task-id",
+      ids.joined,
+      "--kind",
+      "choice",
+      "--value",
+      `D-3: (a) Name the option and say a control chose it\n\n${CONTROL_STATEMENT}\n`,
+      "--answered-by",
+      "Reviewer",
+      "--at",
+      expect.any(String),
+      "--repo",
+      store.dir,
+      "--session",
+      "holder@host-c",
+    ]);
   });
 });
 

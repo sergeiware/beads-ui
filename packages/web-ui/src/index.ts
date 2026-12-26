@@ -54,7 +54,14 @@ export { HeldAnswer, UNDO_MS } from "./review/HeldAnswer.tsx";
 export type { OptionsRead, ReviewQueueProps } from "./review/ReviewQueue.tsx";
 export { REVIEW_SHORTCUTS, ReviewQueue, readOptionsOutput } from "./review/ReviewQueue.tsx";
 export { ShortcutSettings } from "./review/ShortcutSettings.tsx";
-export type { AnswerInput, BodyRead, ReviewActions, UnblockResult } from "./review/types.ts";
+export type {
+  AnswerInput,
+  AnswerProgress,
+  AnswerWorkflow,
+  BodyRead,
+  ReviewActions,
+  UnblockResult,
+} from "./review/types.ts";
 export type { SessionsProps } from "./Sessions.tsx";
 export { Sessions } from "./Sessions.tsx";
 export type { ListRankError, ListRankPlan } from "./sprint/order.ts";

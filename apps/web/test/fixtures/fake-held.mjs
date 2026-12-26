@@ -33,5 +33,9 @@ if (verb === "review") {
     process.exit(3);
   }
   process.stdout.write(JSON.stringify({ path, body, frontmatter: {} }));
+} else if (verb === "answer" || verb === "status") {
+  const output = read(`${verb}.json`);
+  if (output === undefined || process.cwd() !== dir) process.exit(1);
+  process.stdout.write(output);
 }
 process.exit(exit);

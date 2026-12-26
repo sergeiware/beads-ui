@@ -33,10 +33,20 @@ export function useDispatchStatus(
   read: (id: string) => Promise<DispatchStatus>,
   pollMs: number = STATUS_POLL_MS,
 ): { status?: DispatchStatus; error?: string } {
-  const [state, setState] = useState<{ id?: string; status?: DispatchStatus; error?: string }>({});
-  const id = sent?.id;
+  return usePolledStatus(sent?.id, read, dispatchFinished, pollMs);
+}
+
+const dispatchFinished = (status: DispatchStatus) => status.final;
+
+export function usePolledStatus<T>(
+  id: string | undefined,
+  read: ((id: string) => Promise<T>) | undefined,
+  isFinal: (status: T) => boolean,
+  pollMs = STATUS_POLL_MS,
+): { status?: T; error?: string } {
+  const [state, setState] = useState<{ id?: string; status?: T; error?: string }>({});
   useEffect(() => {
-    if (id === undefined) return;
+    if (id === undefined || read === undefined) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const load = () => {
@@ -44,7 +54,7 @@ export function useDispatchStatus(
         (status) => {
           if (!live) return;
           setState({ id, status });
-          if (!status.final) timer = setTimeout(load, pollMs);
+          if (!isFinal(status)) timer = setTimeout(load, pollMs);
         },
         (error: unknown) => {
           if (!live) return;
@@ -58,7 +68,7 @@ export function useDispatchStatus(
       live = false;
       if (timer !== undefined) clearTimeout(timer);
     };
-  }, [id, read, pollMs]);
+  }, [id, read, isFinal, pollMs]);
   return state.id === id ? state : {};
 }
 
