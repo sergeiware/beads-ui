@@ -546,4 +546,30 @@ describe("GET /api/held/item", () => {
     expect(reply.status).toBe(404);
     expect(reply.body.error.source).toBe("held review");
   });
+
+  it("should resolve an item by its UUID id and call show and options with its path", async () => {
+    const ID = "3614c799-c102-5d48-b1a0-eb2b713aa3d2";
+    const base = review(store.dir);
+    const byIdReview = {
+      ...base,
+      stdout: {
+        ...base.stdout,
+        items: [{ ...base.stdout.items[0], id: ID }],
+      },
+    };
+    await withHeld();
+    await scenario({
+      review: byIdReview,
+      show: { exit: 0, stdout: { body: "# By ID\n\ntext" } },
+      options: OPTIONS,
+    });
+
+    const reply = await get(`/api/held/item?path=${encodeURIComponent(ID)}`);
+
+    expect(reply.status).toBe(200);
+    expect(reply.body.item.id).toBe(ID);
+    expect(reply.body.item.path).toBe(PATH);
+    expect(reply.body.body).toBe("# By ID\n\ntext");
+    expect(reply.body.options.cards.map((card: { id: string }) => card.id)).toEqual(["D-1"]);
+  });
 });
