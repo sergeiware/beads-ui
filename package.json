@@ -1,0 +1,23 @@
+{
+  "name": "@sergeiwallace/app-sections",
+  "version": "0.1.0",
+  "description": "Page sections that several apps show from one source.",
+  "license": "MIT",
+  "repository": "github:sergeiware/beads-ui",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "types": "./types/packages/sections/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/packages/sections/src/index.d.ts",
+      "import": "./index.js"
+    },
+    "./sections.css": "./sections.css"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
