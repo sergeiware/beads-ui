@@ -231,6 +231,7 @@
 .bu-card-details-toggle {
   justify-self: start;
   margin-bottom: 0.25rem;
+  white-space: nowrap;
 }
 
 .bu-card-title-toggle {
@@ -260,6 +261,8 @@
 
   .bu-card-details-toggle {
     grid-area: 6 / 1 / 7 / -1;
+    justify-self: stretch;
+    text-align: center;
     margin-block: 0.25rem 0;
   }
 
@@ -284,6 +287,8 @@
 .bu-priority {
   font-size: 0.75rem;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .bu-repo {
