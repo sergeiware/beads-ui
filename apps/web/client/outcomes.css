@@ -124,6 +124,9 @@
 }
 
 .fleet-outcome-fingerprint summary {
+  min-block-size: var(--bu-target);
+  display: inline-flex;
+  align-items: center;
   cursor: pointer;
   font-size: 0.75rem;
   color: var(--bu-text-dim);
