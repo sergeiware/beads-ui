@@ -44,6 +44,16 @@
   background: var(--bu-surface-hover);
 }
 
+.bu-card .bu-button {
+  background: transparent;
+  color: var(--bu-text-dim);
+}
+
+.bu-card .bu-button:hover {
+  background: var(--bu-surface-hover);
+  color: var(--bu-text-default);
+}
+
 .bu-button:focus-visible,
 .bu-card:focus-visible,
 .bu-select:focus-visible,
