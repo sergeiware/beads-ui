@@ -15,6 +15,9 @@ import { tokenVar } from "./tokens.ts";
 
 const PRIORITIES: readonly Priority[] = [0, 1, 2, 3, 4];
 
+/** Rows drawn at first, and added by each press of the button below the table. */
+export const BACKLOG_PAGE = 100;
+
 export interface BacklogProps {
   /** Core's Backlog view model (backlogView): open issues by priority, then rank, then age. */
   view: BacklogView;
@@ -181,10 +184,42 @@ function Row({ row, props }: { row: BacklogRow; props: BacklogProps }) {
 
 /**
  * The Backlog: one row an open issue, with its status, priority and owner written in place, and,
- * under views.rank, reordered by drag or by its Up and Down buttons.
+ * under views.rank, reordered by drag or by its Up and Down buttons. A long list is drawn in
+ * steps, because thousands of rows stop the browser tab.
  */
 export function Backlog(props: BacklogProps) {
-  const { view } = props;
+  const { view, onStep } = props;
+  const [shown, setShown] = useState(BACKLOG_PAGE);
+  const [focusRow, setFocusRow] = useState<string>();
+  const body = useRef<HTMLTableSectionElement>(null);
+  const visible = view.rows.slice(0, shown);
+  const hidden = view.rows.length - visible.length;
+  const last = visible.at(-1)?.id;
+
+  useEffect(() => {
+    if (focusRow === undefined) return;
+    const rows = Array.from(body.current?.rows ?? []);
+    rows
+      .find((row) => row.dataset.rowId === focusRow)
+      ?.querySelector("a")
+      ?.focus();
+    setFocusRow(undefined);
+  }, [focusRow]);
+
+  const showMore = () => {
+    if (hidden <= BACKLOG_PAGE) setFocusRow(view.rows[shown]?.id);
+    setShown((count) => count + BACKLOG_PAGE);
+  };
+  const rowProps: BacklogProps =
+    onStep === undefined
+      ? props
+      : {
+          ...props,
+          onStep: (id, delta) => {
+            if (id === last && delta === 1 && hidden > 0) setShown((count) => count + 1);
+            onStep(id, delta);
+          },
+        };
   const actions = props.onStep !== undefined || props.onSprint !== undefined;
   return (
     <div className="bu-backlog">
@@ -208,12 +243,17 @@ export function Backlog(props: BacklogProps) {
             {actions && <th scope="col">Order</th>}
           </tr>
         </thead>
-        <tbody>
-          {view.rows.map((row) => (
-            <Row key={row.id} row={row} props={props} />
+        <tbody ref={body}>
+          {visible.map((row) => (
+            <Row key={row.id} row={row} props={rowProps} />
           ))}
         </tbody>
       </table>
+      {hidden > 0 && (
+        <button type="button" className="bu-column-more bu-backlog-more" onClick={showMore}>
+          Show {Math.min(hidden, BACKLOG_PAGE)} more of {hidden}
+        </button>
+      )}
     </div>
   );
 }

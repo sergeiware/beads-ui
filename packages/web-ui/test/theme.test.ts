@@ -52,7 +52,7 @@ describe("theme.css", () => {
     "should give %s the 4.5:1 of body text on every surface text sits on, light and dark",
     (token) => {
       const text = luminances(token);
-      const low = ["page", "surface-card", "surface-header"].flatMap((surface) => {
+      const low = ["page", "surface-card", "surface-header", "surface-hover"].flatMap((surface) => {
         const under = luminances(surface);
         return [0, 1].flatMap((scheme) => {
           const ratio = contrast(text[scheme] ?? 0, under[scheme] ?? 0);

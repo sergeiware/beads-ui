@@ -52,7 +52,8 @@
   outline-offset: 2px;
 }
 
-.bu-button:disabled {
+.bu-button:disabled,
+.bu-button[aria-disabled="true"] {
   cursor: progress;
   opacity: 0.6;
 }
@@ -464,6 +465,11 @@
 .bu-backlog {
   padding: 0.75rem;
   overflow-x: auto;
+}
+
+.bu-backlog-more {
+  margin: 0.75rem 0 0;
+  padding: 0 1rem;
 }
 
 .bu-backlog-count {
