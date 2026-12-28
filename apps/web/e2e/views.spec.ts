@@ -269,9 +269,10 @@ test.describe("inline edits", () => {
     const write = sent(page, a, "list-rank");
     const target = page.locator(`tr[data-row-id="${b}"]`);
     const box = await target.boundingBox();
-    await page
-      .locator(`tr[data-row-id="${a}"]`)
-      .dragTo(target, { targetPosition: { x: 20, y: (box?.height ?? 20) - 3 } });
+    await page.locator(`tr[data-row-id="${a}"]`).dragTo(target, {
+      sourcePosition: { x: 20, y: 10 },
+      targetPosition: { x: 20, y: (box?.height ?? 20) - 3 },
+    });
 
     expect((await write).status()).toBe(200);
     const key = (await app.store.show(a)).metadata?.rank;
