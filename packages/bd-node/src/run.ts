@@ -1,6 +1,6 @@
 import { type ExecFileException, execFile } from "node:child_process";
 import { stat } from "node:fs/promises";
-import type { BdArgv } from "@beads-ui/core";
+import type { BdArgv } from "@magist/core";
 
 export const BD_INSTALL_PAGE = "https://github.com/steveyegge/beads";
 export const DEFAULT_TIMEOUT_MS = 10_000;

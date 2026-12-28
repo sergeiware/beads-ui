@@ -137,7 +137,7 @@ interface Host {
  * embedded stores.
  */
 async function twoStores(server?: number): Promise<Host> {
-  const root = await realpath(await mkdtemp(join(tmpdir(), "beads-ui-web-feed-")));
+  const root = await realpath(await mkdtemp(join(tmpdir(), "magist-web-feed-")));
   const home = join(root, "home");
   await mkdir(home);
   const stores: RepoStore[] = [];
@@ -247,7 +247,7 @@ describe.skipIf(!hasDolt)("the change feed on a Dolt sql-server", () => {
   let host: Host;
 
   beforeAll(async () => {
-    doltDir = await mkdtemp(join(tmpdir(), "beads-ui-web-dolt-"));
+    doltDir = await mkdtemp(join(tmpdir(), "magist-web-dolt-"));
     const port = await freePort();
     dolt = spawn("dolt", ["sql-server", "--host", "127.0.0.1", "--port", String(port)], {
       cwd: doltDir,

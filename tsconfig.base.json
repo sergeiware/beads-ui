@@ -15,8 +15,8 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "paths": {
-      "@beads-ui/core": ["./plugins/beads-ui/core/src/index.ts"],
-      "@beads-ui/core/*": ["./plugins/beads-ui/core/src/*"],
+      "@magist/core": ["./plugins/magist/core/src/index.ts"],
+      "@magist/core/*": ["./plugins/magist/core/src/*"],
       "@/*": ["./apps/web/client/*"]
     }
   }

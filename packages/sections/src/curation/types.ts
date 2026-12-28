@@ -1,4 +1,4 @@
-import type { CurationDecision, Issue } from "@beads-ui/core";
+import type { CurationDecision, Issue } from "@magist/core";
 
 /** One flagged task and the store it came from. */
 export interface CurationRow {

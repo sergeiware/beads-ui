@@ -1,7 +1,7 @@
 const { App, applyDocumentTheme, applyHostStyleVariables } = globalThis.McpApps;
 
 const app = new App(
-  { name: "beads-ui board", version: "0.1.0" },
+  { name: "magist board", version: "0.1.0" },
   { availableDisplayModes: ["inline", "fullscreen"] },
 );
 

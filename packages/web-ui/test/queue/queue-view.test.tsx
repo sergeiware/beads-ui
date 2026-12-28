@@ -1,4 +1,4 @@
-import type { QueueFilters } from "@beads-ui/core";
+import type { QueueFilters } from "@magist/core";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";

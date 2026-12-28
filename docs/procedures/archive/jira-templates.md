@@ -1,6 +1,6 @@
 # Jira Procedures & Issue Templates
 
-> Reference doc for Jira workflow in the beads-ui project (``).
+> Reference doc for Jira workflow in the magist project (``).
 
 ## Issue Types & Templates
 

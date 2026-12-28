@@ -1,6 +1,6 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalPassThroughEnv": ["BEADS_UI_TEST_JOBS", "BEADS_UI_TEST_SCOPE", "BEADS_UI_TIME_SCALE"],
+  "globalPassThroughEnv": ["MAGIST_TEST_JOBS", "MAGIST_TEST_SCOPE", "MAGIST_TIME_SCALE"],
   "tasks": {
     "lint": {
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/check-core-purity.mjs"],
@@ -10,7 +10,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tsconfig.base.json",
-        "$TURBO_ROOT$/plugins/beads-ui/core/src/**"
+        "$TURBO_ROOT$/plugins/magist/core/src/**"
       ],
       "outputs": []
     },

@@ -88,7 +88,7 @@ beforeAll(async () => {
   env = await hostEnv();
   clientDir = join(env.configHome, "client");
   await mkdir(clientDir);
-  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>beads-ui client</title>");
+  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>magist client</title>");
   await env.write(config());
   server = await start();
   issue = await store.create("Guarded by auth", { priority: 3 });
@@ -105,7 +105,7 @@ describe("the Host allowlist", () => {
   it("should answer a request without a cookie when Host is on [auth] hosts", async () => {
     const page = await send(server, "/");
     expect(page.status).toBe(200);
-    expect(page.text).toContain("beads-ui client");
+    expect(page.text).toContain("magist client");
     expect(page.headers["set-cookie"]).toBeUndefined();
     const local = await send(server, "/api/board", {
       headers: { host: `localhost:${server.port}` },
@@ -124,12 +124,12 @@ describe("the Host allowlist", () => {
 });
 
 describe("browser writes", () => {
-  it("should refuse a write without the X-Beads-UI header and write nothing", async () => {
-    const { "x-beads-ui": _marker, ...noMarker } = SAME_ORIGIN_WRITE;
+  it("should refuse a write without the X-Magist header and write nothing", async () => {
+    const { "x-magist": _marker, ...noMarker } = SAME_ORIGIN_WRITE;
     const reply = await priorityWrite(noMarker, 0);
     expect(reply.status).toBe(403);
     expect(reply.json()).toMatchObject({
-      error: { kind: "forbidden", message: expect.stringContaining("X-Beads-UI") },
+      error: { kind: "forbidden", message: expect.stringContaining("X-Magist") },
     });
     expect((await store.show(issue)).priority).toBe(3);
   });
@@ -322,11 +322,11 @@ describe("starting with the [auth] table", () => {
       hostConfig({ allowRepos: [repoName(store.dir)] }).replace(/\[auth\][\s\S]*/, ""),
     );
     cleanup.push(other.remove);
-    await writeFile(join(store.dir, "beads-ui.toml"), config());
+    await writeFile(join(store.dir, "magist.toml"), config());
     try {
       await expect(start(other)).rejects.toThrow(/\[auth\] is missing/);
     } finally {
-      await rm(join(store.dir, "beads-ui.toml"));
+      await rm(join(store.dir, "magist.toml"));
     }
   });
 

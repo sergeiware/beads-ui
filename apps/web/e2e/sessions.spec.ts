@@ -18,7 +18,7 @@ const withQueue = test.extend<{ queue: FakeQueue }>({
   queue: async ({ app }, use) => {
     const queue = await startFakeQueue();
     await writeFile(
-      join(app.configHome, "beads-ui", "beads-ui.toml"),
+      join(app.configHome, "magist", "magist.toml"),
       hostConfig({
         allowRepos: [basename(app.store.dir), QUEUE_REPO],
         extra: `[queue]\nurl = "${queue.url}"\nrepo = "${QUEUE_REPO}"\n`,
@@ -130,7 +130,7 @@ test.describe("Sessions", () => {
       ).toBeVisible();
       expect(queue.requests[0]?.body).toEqual({
         status: "in_progress",
-        actor: "beads-ui-web",
+        actor: "magist-web",
         expected_status: "open",
       });
       expect((await app.store.show(leased)).status).toBe("open");

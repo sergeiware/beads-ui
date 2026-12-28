@@ -4,7 +4,7 @@ import {
   type SprintSelection,
   type SprintView as SprintViewModel,
   sprintSelectionText,
-} from "@beads-ui/core";
+} from "@magist/core";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 export type SprintMode = "board" | "list";

@@ -27,7 +27,7 @@ test("should open the Board and write from the same origin without a cookie", as
   const status = await page.evaluate(async (issue) => {
     const response = await fetch(`/api/issues/${issue}/priority`, {
       method: "POST",
-      headers: { "content-type": "application/json", "x-beads-ui": "1" },
+      headers: { "content-type": "application/json", "x-magist": "1" },
       body: JSON.stringify({ priority: 0, shown: "open" }),
     });
     return response.status;
@@ -76,7 +76,7 @@ test.describe("cross-site writes", () => {
   window.fetched = fetch(${JSON.stringify(target)}, {
     method: "POST",
     credentials: "include",
-    headers: { "content-type": "application/json", "x-beads-ui": "1" },
+    headers: { "content-type": "application/json", "x-magist": "1" },
     body: JSON.stringify({ to: "closed", shown: "open" }),
   }).then((r) => r.status, () => "blocked");
 </script>`);

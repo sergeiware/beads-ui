@@ -10,8 +10,8 @@ import {
   type Status,
   startsAtOf,
   validCloseReason,
-} from "@beads-ui/core";
-import type { BdResult } from "@sergeiwallace/beads-ui-bd-node";
+} from "@magist/core";
+import type { BdResult } from "@sergeiwallace/magist-bd-node";
 import type { Allowlist, AllowlistHealth, TenantDeclaration } from "./allowlist.ts";
 import type { Caller } from "./auth.ts";
 import { CONCURRENT_STORES, inTurn } from "./concurrency.ts";
@@ -35,14 +35,14 @@ import { analyticsRoute, queueStatusWrite, roadmapRoute, sessionsRoute } from ".
 
 /** What every route reads through: the host's open stores and the call-time settings. */
 export interface ApiContext {
-  /** The directory the server started in; its `beads-ui.toml` is the settings file it reads. */
+  /** The directory the server started in; its `magist.toml` is the settings file it reads. */
   repoRoot: string;
   /**
    * Every store on the host whose repository is on the allowlist (D-18), read again on every
    * call; each store's bd client runs nothing once its repository leaves the allowlist.
    */
   stores: StoreRegistry;
-  /** Read again on every call, so an edit to `beads-ui.toml` applies to the next request. */
+  /** Read again on every call, so an edit to `magist.toml` applies to the next request. */
   config(): Promise<WebConfig>;
   outcomes: OutcomeSource;
   /**

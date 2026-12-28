@@ -18,7 +18,7 @@ import {
   reviewDelayOf,
   reviewFilterValues,
   reviewQueueView,
-} from "@beads-ui/core";
+} from "@magist/core";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   useCallback,
@@ -92,7 +92,7 @@ function ownerFirst(sections: readonly { action: ReviewAction; entries: ReviewQu
 }
 
 const PAGE_SIZE = 15;
-const ORDER_STORAGE = "beads-ui.review-order";
+const ORDER_STORAGE = "magist.review-order";
 
 function storedOrder(): string[] {
   try {

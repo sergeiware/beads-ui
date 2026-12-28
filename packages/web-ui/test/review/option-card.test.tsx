@@ -1,4 +1,4 @@
-import { heldEntry } from "@beads-ui/core";
+import { heldEntry } from "@magist/core";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UNDO_MS } from "../../src/review/HeldAnswer.tsx";

@@ -11,7 +11,7 @@ import { composerIncarnation } from "../server/companion-lifecycle.ts";
 
 const exec = promisify(execFile);
 const worker = fileURLToPath(import.meta.url);
-const cli = fileURLToPath(new URL("./beads-ui-terminal.mjs", import.meta.url));
+const cli = fileURLToPath(new URL("./magist-terminal.mjs", import.meta.url));
 const runTmux = async (values, ...args) =>
   (
     await exec("tmux", [...(values.socket ? ["-L", values.socket] : []), ...args], {
@@ -36,7 +36,7 @@ export async function launchCompanion(values) {
   const binding = createHash("sha256")
     .update(JSON.stringify([identity, repo, values.session]))
     .digest("hex");
-  const directory = join(tmpdir(), `beads-ui-companion-${process.getuid()}`);
+  const directory = join(tmpdir(), `magist-companion-${process.getuid()}`);
   await mkdir(directory, { mode: 0o700 }).catch((error) => {
     if (error.code !== "EEXIST") throw error;
   });
@@ -145,7 +145,7 @@ async function recoverCompanion(values, inventory) {
   if (candidates.length > 1) throw new Error("Ambiguous companion ownership");
   if (!candidates.length) return null;
   const { id, pid, snapshot } = candidates[0];
-  const guard = `#{&&:#{==:#{pane_pid},${pid}},#{&&:#{==:#{@beads_ui_binding},},#{&&:#{==:#{@beads_ui_pid},},#{==:#{@beads_ui_composer},}}}}`;
+  const guard = `#{&&:#{==:#{pane_pid},${pid}},#{&&:#{==:#{@magist_binding},},#{&&:#{==:#{@magist_pid},},#{==:#{@magist_composer},}}}}`;
   await runTmux(
     values,
     "if-shell",
@@ -153,7 +153,7 @@ async function recoverCompanion(values, inventory) {
     "-t",
     id,
     guard,
-    `set-option -p -t ${id} @beads_ui_pid ${pid} ; set-option -p -t ${id} @beads_ui_binding ${values.binding} ; set-option -p -t ${id} @beads_ui_composer ${Buffer.from(values.incarnation).toString("base64url")}`,
+    `set-option -p -t ${id} @magist_pid ${pid} ; set-option -p -t ${id} @magist_binding ${values.binding} ; set-option -p -t ${id} @magist_composer ${Buffer.from(values.incarnation).toString("base64url")}`,
     "",
   );
   const after = await processSnapshot(pid);
@@ -166,7 +166,7 @@ async function recoverCompanion(values, inventory) {
       "-p",
       "-t",
       id,
-      "#{@beads_ui_binding}\t#{pane_pid}",
+      "#{@magist_binding}\t#{pane_pid}",
     )) !== `${values.binding}\t${pid}`
   )
     throw new Error("Companion changed during publication");
@@ -189,7 +189,7 @@ async function createOrReuse(values) {
     "list-panes",
     "-a",
     "-F",
-    "#{pane_id}\t#{pane_pid}\t#{pane_dead}\t#{@beads_ui_binding}\t#{@beads_ui_pid}\t#{@beads_ui_composer}",
+    "#{pane_id}\t#{pane_pid}\t#{pane_dead}\t#{@magist_binding}\t#{@magist_pid}\t#{@magist_composer}",
   );
   const inventory = panes.split("\n").map((line) => line.split("\t"));
   const matches = inventory.filter((parts) => parts[3] === values.binding);
@@ -232,21 +232,21 @@ async function createOrReuse(values) {
     "-p",
     "-t",
     id,
-    "@beads_ui_pid",
+    "@magist_pid",
     pid,
     ";",
     "set-option",
     "-p",
     "-t",
     id,
-    "@beads_ui_binding",
+    "@magist_binding",
     values.binding,
     ";",
     "set-option",
     "-p",
     "-t",
     id,
-    "@beads_ui_composer",
+    "@magist_composer",
     Buffer.from(values.incarnation).toString("base64url"),
   );
   return id;

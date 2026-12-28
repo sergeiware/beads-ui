@@ -30,7 +30,7 @@ import {
 const HOUR = 3_600_000;
 const MINUTE = 60_000;
 const HARNESS = "/work/ai-harness";
-const USER_CONFIG = "/home/me/.config/beads-ui/beads-ui.toml";
+const USER_CONFIG = "/home/me/.config/magist/magist.toml";
 
 /** The session's tasks: 4 in progress, 1 blocked, 3 open, and 4 done in the window, in two stores. */
 const STORES: Record<string, Listed[]> = {

@@ -1,4 +1,4 @@
-import { beadsSessionsView, type Issue, queueSessionsView } from "@beads-ui/core";
+import { beadsSessionsView, type Issue, queueSessionsView } from "@magist/core";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Sessions } from "../src/index.ts";

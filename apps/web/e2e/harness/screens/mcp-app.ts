@@ -3,7 +3,7 @@ import { boardHtml } from "../../../../../packages/mcp-server/src/view.ts";
 import { budget } from "../../budget.ts";
 
 /**
- * Hosts the MCP App's board view (`ui://beads-ui/board`) in a sandboxed iframe under a minimal
+ * Hosts the MCP App's board view (`ui://magist/board`) in a sandboxed iframe under a minimal
  * MCP Apps host that answers its JSON-RPC handshake, as e2e/mcp-app.spec.ts does, and resolves
  * once the view has initialised.
  */

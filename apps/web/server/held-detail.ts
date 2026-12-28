@@ -10,7 +10,7 @@ import {
   type ReviewItem,
   reviewArgv,
   showItemArgv,
-} from "@beads-ui/core";
+} from "@magist/core";
 import type { OpenStore } from "./registry.ts";
 import { type ApiContext, type ApiReply, type ApiRequest, failure, invalid } from "./routes.ts";
 
@@ -139,7 +139,7 @@ export async function heldItemRoute(request: ApiRequest, context: ApiContext): P
     return failure({
       kind: "not-found",
       source: "[review] command",
-      message: "held items are not read: set [review] command in your own beads-ui.toml",
+      message: "held items are not read: set [review] command in your own magist.toml",
     });
   }
   const cwd = context.repoRoot;

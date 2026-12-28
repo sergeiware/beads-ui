@@ -1,11 +1,11 @@
-# Contributing to beads-ui
+# Contributing to magist
 
 Thanks for helping. This repository is public, so read the rule on secrets below before your first
 commit.
 
 ## Before you start
 
-The design lives in [docs/designs/beads-ui-design.md](docs/designs/beads-ui-design.md), and the work
+The design lives in [docs/designs/magist-design.md](docs/designs/magist-design.md), and the work
 is tracked in this repository's own Beads store (prefix `BU`). For anything larger than a small fix,
 open an issue first so the change can be checked against the design.
 
@@ -44,7 +44,7 @@ npm run test:e2e    # the web app's Playwright specs, in full
 npx tsc --noEmit    # type check of the whole repository
 ```
 
-The pre-commit hook runs `npm run test:commit` with `BEADS_UI_TEST_SCOPE=commit`: every package's
+The pre-commit hook runs `npm run test:commit` with `MAGIST_TEST_SCOPE=commit`: every package's
 Vitest suite and the script tests, where `apps/web` runs only its suites that start no server and
 make no store. Its server suites, the mod's `claude plugin test` loop and the Playwright specs take
 much longer, so they run at pre-push and not at commit: the `test-gate` hook runs the Vitest
@@ -56,22 +56,22 @@ the selection without running it. The `Full suite` workflow runs every Vitest an
 nightly, and the browser suites too once the repository has an `E2E_LIBRARY_TOKEN` secret that can read the private
 test harness.
 
-`BEADS_UI_TEST_JOBS` (default 1, at most 2) bounds how many test processes `npm test`,
+`MAGIST_TEST_JOBS` (default 1, at most 2) bounds how many test processes `npm test`,
 `npm run test:e2e` and the test hooks start; a commit that stages only `docs/**` or `*.md` paths
 skips the commit's test hooks. Every fixed deadline a test waits on, in Vitest, the mod's
 `claude plugin test` loop and the Playwright specs, is multiplied by one time scale
 (`scripts/time-scale.mjs`), measured when the deadline is set: the host's one-minute load average
 over its core count, 1 on a host with no more runnable tasks than cores and at most 10.
-`BEADS_UI_TIME_SCALE` replaces the measurement with a fixed positive number; set it to 1 to run
+`MAGIST_TIME_SCALE` replaces the measurement with a fixed positive number; set it to 1 to run
 with the deadlines as written. Both settings and how the job bounds multiply:
 [web-run.md, Test it](docs/procedures/web-run.md#test-it).
 
 The mod's gates need Claude Code (`claude`) on your `PATH`: `npm test` runs `claude plugin test`,
 and the pre-commit hooks run `claude plugin validate` on the repository root and on
-`plugins/beads-ui`. When you add a hook or a `$` call to the mod, add it to
-`plugins/beads-ui/validate-allowlist.json` in the same commit; the gate names each difference.
+`plugins/magist`. When you add a hook or a `$` call to the mod, add it to
+`plugins/magist/validate-allowlist.json` in the same commit; the gate names each difference.
 
-The shared core in `plugins/beads-ui/core` runs inside a Claude Code mod, which has no DOM, no
+The shared core in `plugins/magist/core` runs inside a Claude Code mod, which has no DOM, no
 Node.js APIs and no timers. Code in that directory must not reference `setTimeout`, `setInterval`,
 `queueMicrotask`, `requestAnimationFrame`, `window`, `document`, `process`, `console` or
 `globalThis`, and may import only relative paths inside the core, each as one string literal. It
@@ -79,12 +79,12 @@ must not generate code or reach a global through a string either: no `eval`, no 
 (called or constructed), no `self`, no `.constructor` access and no `import()` of a computed
 specifier. `npm run lint` fails naming the file and line when it does. Code that needs the time takes a clock function as an argument.
 
-A change to a shipped file under `plugins/beads-ui` must raise the plugin's version above
+A change to a shipped file under `plugins/magist` must raise the plugin's version above
 `main`'s: a `feat` commit by a minor, anything else by a patch. The pre-push hook does it for you
 in a commit of its own and asks you to push again; a major bump needs the maintainer's approval.
 See [docs/procedures/releasing.md](docs/procedures/releasing.md).
 
-The plugin at `plugins/beads-ui` has no runtime dependencies. Development tools go in the root
+The plugin at `plugins/magist` has no runtime dependencies. Development tools go in the root
 `package.json` as dev dependencies.
 
 ## Styling the web app
@@ -110,7 +110,7 @@ again.
 Name tests `it("should <action> when <condition>")`, and test behaviour through the real entry
 point rather than one function at a time.
 
-Inside `plugins/beads-ui`, file names choose the runners. A pure core suite is
+Inside `plugins/magist`, file names choose the runners. A pure core suite is
 `core/test/<name>.test.ts`: it imports `describe`, `test` and `expect` from `claude-code/testing`
 and runs under both `claude plugin test` and Vitest, which maps that import to `vitest`. It uses
 only matchers both kits have, no `node:` import, and reads fixtures from `core/test/fixtures/<name>.json.ts`

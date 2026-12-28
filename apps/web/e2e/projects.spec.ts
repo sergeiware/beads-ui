@@ -165,7 +165,7 @@ test.describe("the Projects inventory", () => {
     browser,
   }) => {
     const target = await context(browser, { width: 1280, height: 800 });
-    const settings = join(host.root, "config-root", "beads-ui", "beads-ui.toml");
+    const settings = join(host.root, "config-root", "magist", "magist.toml");
     const original = await readFile(settings, "utf8");
     try {
       const page = await target.newPage();

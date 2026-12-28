@@ -1,4 +1,4 @@
-import { type Keymap, type KeymapError, remapKey, setSingleKeys } from "@beads-ui/core";
+import { type Keymap, type KeymapError, remapKey, setSingleKeys } from "@magist/core";
 import { useState } from "react";
 
 export interface ShortcutSettingsProps {

@@ -10,7 +10,7 @@ import {
   parseToml,
   type TomlTable,
   type TomlValue,
-} from "@beads-ui/core";
+} from "@magist/core";
 import { type Allowlist, isAllowed } from "./allowlist.ts";
 import { AuthRefused, loadAuth } from "./auth.ts";
 import { type ConfigEnv, readUserConfig } from "./config.ts";
@@ -44,7 +44,7 @@ export class DispatchRefused extends Error {
   override name = "DispatchRefused";
 }
 
-/** `[queue] url` and `[dispatch] record` in the user's beads-ui.toml, as a store to open. */
+/** `[queue] url` and `[dispatch] record` in the user's magist.toml, as a store to open. */
 export type StoreChoice = { kind: "local" } | { kind: "queue"; url: string };
 
 const isTable = (value: TomlValue | undefined): value is TomlTable =>
@@ -281,7 +281,7 @@ export class DispatchService {
     return formatTimestamp(new Date(this.#clock()));
   }
 
-  /** Where the user's `beads-ui.toml` is read from, for the dispatch routes' own settings. */
+  /** Where the user's `magist.toml` is read from, for the dispatch routes' own settings. */
   get configEnv(): ConfigEnv {
     return this.#env;
   }

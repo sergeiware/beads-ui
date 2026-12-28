@@ -17,7 +17,7 @@ let scenarioFile: string;
 
 const WRITE = {
   "content-type": "application/json",
-  "x-beads-ui": "1",
+  "x-magist": "1",
   "sec-fetch-site": "same-origin",
 };
 
@@ -61,9 +61,9 @@ beforeAll(async () => {
   host = await hostEnv();
   queue = await startFakeQueue();
   await settings();
-  clientDir = await mkdtemp(join(tmpdir(), "beads-ui-web-client-"));
+  clientDir = await mkdtemp(join(tmpdir(), "magist-web-client-"));
   await writeFile(join(clientDir, "index.html"), "<!doctype html><title>client</title>");
-  heldDir = await mkdtemp(join(tmpdir(), "beads-ui-web-held-"));
+  heldDir = await mkdtemp(join(tmpdir(), "magist-web-held-"));
   scenarioFile = join(heldDir, "scenario.json");
   await writeFile(join(heldDir, "held"), HELD.replace("SCENARIO", scenarioFile));
   await chmod(join(heldDir, "held"), 0o755);
@@ -345,7 +345,7 @@ describe("GET /api/queue-view", () => {
     const stuck = await store.create("Slow reason", { priority: 0 });
     await store.bd("update", stuck, "--status", "blocked");
     await store.bd("comments", "add", stuck, "--", "Blocked: waiting on a signature");
-    const shimDir = await mkdtemp(join(tmpdir(), "beads-ui-web-slowbd-"));
+    const shimDir = await mkdtemp(join(tmpdir(), "magist-web-slowbd-"));
     const path = process.env.PATH ?? "";
     await writeFile(
       join(shimDir, "bd"),

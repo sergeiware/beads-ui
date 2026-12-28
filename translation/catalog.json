@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "mods": {
-    "beads-ui": {
-      "manifest": "translation/beads-ui/mod.json",
+    "magist": {
+      "manifest": "translation/magist/mod.json",
       "behaviors": [
         "task-list",
         "band-focus-and-configured-visibility",

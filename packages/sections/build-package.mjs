@@ -15,7 +15,7 @@ const dist = join(here, "dist");
 const read = (path) => readFileSync(path, "utf8");
 const json = (path) => JSON.parse(read(path));
 
-const CORE = join(dist, "types", "plugins", "beads-ui", "core", "src", "index.js");
+const CORE = join(dist, "types", "plugins", "magist", "core", "src", "index.js");
 const ENTRY = "types/packages/sections/src/index.d.ts";
 
 function rewriteTypes(folder) {
@@ -24,12 +24,9 @@ function rewriteTypes(folder) {
     const path = join(folder, name);
     const core = relative(dirname(path), CORE).split(sep).join("/");
     const text = read(path)
-      .replace(
-        /(["'])@beads-ui\/core\1/g,
-        JSON.stringify(core.startsWith(".") ? core : `./${core}`),
-      )
+      .replace(/(["'])@magist\/core\1/g, JSON.stringify(core.startsWith(".") ? core : `./${core}`))
       .replace(/((?:from|import)\s*\(?\s*["']\.[^"']*)\.tsx?(["'])/g, "$1.js$2");
-    if (text.includes("@beads-ui/")) throw new Error(`${name} still names a workspace package`);
+    if (text.includes("@magist/")) throw new Error(`${name} still names a workspace package`);
     writeFileSync(path, text);
   }
 }
@@ -52,7 +49,7 @@ writeFileSync(
       version: own.version,
       description: "Page sections that several apps show from one source.",
       license: "MIT",
-      repository: "github:sergeiware/beads-ui",
+      repository: "github:sergeiware/magist",
       type: "module",
       sideEffects: ["*.css"],
       types: `./${ENTRY}`,

@@ -1,4 +1,4 @@
-import type { OptionCard as Card, OptionChoice } from "@beads-ui/core";
+import type { OptionCard as Card, OptionChoice } from "@magist/core";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { InlineCodeText } from "../detail/Markdown.tsx";
 

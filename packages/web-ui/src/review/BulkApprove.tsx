@@ -1,5 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
-import type { OptionCard } from "@beads-ui/core";
+import type { OptionCard } from "@magist/core";
 
 export interface BulkItem {
   key: string;

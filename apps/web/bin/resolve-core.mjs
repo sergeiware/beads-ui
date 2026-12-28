@@ -1,9 +1,9 @@
-const CORE = new URL("../../../plugins/beads-ui/core/src/", import.meta.url);
+const CORE = new URL("../../../plugins/magist/core/src/", import.meta.url);
 
 export async function resolve(specifier, context, next) {
-  if (specifier === "@beads-ui/core") return next(new URL("index.ts", CORE).href, context);
-  if (specifier.startsWith("@beads-ui/core/")) {
-    return next(new URL(specifier.slice("@beads-ui/core/".length), CORE).href, context);
+  if (specifier === "@magist/core") return next(new URL("index.ts", CORE).href, context);
+  if (specifier.startsWith("@magist/core/")) {
+    return next(new URL(specifier.slice("@magist/core/".length), CORE).href, context);
   }
   if (
     context.parentURL?.startsWith(CORE.href) &&

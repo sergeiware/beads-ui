@@ -1,4 +1,4 @@
-import type { CurationDecision, Issue } from "@beads-ui/core";
+import type { CurationDecision, Issue } from "@magist/core";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { CurationCard, curationHints } from "./CurationCard.tsx";
 import type { CurationRow, CurationSource } from "./types.ts";

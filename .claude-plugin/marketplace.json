@@ -1,17 +1,17 @@
 {
-  "name": "beads-ui",
+  "name": "magist",
   "owner": {
     "name": "Sergei Wallace"
   },
   "metadata": {
-    "description": "beads-ui: a Beads task manager for the Claude Code TUI."
+    "description": "magist: a Beads task manager for the Claude Code TUI."
   },
   "plugins": [
     {
-      "name": "beads-ui",
-      "displayName": "beads-ui for Claude Code",
-      "source": "./plugins/beads-ui",
-      "description": "A Beads task board for the Claude Code TUI: /show-beads-ui opens a pane over the Beads store the session's work lives in, and a band above the prompt counts the session's tasks."
+      "name": "magist",
+      "displayName": "magist for Claude Code",
+      "source": "./plugins/magist",
+      "description": "A Beads task board for the Claude Code TUI: /show-magist opens a pane over the Beads store the session's work lives in, and a band above the prompt counts the session's tasks."
     }
   ]
 }

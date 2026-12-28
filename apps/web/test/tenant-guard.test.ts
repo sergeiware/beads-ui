@@ -10,7 +10,7 @@ import {
   rankFeed,
   taskEntry,
   unblocksCount,
-} from "@beads-ui/core";
+} from "@magist/core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   type FeedStoreRef,
@@ -198,7 +198,7 @@ beforeAll(async () => {
   env = await hostEnv();
   clientDir = join(env.configHome, "client");
   await mkdir(clientDir);
-  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>beads-ui client</title>");
+  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>magist client</title>");
   personal = await repoStore(join(host.root, "notes"), {
     prefix: "notes",
     remote: PERSONAL_REMOTE,

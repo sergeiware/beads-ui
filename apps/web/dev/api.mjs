@@ -5,7 +5,7 @@ const { startServer } = await import("../server/server.ts");
 
 const running = await startServer({
   repoRoot: process.cwd(),
-  port: Number(process.env.BEADS_UI_DEV_API_PORT),
+  port: Number(process.env.MAGIST_DEV_API_PORT),
   clientDir: import.meta.dirname,
   configEnv: {
     xdgConfigHome: process.env.XDG_CONFIG_HOME,

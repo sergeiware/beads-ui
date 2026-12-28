@@ -191,7 +191,7 @@ describe("delivery of an MCP dispatch (W4)", () => {
       const mail = (await calls(world, "agent-mail")).find(
         (one) => flag(one, "--to") === `${owner}@${HOST}`,
       );
-      expect(flag(mail, "--subject")).toBe(`beads-ui dispatch ${dispatch}`);
+      expect(flag(mail, "--subject")).toBe(`magist dispatch ${dispatch}`);
     });
     await waitFor(async () => {
       const status = (await send(world.server, `/api/dispatch/${dispatch}`)).json() as {

@@ -12,7 +12,7 @@ import { storeEnv } from "./exec.ts";
 
 const exec = promisify(execFile);
 
-export const BIN = fileURLToPath(new URL("../bin/beads-ui-web.mjs", import.meta.url));
+export const BIN = fileURLToPath(new URL("../bin/magist-web.mjs", import.meta.url));
 
 /** The `[auth]` table every suite starts from; a test overrides or drops (undefined) one key. */
 export const AUTH_DEFAULTS: Readonly<Record<string, string | string[]>> = {
@@ -46,7 +46,7 @@ const tomlValue = (value: string | string[]) =>
     ? `[${value.map((item) => JSON.stringify(item)).join(", ")}]`
     : JSON.stringify(value);
 
-/** A user `beads-ui.toml` with `[hosts] allow_repos` and the `[auth]` table, overrides applied. */
+/** A user `magist.toml` with `[hosts] allow_repos` and the `[auth]` table, overrides applied. */
 export function hostConfig(options: {
   allowRepos?: string[] | undefined;
   auth?: Record<string, string | string[] | undefined>;
@@ -72,7 +72,7 @@ export interface HostEnv {
   configEnv: ConfigEnv;
   /** The server's state directory, where its credentials are generated. */
   stateDir: string;
-  /** The user's beads-ui.toml. */
+  /** The user's magist.toml. */
   configFile: string;
   write(text: string): Promise<void>;
   /** The variables a child process (the CLI, the served command) runs with. */
@@ -81,16 +81,16 @@ export interface HostEnv {
 }
 
 export async function hostEnv(text?: string): Promise<HostEnv> {
-  const root = await mkdtemp(join(tmpdir(), "beads-ui-web-host-"));
+  const root = await mkdtemp(join(tmpdir(), "magist-web-host-"));
   const configHome = join(root, "config");
   const stateHome = join(root, "state");
-  await mkdir(join(configHome, "beads-ui"), { recursive: true });
-  const configFile = join(configHome, "beads-ui", "beads-ui.toml");
+  await mkdir(join(configHome, "magist"), { recursive: true });
+  const configFile = join(configHome, "magist", "magist.toml");
   const env: HostEnv = {
     configHome,
     stateHome,
     configEnv: { xdgConfigHome: configHome, xdgStateHome: stateHome },
-    stateDir: join(stateHome, "beads-ui", "web"),
+    stateDir: join(stateHome, "magist", "web"),
     configFile,
     write: (content) => writeFile(configFile, content),
     processEnv: () => ({ ...storeEnv(), XDG_CONFIG_HOME: configHome, XDG_STATE_HOME: stateHome }),
@@ -153,11 +153,11 @@ export function send(
 /** The headers a same-origin page's write carries. */
 export const SAME_ORIGIN_WRITE = {
   "content-type": "application/json",
-  "x-beads-ui": "1",
+  "x-magist": "1",
   "sec-fetch-site": "same-origin",
 };
 
-/** Runs the beads-ui-web command with `args` in `cwd` and the host env; never throws on exit. */
+/** Runs the magist-web command with `args` in `cwd` and the host env; never throws on exit. */
 export async function runCli(
   env: HostEnv,
   cwd: string,

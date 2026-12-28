@@ -3,7 +3,7 @@ import { defineConfig } from "vitest/config";
 import { testJobs } from "../scripts/test-jobs.mjs";
 import { budget } from "../scripts/time-scale.mjs";
 
-const coreSrc = fileURLToPath(new URL("../plugins/beads-ui/core/src/", import.meta.url));
+const coreSrc = fileURLToPath(new URL("../plugins/magist/core/src/", import.meta.url));
 
 export default defineConfig({
   resolve: {

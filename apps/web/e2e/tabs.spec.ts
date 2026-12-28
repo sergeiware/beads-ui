@@ -89,7 +89,7 @@ test.describe("the app as an app-portal member", () => {
   }) => {
     test.skip(isMobile, "the shell is the same at 390 px");
     const store = await createStore("portal");
-    const configHome = await mkdtemp(join(tmpdir(), "beads-ui-e2e-config-"));
+    const configHome = await mkdtemp(join(tmpdir(), "magist-e2e-config-"));
     const id = await store.create("Under the base path");
     const served = await serve(store.dir, configHome, { extra: '[web]\nbase_path = "/beads"\n' });
     try {

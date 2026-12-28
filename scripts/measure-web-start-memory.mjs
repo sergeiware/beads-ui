@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SETTLE_MS = 5000;
 const BOUND_MIB = 400;
-const unit = `beads-ui-web-measure-${process.pid}`;
-const state = mkdtempSync(join(tmpdir(), "beads-ui-measure-"));
+const unit = `magist-web-measure-${process.pid}`;
+const state = mkdtempSync(join(tmpdir(), "magist-measure-"));
 
 rmSync(join(REPO, "apps", "web", "dist", "client-build"), { force: true });
 
@@ -27,7 +27,7 @@ const child = spawn(
     "MemorySwapMax=0",
     "--",
     process.execPath,
-    join(REPO, "apps", "web", "bin", "beads-ui-web.mjs"),
+    join(REPO, "apps", "web", "bin", "magist-web.mjs"),
     "--port",
     "0",
   ],

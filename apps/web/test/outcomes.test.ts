@@ -25,9 +25,9 @@ it("serves outcome readings alongside a real isolated Beads board", async () => 
         `[[outcome]]\nrank = ${i + 1}\nid = "item-${i + 1}"\nname = "Outcome ${i + 1}"\nowner = "team"\ndue = "2027-01-15"\nmeasure = "${i === 1 ? "behind" : "wake"}"\ntarget = "target"\n`,
     ).join("\n");
     const fingerprint = createHash("sha256").update(definitions).digest("hex");
-    await writeFile(join(host.configHome, "beads-ui", "ranked.toml"), definitions);
+    await writeFile(join(host.configHome, "magist", "ranked.toml"), definitions);
     await writeFile(
-      join(host.configHome, "beads-ui", "readings.jsonl"),
+      join(host.configHome, "magist", "readings.jsonl"),
       `${JSON.stringify({ outcome: "item-1", host: "fixture-host", measure: "wake", target: "target", at, status: "unmeasured", met: null, value: { offline_event_chain: "pass" }, config_fingerprint: fingerprint, slot_key: `item-1/fixture-host/${fingerprint}/${slot}` })}\n${JSON.stringify({ outcome: "item-2", host: "fixture-host", measure: "behind", target: "target", at, status: "unmeasured", met: null, value: { commits_behind: 0, install_durations: [{ finished_at: "2026-12-18T10:10:00Z", seconds: 251 }] }, config_fingerprint: fingerprint, slot_key: `item-2/fixture-host/${fingerprint}/${slot}` })}\n`,
     );
     await host.write(
@@ -65,7 +65,7 @@ it("serves outcome readings alongside a real isolated Beads board", async () => 
         latest_reading: { met: null },
       });
       await writeFile(
-        join(host.configHome, "beads-ui", "readings.jsonl"),
+        join(host.configHome, "magist", "readings.jsonl"),
         `${JSON.stringify({ outcome: "item-2", host: "fixture-host", measure: "behind", target: "target", at, status: "unmeasured", met: null, value: { commits_behind: null, commit_diagnostic: "census unusable", install_durations: [{ finished_at: "2026-12-18T10:10:00Z", seconds: 251 }] }, config_fingerprint: fingerprint, slot_key: `item-2/fixture-host/${fingerprint}/${slot}` })}\n`,
       );
       const noCensus = (await send(server, "/api/outcomes")).json() as OutcomesSnapshot;
@@ -73,14 +73,14 @@ it("serves outcome readings alongside a real isolated Beads board", async () => 
         "Commit count unavailable (census unusable); completed installs: 251s at 2026-12-18T10:10:00Z",
       );
       await writeFile(
-        join(host.configHome, "beads-ui", "readings.jsonl"),
+        join(host.configHome, "magist", "readings.jsonl"),
         `${JSON.stringify({ outcome: "item-2", host: "fixture-host", measure: "behind", target: "target", at, status: "unmeasured", met: null, value: { commits_behind: 0, install_durations: [] }, config_fingerprint: fingerprint, slot_key: `item-2/fixture-host/${fingerprint}/${slot}` })}\n`,
       );
       const noInstalls = (await send(server, "/api/outcomes")).json() as OutcomesSnapshot;
       expect(noInstalls.state === "ready" && noInstalls.outcomes[1]?.last_reading).toBe(
         "0 commits behind; completed install durations unavailable",
       );
-      await writeFile(join(host.configHome, "beads-ui", "readings.jsonl"), "{invalid}\n");
+      await writeFile(join(host.configHome, "magist", "readings.jsonl"), "{invalid}\n");
       expect((await send(server, "/api/outcomes")).json()).toEqual({ state: "unavailable" });
       const boardWithoutOutcomes = await send(server, "/api/board");
       expect(boardWithoutOutcomes.status).toBe(board.status);
@@ -98,8 +98,8 @@ it("serves outcome readings alongside a real isolated Beads board", async () => 
 it("should show current ranked producer readings for the configured host without running measurements", async () => {
   const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-18T10:16:00Z"));
   const host = await hostEnv();
-  const config = join(host.configHome, "beads-ui", "ranked.toml");
-  const readings = join(host.configHome, "beads-ui", "readings.jsonl");
+  const config = join(host.configHome, "magist", "ranked.toml");
+  const readings = join(host.configHome, "magist", "readings.jsonl");
   const marker = join(host.configHome, "command-ran");
   const definitions = [3, 1, 5, 2, 4]
     .map(
@@ -302,8 +302,8 @@ it("should show current ranked producer readings for the configured host without
 
 it("withholds a snapshot when either configuration changes during the read", async () => {
   const host = await hostEnv();
-  const config = join(host.configHome, "beads-ui", "ranked.toml");
-  const readings = join(host.configHome, "beads-ui", "readings.jsonl");
+  const config = join(host.configHome, "magist", "ranked.toml");
+  const readings = join(host.configHome, "magist", "readings.jsonl");
   const definitions = Array.from(
     { length: 5 },
     (_, i) =>

@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type DispatchRecord, type DispatchStore, isHeld } from "@beads-ui/core";
+import { type DispatchRecord, type DispatchStore, isHeld } from "@magist/core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { openLocalDispatchStore } from "../server/dispatch-store/local.ts";
 import { openQueueDispatchStore } from "../server/dispatch-store/queue.ts";
@@ -57,7 +57,7 @@ describe.each(implementations)("the $name dispatch store's ladder entries", (imp
   beforeEach(async () => {
     queue.reset();
     queue.addTask(TASK.repo, TASK.id);
-    dir = await mkdtemp(join(tmpdir(), "beads-ui-dispatch-ladder-store-"));
+    dir = await mkdtemp(join(tmpdir(), "magist-dispatch-ladder-store-"));
     store = await implementation.open(dir);
   });
   afterEach(async () => {

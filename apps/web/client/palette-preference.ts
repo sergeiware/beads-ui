@@ -7,7 +7,7 @@ export const PALETTES = [
 type Palette = (typeof PALETTES)[number]["id"];
 
 const DEFAULT_PALETTE: Palette = "current";
-const STORAGE_KEY = "beads-ui.palette";
+const STORAGE_KEY = "magist.palette";
 
 export function paletteOf(value: unknown): Palette {
   return PALETTES.find(({ id }) => id === value)?.id ?? DEFAULT_PALETTE;

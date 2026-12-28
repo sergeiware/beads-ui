@@ -16,7 +16,7 @@ queue_rules:
       - "-closed"
       - "-conflict"
       - "-from-fork"
-      - "head-repo-full-name = sergeiware/beads-ui"
+      - "head-repo-full-name = sergeiware/magist"
       - "check-success = ai-harness/task-link"
     merge_conditions:
       - "check-success = pr-check"
@@ -39,7 +39,7 @@ pull_request_rules:
       - "-closed"
       - "-conflict"
       - "-from-fork"
-      - "head-repo-full-name = sergeiware/beads-ui"
+      - "head-repo-full-name = sergeiware/magist"
       - "check-success = ai-harness/task-link"
     actions:
       queue:

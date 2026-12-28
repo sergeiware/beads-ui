@@ -1,11 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
-import { type CurationSuggestion, parseSuggestions, parseToml } from "@beads-ui/core";
+import { type CurationSuggestion, parseSuggestions, parseToml } from "@magist/core";
 import { readUserConfig } from "./config.ts";
 import type { ApiContext } from "./routes.ts";
 
-/** The `beads-ui.toml` table that names where other tools leave their suggestions. */
+/** The `magist.toml` table that names where other tools leave their suggestions. */
 export const CURATION_TABLE = "curation";
 
 /** What one read of a store's suggestion file gave. */
@@ -33,7 +33,7 @@ function folderOf(text: string, home: string): { folder?: string; problem?: stri
 
 /**
  * The suggestions another tool left for a store, in `<store name>.jsonl` of the folder the user's
- * own `beads-ui.toml` names. Read at every call, and never written.
+ * own `magist.toml` names. Read at every call, and never written.
  */
 export async function readSuggestions(
   context: Pick<ApiContext, "dispatches">,

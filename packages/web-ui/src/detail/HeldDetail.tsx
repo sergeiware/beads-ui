@@ -1,4 +1,4 @@
-import { type ItemOptions, type OptionCard, optionCardMode } from "@beads-ui/core";
+import { type ItemOptions, type OptionCard, optionCardMode } from "@magist/core";
 import type { ReactNode } from "react";
 import { InlineCodeText, Markdown } from "./Markdown.tsx";
 

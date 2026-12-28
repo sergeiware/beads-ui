@@ -3,7 +3,7 @@
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { parseArgs, stripVTControlCharacters } from "node:util";
-import { boardView } from "@beads-ui/core";
+import { boardView } from "@magist/core";
 import { createBdClient } from "../../../packages/bd-node/src/index.ts";
 import { monitorCompanion } from "./companion-lifecycle.ts";
 import { SessionBoard } from "./session-board.ts";

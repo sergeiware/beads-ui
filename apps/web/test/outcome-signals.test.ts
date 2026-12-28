@@ -10,7 +10,7 @@ import { hostConfig, hostEnv, send } from "./auth-env.ts";
 
 it("shows bounded local signal reports and exposes a journal outage until recovery", async () => {
   const host = await hostEnv();
-  const dir = join(host.configHome, "beads-ui");
+  const dir = join(host.configHome, "magist");
   const signals = join(dir, "signals.jsonl");
   const definitions = Array.from({ length: 5 }, (_, i) => {
     const n = i + 1;

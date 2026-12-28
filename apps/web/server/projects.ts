@@ -1,4 +1,4 @@
-import { beadsSessionsView, type QueueSession, withQueueFilters } from "@beads-ui/core";
+import { beadsSessionsView, type QueueSession, withQueueFilters } from "@magist/core";
 import { filterAllowed, StoreClosed } from "./allowlist.ts";
 import { CONCURRENT_STORES, inTurn } from "./concurrency.ts";
 import type { WebConfig } from "./config.ts";

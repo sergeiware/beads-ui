@@ -7,9 +7,9 @@
   "apps/web/server/held-detail.ts": 1,
   "apps/web/test/heads-feed.test.ts": 1,
   "packages/mcp-server/src/web.ts": 1,
-  "plugins/beads-ui/core/test/fixtures/codegen/src/escapes.ts": 1,
-  "plugins/beads-ui/core/test/fixtures/impure/src/leaky.ts": 2,
-  "plugins/beads-ui/hooks/tally.ts": 2,
-  "plugins/beads-ui/refresher/refresher.mjs": 9,
-  "plugins/beads-ui/test/refresher.spec.ts": 1
+  "plugins/magist/core/test/fixtures/codegen/src/escapes.ts": 1,
+  "plugins/magist/core/test/fixtures/impure/src/leaky.ts": 2,
+  "plugins/magist/hooks/tally.ts": 2,
+  "plugins/magist/refresher/refresher.mjs": 9,
+  "plugins/magist/test/refresher.spec.ts": 1
 }

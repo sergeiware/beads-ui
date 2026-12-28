@@ -35,7 +35,7 @@ import {
   showArgv,
   statusesArgv,
   whereArgv,
-} from "@beads-ui/core";
+} from "@magist/core";
 import type { BdResult, Failed, NotFound } from "./result.ts";
 import { commandName, DEFAULT_TIMEOUT_MS, type RunOutcome, runBd } from "./run.ts";
 import { type UpdateFields, type UpdateGuard, updateArgv } from "./update.ts";

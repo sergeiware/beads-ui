@@ -14,7 +14,7 @@ coverage/
 .turbo/
 
 **/.claude-plugin/types/
-/plugins/beads-ui/tsconfig.json
+/plugins/magist/tsconfig.json
 
 .env
 .env.local

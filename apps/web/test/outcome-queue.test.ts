@@ -31,11 +31,11 @@ it("shows measured queue times as unverified and rejects unrecognized evidence",
   };
   const writeReading = (reading: unknown) =>
     writeFile(
-      join(host.configHome, "beads-ui", "readings.jsonl"),
+      join(host.configHome, "magist", "readings.jsonl"),
       `${JSON.stringify({ outcome: "item-1", host: "host-a", measure: "merge", target: "target", at, status: "unmeasured", met: null, value: reading, config_fingerprint: fingerprint, slot_key: `item-1/host-a/${fingerprint}/${slot}` })}\n`,
     );
   try {
-    await writeFile(join(host.configHome, "beads-ui", "ranked.toml"), definitions);
+    await writeFile(join(host.configHome, "magist", "ranked.toml"), definitions);
     await writeReading(value);
     await host.write(
       hostConfig({

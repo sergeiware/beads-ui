@@ -3,7 +3,7 @@ name: Sections package
 on:
   push:
     branches: [main]
-    paths: [packages/sections/**, packages/web-ui/src/*.css, plugins/beads-ui/core/src/**]
+    paths: [packages/sections/**, packages/web-ui/src/*.css, plugins/magist/core/src/**]
 
 permissions: {}
 

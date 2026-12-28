@@ -8,7 +8,7 @@ import {
   type Edge,
   extractClosestEdge,
 } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
-import type { BacklogRow, BacklogView, Issue, Priority } from "@beads-ui/core";
+import type { BacklogRow, BacklogView, Issue, Priority } from "@magist/core";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { MoveToMenu, type SprintTarget } from "./MoveToMenu.tsx";
 import { tokenVar } from "./tokens.ts";

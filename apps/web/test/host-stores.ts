@@ -1,7 +1,7 @@
 import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { STORE_INVENTORY_FILE } from "@beads-ui/core";
+import { STORE_INVENTORY_FILE } from "@magist/core";
 import { exec, storeEnv } from "./exec.ts";
 import { recordCreatedStore } from "./run-stores.ts";
 
@@ -20,7 +20,7 @@ export interface ScriptedBd {
  */
 export async function scriptedBd(script: string): Promise<ScriptedBd> {
   const real = (await exec("sh", ["-c", "command -v bd"])).stdout.trim();
-  const dir = await mkdtemp(join(tmpdir(), "beads-ui-web-scripted-bd-"));
+  const dir = await mkdtemp(join(tmpdir(), "magist-web-scripted-bd-"));
   const lines = [
     "#!/bin/sh",
     `REAL=${shQuote(real)}`,
@@ -103,7 +103,7 @@ export interface StoreHost {
 }
 
 export async function storeHost(): Promise<StoreHost> {
-  const root = await realpath(await mkdtemp(join(tmpdir(), "beads-ui-web-registry-")));
+  const root = await realpath(await mkdtemp(join(tmpdir(), "magist-web-registry-")));
   const home = join(root, "home");
   await mkdir(home);
   return {

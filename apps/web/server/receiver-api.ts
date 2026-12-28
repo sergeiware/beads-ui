@@ -6,7 +6,7 @@ import {
   type ReceiptInput,
   type ReceiptState,
   type StoredDispatch,
-} from "@beads-ui/core";
+} from "@magist/core";
 import { isAllowed } from "./allowlist.ts";
 import type { ApiContext, ApiReply, ApiRequest, Route } from "./routes.ts";
 

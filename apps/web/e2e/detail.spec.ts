@@ -216,7 +216,7 @@ test.describe("held item detail", () => {
     app,
     page,
   }) => {
-    const dir = await mkdtemp(join(tmpdir(), "beads-ui-e2e-held-"));
+    const dir = await mkdtemp(join(tmpdir(), "magist-e2e-held-"));
     try {
       const path = join(app.store.dir, "docs", "held", "d.md");
       const review = {
@@ -268,7 +268,7 @@ test.describe("held item detail", () => {
         `#!/usr/bin/env node\nconst replies = ${JSON.stringify(replies)};\nprocess.stdout.write(JSON.stringify(replies[process.argv[2]]));\n`,
       );
       await chmod(tool, 0o755);
-      const settings = join(app.configHome, "beads-ui", "beads-ui.toml");
+      const settings = join(app.configHome, "magist", "magist.toml");
       await writeFile(
         settings,
         `${await readFile(settings, "utf8")}\n[review]\ncommand = ["${tool}"]\n`,

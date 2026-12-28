@@ -125,21 +125,21 @@ it("should refuse ambiguous live unmarked companions without changing either", a
       async () => (await tmux("capture-pane", "-p", "-t", second)).includes("Beads: cleanup-test"),
       "second companion never rendered",
     );
-    for (const key of ["@beads_ui_binding", "@beads_ui_pid", "@beads_ui_composer"])
+    for (const key of ["@magist_binding", "@magist_pid", "@magist_composer"])
       await tmux("set-option", "-p", "-u", "-t", first, key);
     const before = await panes();
     await expect(launch()).rejects.toThrow();
     expect(await panes()).toEqual(before);
     for (const pane of [first, second]) {
       expect(await tmux("display-message", "-p", "-t", pane, "#{pane_dead}")).toBe("0");
-      expect(await tmux("display-message", "-p", "-t", pane, "#{@beads_ui_binding}")).toBe("");
+      expect(await tmux("display-message", "-p", "-t", pane, "#{@magist_binding}")).toBe("");
     }
   });
 }, 120_000);
 
 it("should preserve an unrelated process whose argv merely contains companion arguments", async () => {
   await fixture(async ({ dir, composer, launch, tmux, panes }) => {
-    const cli = fileURLToPath(new URL("../bin/beads-ui-terminal.mjs", import.meta.url));
+    const cli = fileURLToPath(new URL("../bin/magist-terminal.mjs", import.meta.url));
     const lookalike = await tmux(
       "split-window",
       "-d",
@@ -163,6 +163,6 @@ it("should preserve an unrelated process whose argv merely contains companion ar
     expect(companion).not.toBe(lookalike);
     expect(await panes()).toContain(lookalike);
     expect(await tmux("display-message", "-p", "-t", lookalike, "#{pane_pid}")).toBe(beforePid);
-    expect(await tmux("display-message", "-p", "-t", lookalike, "#{@beads_ui_binding}")).toBe("");
+    expect(await tmux("display-message", "-p", "-t", lookalike, "#{@magist_binding}")).toBe("");
   });
 }, 120_000);

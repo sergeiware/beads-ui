@@ -24,8 +24,8 @@ import {
   type TomlTable,
   type TomlValue,
   withSuggestions,
-} from "@beads-ui/core";
-import type { BdResult } from "@sergeiwallace/beads-ui-bd-node";
+} from "@magist/core";
+import type { BdResult } from "@sergeiwallace/magist-bd-node";
 import { filterAllowed } from "./allowlist.ts";
 import { CONCURRENT_STORES, inTurn } from "./concurrency.ts";
 import { readUserConfig } from "./config.ts";
@@ -90,14 +90,14 @@ async function storeNamed(context: ApiContext, repo: string): Promise<OpenStore 
 
 const isStore = (value: OpenStore | ApiReply): value is OpenStore => "bd" in value;
 
-/** The `beads-ui.toml` table of the dispatch settings this file reads. */
+/** The `magist.toml` table of the dispatch settings this file reads. */
 export const DISPATCH_TABLE = "dispatch";
 /** What the server runs to unblock a task with no owning session (T-W1.6). */
 export const DEFAULT_UNBLOCK_COMMAND = ["bd-unblock"];
 /** How long the server's own unblock may run. */
 export const UNBLOCK_TIMEOUT_MS = 30_000;
 /** The author bd records on the comments the server writes. */
-export const DISPATCH_ACTOR = "beads-ui-web";
+export const DISPATCH_ACTOR = "magist-web";
 /** The statuses whose tasks the Review queue lists: blocked to unblock, in progress to prompt. */
 export const REVIEW_TASK_STATUSES = ["blocked", "in_progress"] as const;
 /** Where an unblock's next-step prompt waits until the unblock is acted on. */
@@ -108,7 +108,7 @@ export const HELD_OPTIONS_SOURCE = "held options";
 export const HELD_SHOW_SOURCE = "held show";
 /** The answer statement D-3 records with a control-chosen option, so nothing reads as typed. */
 export const CONTROL_STATEMENT =
-  "Chosen with a control in the beads-ui Review queue, not typed: the option letter above is the answer.";
+  "Chosen with a control in the magist Review queue, not typed: the option letter above is the answer.";
 
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
@@ -166,7 +166,7 @@ function runFailure(source: string, outcome: Run, timeoutMs: number): ReadFailur
 const isTable = (value: TomlValue | undefined): value is TomlTable =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** The settings this file reads from the user's own `beads-ui.toml`, at call time. */
+/** The settings this file reads from the user's own `magist.toml`, at call time. */
 export interface DispatchSettings {
   /** `[review] command`: the held store's tool; undefined leaves held items unread. */
   held?: string[];
@@ -237,7 +237,7 @@ export async function readDispatchSettings(context: ApiContext): Promise<Dispatc
 
 /** The text a held item was refused for, as the Review view shows it. */
 export const REVIEW_UNSET =
-  'Held items are not read: set [review] command in your own beads-ui.toml, such as command = ["held_cli.py"].';
+  'Held items are not read: set [review] command in your own magist.toml, such as command = ["held_cli.py"].';
 
 /** A held item on the Review queue, with the open store it belongs to and its joined issue. */
 export interface HeldRow {
@@ -869,7 +869,7 @@ export async function writeDispatch(
     const problem = await mirror(
       input.mirrorIn,
       input.task.id,
-      `beads-ui dispatch ${record.id}: ${record.kind} for ${record.target.session}@${record.target.host}${cleared ? ", arm-goal cleared by the user" : ""}, delivered through the dispatch ladder.`,
+      `magist dispatch ${record.id}: ${record.kind} for ${record.target.session}@${record.target.host}${cleared ? ", arm-goal cleared by the user" : ""}, delivered through the dispatch ladder.`,
     );
     if (problem !== undefined) summary.mirrorError = problem;
   }
@@ -1332,7 +1332,7 @@ export function releaseFollowUps(context: ApiContext): Promise<void> {
           await mirror(
             store,
             followUp.task.id,
-            `beads-ui dispatch ${created.dispatch.record.id}: the next-step prompt after unblock ${followUp.unblock}, for ${followUp.target.session}@${followUp.target.host}.`,
+            `magist dispatch ${created.dispatch.record.id}: the next-step prompt after unblock ${followUp.unblock}, for ${followUp.target.session}@${followUp.target.host}.`,
           );
         }
       } catch (error) {
@@ -1348,7 +1348,7 @@ export function releaseFollowUps(context: ApiContext): Promise<void> {
 
 /** The `[unblocked]`-reading resolution comment the server writes before its own bd-unblock. */
 export const resolutionComment = (text: string, at: string): string =>
-  `Resolution (beads-ui web, ${at}):\n${text}`;
+  `Resolution (magist web, ${at}):\n${text}`;
 
 /**
  * An unblock from the Review queue (T-W1.6): to the task's owning session as a dispatch of kind

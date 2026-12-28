@@ -62,20 +62,20 @@ repos:
         always_run: true
 
       - id: plugin-validate-allowlist
-        name: claude plugin validate --json plugins/beads-ui matches its allow-list
-        entry: node scripts/check-plugin-allowlist.mjs plugins/beads-ui plugins/beads-ui/validate-allowlist.json
+        name: claude plugin validate --json plugins/magist matches its allow-list
+        entry: node scripts/check-plugin-allowlist.mjs plugins/magist plugins/magist/validate-allowlist.json
         language: system
         pass_filenames: false
         always_run: true
       - id: marketplace-validate
-        name: claude plugin validate . (the marketplace lists ./plugins/beads-ui)
-        entry: node scripts/check-marketplace.mjs . ./plugins/beads-ui
+        name: claude plugin validate . (the marketplace lists ./plugins/magist)
+        entry: node scripts/check-marketplace.mjs . ./plugins/magist
         language: system
         pass_filenames: false
         always_run: true
       - id: plugin-size
-        name: no tracked or staged file under plugins/beads-ui over 1 MB
-        entry: node scripts/check-plugin-size.mjs plugins/beads-ui
+        name: no tracked or staged file under plugins/magist over 1 MB
+        entry: node scripts/check-plugin-size.mjs plugins/magist
         language: system
         pass_filenames: false
         always_run: true
@@ -89,7 +89,7 @@ repos:
         always_run: true
       - id: test-gate
         name: test gate (mise-aware, tech-stack auto-detect), every Vitest suite with no scope
-        entry: env -u BEADS_UI_TEST_SCOPE test-gate
+        entry: env -u MAGIST_TEST_SCOPE test-gate
         language: system
         stages: [pre-push]
         pass_filenames: false
@@ -97,7 +97,7 @@ repos:
         exclude: '^(\.claude/|\.copier-answers\.yml$|\.github/actionlint\.yaml$|setup\.sh$|docs/prompts/|docs/adr/template/|docs/procedures/comment-ratchet\.md$|scripts/(comment_ratchet|check_ruff_version_sync)\.py$)'
       - id: mod-and-script-tests
         name: the mod's claude plugin test loop and the script tests, with no scope
-        entry: env -u BEADS_UI_TEST_SCOPE npm run test:push
+        entry: env -u MAGIST_TEST_SCOPE npm run test:push
         language: system
         stages: [pre-push]
         pass_filenames: false
@@ -110,7 +110,7 @@ repos:
         stages: [pre-push]
         pass_filenames: false
         always_run: false
-        files: '^(?!(apps/web|packages/[^/]+)/test/.+\.test\.tsx?$)(apps/web/|packages/|plugins/beads-ui/core/|package\.json$|package-lock\.json$|tsconfig\.base\.json$|turbo\.json$|scripts/test-jobs\.mjs$|\.pre-commit-config\.yaml$)'
+        files: '^(?!(apps/web|packages/[^/]+)/test/.+\.test\.tsx?$)(apps/web/|packages/|plugins/magist/core/|package\.json$|package-lock\.json$|tsconfig\.base\.json$|turbo\.json$|scripts/test-jobs\.mjs$|\.pre-commit-config\.yaml$)'
         exclude: '^(\.claude/|\.copier-answers\.yml$|\.github/actionlint\.yaml$|setup\.sh$|docs/prompts/|docs/adr/template/|docs/procedures/comment-ratchet\.md$|scripts/(comment_ratchet|check_ruff_version_sync)\.py$)'
       - id: post-merge-deps
         name: reinstall with npm ci when a merge changed package-lock.json

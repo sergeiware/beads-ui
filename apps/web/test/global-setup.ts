@@ -5,7 +5,7 @@ import { GIT_REPOSITORY_VARS } from "./exec.ts";
 import { STORE_IMAGE_VAR } from "./store.ts";
 
 export async function setup(): Promise<() => Promise<void>> {
-  const root = await mkdtemp(join(tmpdir(), "beads-ui-web-image-"));
+  const root = await mkdtemp(join(tmpdir(), "magist-web-image-"));
   process.env[STORE_IMAGE_VAR] = root;
   for (const name of GIT_REPOSITORY_VARS) delete process.env[name];
   for (const name of ["PORT", "HOST", "STATE_DIR", "REVISION"]) {

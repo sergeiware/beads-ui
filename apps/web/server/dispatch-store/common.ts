@@ -1,6 +1,6 @@
 import { mkdir, open, readdir, readFile, rename, truncate, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { type DispatchRecord, DispatchStoreError, type StoredDispatch } from "@beads-ui/core";
+import { type DispatchRecord, DispatchStoreError, type StoredDispatch } from "@magist/core";
 import { bodyDigest, checkSignedRecord, MalformedDispatch } from "../envelope.ts";
 
 export const BODIES_DIR = "bodies";

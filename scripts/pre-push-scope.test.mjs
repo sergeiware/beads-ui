@@ -30,8 +30,8 @@ const RUNS_THE_GATE = [
   "docs/held/example/record.md",
   "scripts/test-jobs.mjs",
   "scripts/plugin-version.mjs",
-  "plugins/beads-ui/refresher/refresher.mjs",
-  "plugins/beads-ui/test/hygiene.spec.ts",
+  "plugins/magist/refresher/refresher.mjs",
+  "plugins/magist/test/hygiene.spec.ts",
   "apps/web/package.json",
   "packages/core/package.json",
 ];
@@ -51,16 +51,16 @@ const E2E_RUNS = [
   "packages/web-ui/src/Analytics.tsx",
   "packages/web-ui/test/review/fixtures.tsx",
   "packages/mcp-server/src/view.ts",
-  "plugins/beads-ui/core/src/index.ts",
+  "plugins/magist/core/src/index.ts",
 ];
 
 const E2E_SKIPS = [
   "CHANGELOG.md",
   "README.md",
   "docs/procedures/web-run.md",
-  "plugins/beads-ui/.claude-plugin/plugin.json",
-  "plugins/beads-ui/refresher/refresher.mjs",
-  "plugins/beads-ui/test/refresher.spec.ts",
+  "plugins/magist/.claude-plugin/plugin.json",
+  "plugins/magist/refresher/refresher.mjs",
+  "plugins/magist/test/refresher.spec.ts",
   "packages/web-ui/test/inline-edit/handoff-status.test.tsx",
   "packages/bd-node/test/bd-adapter.test.ts",
   "apps/web/test/allowlist.test.ts",

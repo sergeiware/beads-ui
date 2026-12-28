@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
-import type { TomlTable, TomlValue } from "@beads-ui/core";
-import { parseToml } from "@beads-ui/core";
+import type { TomlTable, TomlValue } from "@magist/core";
+import { parseToml } from "@magist/core";
 import { readUserConfig } from "./config.ts";
 import type { ApiContext, ApiReply, ApiRequest } from "./routes.ts";
 

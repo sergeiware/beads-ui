@@ -2,18 +2,18 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { appendFile, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
-import { parseToml, type TomlTable, type TomlValue } from "@beads-ui/core";
+import { parseToml, type TomlTable, type TomlValue } from "@magist/core";
 import { type ConfigEnv, readUserConfig, serverStateDir } from "./config.ts";
 
 export const AUTH_TABLE = "auth";
 /** Every browser write carries this header, which a cross-site form cannot set. */
-export const WRITE_HEADER = "x-beads-ui";
+export const WRITE_HEADER = "x-magist";
 /** The tailnet identity Tailscale Serve adds; recorded, never trusted alone. */
 export const IDENTITY_HEADER = "tailscale-user-login";
 
 /** The `[auth]` table, validated, with each `state:` reference resolved to its file. */
 export interface AuthSettings {
-  /** The user's `beads-ui.toml` the table was read from. */
+  /** The user's `magist.toml` the table was read from. */
   source: string;
   stateDir: string;
   hosts: readonly string[];
@@ -259,7 +259,7 @@ async function checkCredential(
 }
 
 /**
- * Reads and validates the whole `[auth]` table from the user's `beads-ui.toml` and checks every
+ * Reads and validates the whole `[auth]` table from the user's `magist.toml` and checks every
  * credential the server reads, generating any that is absent. Throws AuthRefused naming every
  * key that is missing, empty or malformed, and every credential that is unreadable or not 0600.
  */
@@ -315,7 +315,7 @@ const hmac = (secret: string, message: string): string =>
 const sameDigest = (a: string, b: string): boolean => timingSafeEqual(sha256(a), sha256(b));
 
 export const adminKey = (adminSecret: string): string =>
-  hmac(adminSecret.trim(), "beads-ui-web admin v1");
+  hmac(adminSecret.trim(), "magist-web admin v1");
 
 /**
  * Replaces a credential file in one step: a 0600 file beside it, then a rename over it, so a
@@ -358,14 +358,14 @@ export function hostAllowed(value: string | undefined, hosts: readonly string[])
 }
 
 /**
- * Why a browser write is refused, or undefined when it passes: it must carry X-Beads-UI, and
+ * Why a browser write is refused, or undefined when it passes: it must carry X-Magist, and
  * Sec-Fetch-Site must say same-origin; with no Sec-Fetch-Site, Origin must equal an allowed origin.
  */
 export function writeRefusal(
   request: IncomingMessage,
   origins: readonly string[],
 ): string | undefined {
-  if (header(request, WRITE_HEADER) === undefined) return "a write needs the X-Beads-UI header";
+  if (header(request, WRITE_HEADER) === undefined) return "a write needs the X-Magist header";
   const site = header(request, "sec-fetch-site");
   if (site !== undefined) {
     return site === "same-origin" ? undefined : `a write from Sec-Fetch-Site: ${site} is refused`;

@@ -1,20 +1,20 @@
-name: beads-ui
+name: magist
 
 services:
   web:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
-    image: beads-ui-web:local
+    image: magist-web:local
     network_mode: host
     environment:
-      BEADS_UI_REPO: ${BEADS_UI_REPO:-}
-      BEADS_UI_PORT: ${BEADS_UI_PORT:-4810}
+      MAGIST_REPO: ${MAGIST_REPO:-}
+      MAGIST_PORT: ${MAGIST_PORT:-4810}
     volumes:
-      - beads-ui-work:/work
-      - beads-ui-home:/root
+      - magist-work:/work
+      - magist-home:/root
     restart: unless-stopped
 
 volumes:
-  beads-ui-work:
-  beads-ui-home:
+  magist-work:
+  magist-home:

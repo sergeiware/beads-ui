@@ -1,4 +1,4 @@
-import type { Keymap } from "@beads-ui/core";
+import type { Keymap } from "@magist/core";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

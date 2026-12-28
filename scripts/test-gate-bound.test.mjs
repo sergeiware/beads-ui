@@ -30,8 +30,8 @@ const inherited = Object.fromEntries(
     ([key]) =>
       !key.startsWith("GIT_") &&
       !key.startsWith("PRE_COMMIT_") &&
-      key !== "BEADS_UI_TEST_JOBS" &&
-      key !== "BEADS_UI_TEST_SCOPE",
+      key !== "MAGIST_TEST_JOBS" &&
+      key !== "MAGIST_TEST_SCOPE",
   ),
 );
 const ENV = {
@@ -44,7 +44,7 @@ const ENV = {
   GIT_CONFIG_NOSYSTEM: "1",
   TURBO_TELEMETRY_DISABLED: "1",
 };
-const envWith = (jobs) => (jobs === undefined ? ENV : { ...ENV, BEADS_UI_TEST_JOBS: String(jobs) });
+const envWith = (jobs) => (jobs === undefined ? ENV : { ...ENV, MAGIST_TEST_JOBS: String(jobs) });
 
 let counter = 0;
 const fresh = (name) => {
@@ -60,8 +60,7 @@ function write(dir, path, text) {
 }
 
 function run(command, args, { cwd = ROOT, jobs, scope } = {}) {
-  const env =
-    scope === undefined ? envWith(jobs) : { ...envWith(jobs), BEADS_UI_TEST_SCOPE: scope };
+  const env = scope === undefined ? envWith(jobs) : { ...envWith(jobs), MAGIST_TEST_SCOPE: scope };
   return spawnSync(command, args, { cwd, env, encoding: "utf8" });
 }
 
@@ -127,7 +126,7 @@ describe("the pre-commit test hooks' path filter", () => {
     const { dir, git } = repo();
     write(dir, "src/a.ts", "export const a = 4;\n");
     git("add", "-A");
-    const result = hook(dir, ["-e", "console.log('SCOPE=' + process.env.BEADS_UI_TEST_SCOPE)"]);
+    const result = hook(dir, ["-e", "console.log('SCOPE=' + process.env.MAGIST_TEST_SCOPE)"]);
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /^SCOPE=commit$/m);
   });
@@ -229,7 +228,7 @@ setTimeout(() => appendFileSync(log, \`end \${name}\\n\`), 800);
     [undefined, 1],
     [2, 2],
   ]) {
-    test(`should run ${expected} package task(s) at a time when BEADS_UI_TEST_JOBS is ${jobs ?? "unset"}`, () => {
+    test(`should run ${expected} package task(s) at a time when MAGIST_TEST_JOBS is ${jobs ?? "unset"}`, () => {
       const { dir, log } = workspace();
       const result = run(process.execPath, turboCommand(), { cwd: dir, jobs });
       assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -250,7 +249,7 @@ setTimeout(() => appendFileSync(log, \`end \${name}\\n\`), 800);
     const { dir, log } = workspace();
     const result = run(process.execPath, turboCommand(), { cwd: dir, scope: "push" });
     assert.equal(result.status, 2);
-    assert.match(result.stderr, /BEADS_UI_TEST_SCOPE=push: expected commit, pr, or nothing/);
+    assert.match(result.stderr, /MAGIST_TEST_SCOPE=push: expected commit, pr, or nothing/);
     assert.equal(readFileSync(log, "utf8"), "");
   });
 
@@ -258,11 +257,11 @@ setTimeout(() => appendFileSync(log, \`end \${name}\\n\`), 800);
     const { dir, log } = workspace();
     const result = run(process.execPath, turboCommand(), { cwd: dir, jobs: 3 });
     assert.equal(result.status, 2);
-    assert.match(result.stderr, /BEADS_UI_TEST_JOBS=3: expected a whole number from 1 to 2/);
+    assert.match(result.stderr, /MAGIST_TEST_JOBS=3: expected a whole number from 1 to 2/);
     assert.equal(readFileSync(log, "utf8"), "");
   });
 
-  test("should hand BEADS_UI_TEST_JOBS and BEADS_UI_TEST_SCOPE to each package task under the repository's turbo.json", () => {
+  test("should hand MAGIST_TEST_JOBS and MAGIST_TEST_SCOPE to each package task under the repository's turbo.json", () => {
     const dir = fresh("turbo-env");
     const log = join(dir, "env.log");
     write(
@@ -280,7 +279,7 @@ setTimeout(() => appendFileSync(log, \`end \${name}\\n\`), 800);
       dir,
       "env.mjs",
       `import { appendFileSync } from "node:fs";
-appendFileSync(process.argv[2], \`JOBS=\${process.env.BEADS_UI_TEST_JOBS} SCOPE=\${process.env.BEADS_UI_TEST_SCOPE}\\n\`);
+appendFileSync(process.argv[2], \`JOBS=\${process.env.MAGIST_TEST_JOBS} SCOPE=\${process.env.MAGIST_TEST_SCOPE}\\n\`);
 `,
     );
     write(
@@ -295,7 +294,7 @@ appendFileSync(process.argv[2], \`JOBS=\${process.env.BEADS_UI_TEST_JOBS} SCOPE=
 });
 
 describe("which tasks npm test and the commit's test hook run", () => {
-  const MOD = "@sergeiwallace/beads-ui-plugin";
+  const MOD = "@sergeiwallace/magist-plugin";
   const rootScripts = () => JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).scripts;
 
   const planned = (name) => {
@@ -364,8 +363,8 @@ describe("which tasks npm test and the commit's test hook run", () => {
       "hold.mjs",
       `import { appendFileSync, readFileSync } from "node:fs";
 const [log, name, total] = process.argv.slice(2);
-const jobs = Number(process.env.BEADS_UI_TEST_JOBS ?? 1);
-appendFileSync(log, \`start \${name} \${process.env.BEADS_UI_TEST_JOBS}\\n\`);
+const jobs = Number(process.env.MAGIST_TEST_JOBS ?? 1);
+appendFileSync(log, \`start \${name} \${process.env.MAGIST_TEST_JOBS}\\n\`);
 const count = (word) => readFileSync(log, "utf8").split("\\n").filter((l) => l.startsWith(word)).length;
 const deadline = Date.now() + 60000;
 const end = () => appendFileSync(log, \`end \${name}\\n\`);
@@ -420,7 +419,7 @@ else setTimeout(end, 500);
       [undefined, 1],
       [2, 2],
     ]) {
-      test(`should run ${ran.join(", ")}, ${expected} at a time, when ${gate} runs with BEADS_UI_TEST_JOBS ${jobs ?? "unset"}`, () => {
+      test(`should run ${ran.join(", ")}, ${expected} at a time, when ${gate} runs with MAGIST_TEST_JOBS ${jobs ?? "unset"}`, () => {
         const log = join(fresh("turbo-gates-log"), "events.log");
         const dir = workspace(log, ran.length);
         const [file, args, env] = command(jobs);
@@ -447,7 +446,7 @@ else setTimeout(end, 500);
 });
 
 describe("the pre-push hook for the mod's loop and the script tests", () => {
-  const MOD = "@sergeiwallace/beads-ui-plugin";
+  const MOD = "@sergeiwallace/magist-plugin";
   const rootScripts = () => JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).scripts;
 
   function hookEntry() {
@@ -462,7 +461,7 @@ describe("the pre-push hook for the mod's loop and the script tests", () => {
   }
 
   test("should run the mod's loop and the script tests, and nothing else, at pre-push", () => {
-    assert.equal(hookEntry(), "env -u BEADS_UI_TEST_SCOPE npm run test:push");
+    assert.equal(hookEntry(), "env -u MAGIST_TEST_SCOPE npm run test:push");
     const [node, script, turbo, ...rest] = rootScripts()["test:push"].split(" ");
     assert.deepEqual([node, script, turbo], ["node", "scripts/test-jobs.mjs", "turbo"]);
     const result = run(
@@ -485,7 +484,7 @@ describe("the pre-push hook for the mod's loop and the script tests", () => {
     const dir = fresh("push");
     const log = join(dir, "ran.log");
     const step = (name, status) =>
-      `node -e "require('fs').appendFileSync('${log}', '${name} ' + process.env.BEADS_UI_TEST_SCOPE + ' ' + process.env.BEADS_UI_TEST_JOBS + '\\n'); process.exit(${status})"`;
+      `node -e "require('fs').appendFileSync('${log}', '${name} ' + process.env.MAGIST_TEST_SCOPE + ' ' + process.env.MAGIST_TEST_JOBS + '\\n'); process.exit(${status})"`;
     write(
       dir,
       "package.json",
@@ -521,8 +520,8 @@ describe("the pre-push hook for the mod's loop and the script tests", () => {
       env: {
         ...ENV,
         PATH: `${BIN}:${ENV.PATH}`,
-        BEADS_UI_TEST_SCOPE: "commit",
-        BEADS_UI_TEST_JOBS: "2",
+        MAGIST_TEST_SCOPE: "commit",
+        MAGIST_TEST_JOBS: "2",
       },
       encoding: "utf8",
     });
@@ -556,7 +555,7 @@ console.log(JSON.stringify(vitest.config.maxWorkers));
 await vitest.close();`;
   const CONFIGS = [
     "",
-    "plugins/beads-ui",
+    "plugins/magist",
     "packages/bd-node",
     "packages/mcp-server",
     "packages/sections",
@@ -573,7 +572,7 @@ await vitest.close();`;
       [undefined, 1],
       [2, 2],
     ]) {
-      test(`should give ${name} ${expected} worker(s) when BEADS_UI_TEST_JOBS is ${jobs ?? "unset"}`, () => {
+      test(`should give ${name} ${expected} worker(s) when MAGIST_TEST_JOBS is ${jobs ?? "unset"}`, () => {
         const result = maxWorkers(dir, jobs);
         assert.equal(result.status, 0, result.stderr);
         assert.equal(JSON.parse(result.stdout.trim().split("\n").at(-1)), expected);
@@ -581,10 +580,10 @@ await vitest.close();`;
     }
   }
 
-  test("should fail to load a config when BEADS_UI_TEST_JOBS is not a whole number", () => {
+  test("should fail to load a config when MAGIST_TEST_JOBS is not a whole number", () => {
     const result = maxWorkers("packages/bd-node", "two");
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /BEADS_UI_TEST_JOBS=two: expected a whole number from 1 to 2/);
+    assert.match(result.stderr, /MAGIST_TEST_JOBS=two: expected a whole number from 1 to 2/);
   });
 });
 
@@ -655,23 +654,23 @@ await vitest.close();`;
     write(
       bin,
       "test-gate",
-      '#!/bin/sh\necho "SCOPE=$(printenv BEADS_UI_TEST_SCOPE || echo unset)"\n',
+      '#!/bin/sh\necho "SCOPE=$(printenv MAGIST_TEST_SCOPE || echo unset)"\n',
     );
     execFileSync("chmod", ["+x", join(bin, "test-gate")]);
     const result = spawnSync("sh", ["-c", entry], {
-      env: { ...ENV, PATH: `${bin}:${ENV.PATH}`, BEADS_UI_TEST_SCOPE: "commit" },
+      env: { ...ENV, PATH: `${bin}:${ENV.PATH}`, MAGIST_TEST_SCOPE: "commit" },
       encoding: "utf8",
     });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout.trim(), "SCOPE=unset");
   });
 
-  test("should fail to load apps/web's config when BEADS_UI_TEST_SCOPE holds another value", () => {
+  test("should fail to load apps/web's config when MAGIST_TEST_SCOPE holds another value", () => {
     const result = run(process.execPath, ["--input-type=module", "-e", PROBE, WEB], {
       scope: "push",
     });
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /BEADS_UI_TEST_SCOPE=push: expected commit, pr, or nothing/);
+    assert.match(result.stderr, /MAGIST_TEST_SCOPE=push: expected commit, pr, or nothing/);
   });
 });
 
@@ -688,7 +687,7 @@ describe("Playwright's workers", () => {
     [undefined, 1],
     [2, 2],
   ]) {
-    test(`should run ${expected} worker(s) when BEADS_UI_TEST_JOBS is ${jobs ?? "unset"}`, () => {
+    test(`should run ${expected} worker(s) when MAGIST_TEST_JOBS is ${jobs ?? "unset"}`, () => {
       const install = spawnSync(process.execPath, [join(E2E, "check-install.mjs")], {
         encoding: "utf8",
       });
@@ -747,7 +746,7 @@ describe("broken", () => {
     [undefined, 1],
     [2, 2],
   ]) {
-    test(`should run ${expected} file(s) at a time when BEADS_UI_TEST_JOBS is ${jobs ?? "unset"}`, () => {
+    test(`should run ${expected} file(s) at a time when MAGIST_TEST_JOBS is ${jobs ?? "unset"}`, () => {
       const result = loop(held(), jobs);
       assert.equal(result.status, 0, result.stdout + result.stderr);
       assert.match(result.stdout, /^ 3 pass$/m);
@@ -774,7 +773,7 @@ describe("broken", () => {
   });
 
   describe("under the shared time scale", () => {
-    const KIT = readFileSync(join(ROOT, "plugins", "beads-ui", "hooks", "tests", "kit.ts"), "utf8");
+    const KIT = readFileSync(join(ROOT, "plugins", "magist", "hooks", "tests", "kit.ts"), "utf8");
     const OVER_ITS_TIMEOUT = `import { describe, expect } from "claude-code/testing";
 import { test } from "./tests/kit.js";
 describe("slow", () => {
@@ -787,7 +786,7 @@ describe("slow", () => {
     const scaledLoop = (dir, scale) =>
       spawnSync(process.execPath, [join(ROOT, "scripts", "plugin-test.mjs"), dir], {
         cwd: ROOT,
-        env: { ...ENV, BEADS_UI_TIME_SCALE: scale },
+        env: { ...ENV, MAGIST_TIME_SCALE: scale },
         encoding: "utf8",
       });
     const slow = () => mod({ "hooks/tests/kit.ts": KIT, "hooks/slow.test.ts": OVER_ITS_TIMEOUT });
@@ -807,7 +806,7 @@ describe("slow", () => {
     test("should refuse a scale that is not a positive number before any test runs", () => {
       const result = scaledLoop(slow(), "soon");
       assert.equal(result.status, 2);
-      assert.match(result.stderr, /BEADS_UI_TIME_SCALE=soon: expected a positive number/);
+      assert.match(result.stderr, /MAGIST_TIME_SCALE=soon: expected a positive number/);
       assert.doesNotMatch(result.stdout, /^run /m);
     });
   });
@@ -826,7 +825,7 @@ await vitest.close();`;
     "packages/mcp-server",
     "packages/sections",
     "packages/web-ui",
-    "plugins/beads-ui",
+    "plugins/magist",
   ]) {
     test(`should keep ${dir}'s module cache inside ${dir}`, () => {
       const result = run(process.execPath, ["--input-type=module", "-e", PROBE, join(ROOT, dir)], {

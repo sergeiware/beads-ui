@@ -18,13 +18,13 @@ import {
   type ReceiptInput,
   type ReceiptResult,
   type StoredDispatch,
-} from "@beads-ui/core";
+} from "@magist/core";
 import { checkSignedRecord } from "../envelope.ts";
 import { BodyStore, byCreation, checkCreate, errorCode, LineFile, Serial } from "./common.ts";
 
 export const INDEX_FILE = "queue-index.jsonl";
-export const CREATED_EVENT = "beads-ui.dispatch.created";
-export const ENTRY_EVENT = "beads-ui.dispatch.entry";
+export const CREATED_EVENT = "magist.dispatch.created";
+export const ENTRY_EVENT = "magist.dispatch.entry";
 
 /** The queue's prompt kinds (ai-core `PromptKind`) a dispatch kind is filed as. */
 export const QUEUE_PROMPT_KIND: Readonly<Record<DispatchKind, string>> = {
@@ -36,7 +36,7 @@ export const QUEUE_PROMPT_KIND: Readonly<Record<DispatchKind, string>> = {
 
 /** The prompt row's text: where the dispatch is, never what it says. */
 export const pointerText = (record: DispatchRecord): string =>
-  `beads-ui dispatch ${record.id} for ${record.task.repo}/${record.task.id}: fetch it through ` +
+  `magist dispatch ${record.id} for ${record.task.repo}/${record.task.id}: fetch it through ` +
   "the receiver API and verify its envelope before acting.";
 
 interface IndexLine {

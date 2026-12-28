@@ -1,4 +1,4 @@
-import type { Comment, Issue, ReviewQueueEntry } from "@beads-ui/core";
+import type { Comment, Issue, ReviewQueueEntry } from "@magist/core";
 import type { Skill } from "../composer/skills.ts";
 import type { DispatchStatus, DispatchSummary, SendOptions } from "../composer/types.ts";
 

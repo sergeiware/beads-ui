@@ -11,7 +11,7 @@ test("should serve the web app on a local port and show the Board within 10 seco
 }) => {
   test.skip(isMobile, "the command is measured once, at 1280 px");
   const store = await createStore("run");
-  const configHome = await mkdtemp(join(tmpdir(), "beads-ui-e2e-config-"));
+  const configHome = await mkdtemp(join(tmpdir(), "magist-e2e-config-"));
   const id = await store.create("Served card");
   const started = Date.now();
   const served = await serve(store.dir, configHome);

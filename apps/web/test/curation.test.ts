@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { curationShown, type Issue } from "@beads-ui/core";
+import { curationShown, type Issue } from "@magist/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type RunningServer, startServer } from "../server/server.ts";
 import {
@@ -33,7 +33,7 @@ beforeAll(async () => {
   );
   clientDir = join(env.configHome, "client");
   await mkdir(clientDir);
-  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>beads-ui client</title>");
+  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>magist client</title>");
   server = await startServer({ repoRoot: store.dir, port: 0, clientDir, configEnv: env.configEnv });
 });
 

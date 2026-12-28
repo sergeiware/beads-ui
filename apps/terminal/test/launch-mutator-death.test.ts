@@ -140,7 +140,7 @@ sys.stdout.buffer.write(result.stdout);sys.stderr.buffer.write(result.stderr);sy
     const binding = createHash("sha256")
       .update(JSON.stringify([identity, dir, "holder-test"]))
       .digest("hex");
-    const lock = join(tmpdir(), `beads-ui-companion-${process.getuid?.()}`, `${binding}.lock`);
+    const lock = join(tmpdir(), `magist-companion-${process.getuid?.()}`, `${binding}.lock`);
     await waitFor(async () =>
       exec("flock", ["-n", lock, "true"], { timeout: 2000 }).then(
         () => true,
@@ -148,7 +148,7 @@ sys.stdout.buffer.write(result.stdout);sys.stderr.buffer.write(result.stderr);sy
       ),
     );
     expect(await tmux("display-message", "-p", "-t", firstPane ?? "", "#{pane_dead}")).toBe("0");
-    expect(await tmux("display-message", "-p", "-t", firstPane ?? "", "#{@beads_ui_binding}")).toBe(
+    expect(await tmux("display-message", "-p", "-t", firstPane ?? "", "#{@magist_binding}")).toBe(
       "",
     );
     const result = await exec(process.execPath, args, { env, timeout: 10_000 });
@@ -157,7 +157,7 @@ sys.stdout.buffer.write(result.stdout);sys.stderr.buffer.write(result.stderr);sy
       "-t",
       "test",
       "-F",
-      "#{pane_id}\t#{@beads_ui_binding}",
+      "#{pane_id}\t#{@magist_binding}",
     );
     const bindings = new Map(
       ownership.split("\n").map((line) => {

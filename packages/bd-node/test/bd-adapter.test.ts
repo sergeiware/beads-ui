@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { boardReadArgvs, createArgv, type Issue, moveArgv } from "@beads-ui/core";
+import { boardReadArgvs, createArgv, type Issue, moveArgv } from "@magist/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { PR_SCOPE, testScope } from "../../../scripts/test-jobs.mjs";
 import { BD_INSTALL_PAGE, type BdResult, createBdClient, type StaleWrite } from "../src/index.ts";

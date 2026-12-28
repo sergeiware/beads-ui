@@ -11,7 +11,7 @@ import {
   type ReviewQueueState,
   reduceReviewQueue,
   taskEntry,
-} from "@beads-ui/core";
+} from "@magist/core";
 import { render } from "@testing-library/react";
 import { useState } from "react";
 import { vi } from "vitest";

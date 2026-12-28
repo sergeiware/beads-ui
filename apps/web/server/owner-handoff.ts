@@ -1,8 +1,8 @@
 import { execFile } from "node:child_process";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { DispatchTarget, Issue, TomlTable, TomlValue } from "@beads-ui/core";
-import { parseToml } from "@beads-ui/core";
+import type { DispatchTarget, Issue, TomlTable, TomlValue } from "@magist/core";
+import { parseToml } from "@magist/core";
 import { readUserConfig } from "./config.ts";
 import {
   type DispatchSummaryBody,
@@ -221,7 +221,7 @@ export async function sendGitInboxHandoff(
       "--to",
       address(handoff.receiver),
       "--re",
-      `beads-ui handoff ${id}`,
+      `magist handoff ${id}`,
       "--body",
       handoffPointer(store.repository, id, address(handoff.holder), address(handoff.receiver)),
       "--action",
@@ -271,7 +271,7 @@ export interface ClaimedChange {
 
 /** The pointer a git-inbox handoff carries: which task, from whom, to whom; never a prompt. */
 export const handoffPointer = (repo: string, id: string, holder: string, receiver: string) =>
-  `beads-ui handoff of ${id} in ${repo} from ${holder}, which is not running, to ${receiver}`;
+  `magist handoff of ${id} in ${repo} from ${holder}, which is not running, to ${receiver}`;
 
 /** T-W2.2 for a claimed task: a handoff request, a git-inbox action, or nothing with a retry. */
 export async function claimedOwnerChange(

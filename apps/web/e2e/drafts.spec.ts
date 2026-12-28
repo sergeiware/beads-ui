@@ -23,10 +23,7 @@ test("should list a drafted MCP prompt under Drafts and send it only when the us
   });
   try {
     const token = (
-      await readFile(
-        join(String(served.env.XDG_STATE_HOME), "beads-ui", "web", "mcp-token"),
-        "utf8",
-      )
+      await readFile(join(String(served.env.XDG_STATE_HOME), "magist", "web", "mcp-token"), "utf8")
     ).trim();
     const drafted = await fetch(new URL("api/mcp/v1/drafts", served.url), {
       method: "POST",

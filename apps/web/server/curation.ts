@@ -12,7 +12,7 @@ import {
   type Issue,
   validCloseReason,
   withSuggestions,
-} from "@beads-ui/core";
+} from "@magist/core";
 import { readSuggestions } from "./curation-suggestions.ts";
 import type { OpenStore } from "./registry.ts";
 import {

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
-import { TOKENS } from "@beads-ui/core";
+import { TOKENS } from "@magist/core";
 import { describe, expect, it } from "vitest";
 import { tokenProperty } from "../src/index.ts";
 

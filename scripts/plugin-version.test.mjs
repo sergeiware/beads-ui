@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "plugin-version.mjs");
 const POLICY = readFileSync(join(dirname(SCRIPT), "..", "plugin-release.json"), "utf8");
-const MANIFEST = "plugins/beads-ui/.claude-plugin/plugin.json";
+const MANIFEST = "plugins/magist/.claude-plugin/plugin.json";
 const scratch = mkdtempSync(join(tmpdir(), "plugin-version-test-"));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
@@ -52,8 +52,8 @@ function repo(version = "0.1.1") {
   git(work, "checkout", "-q", "-b", "main");
   commit(work, "chore: seed", {
     "plugin-release.json": POLICY,
-    [MANIFEST]: `{\n  "name": "beads-ui",\n  "version": "${version}"\n}\n`,
-    "plugins/beads-ui/hooks/pane.ts": "export const a = 1;\n",
+    [MANIFEST]: `{\n  "name": "magist",\n  "version": "${version}"\n}\n`,
+    "plugins/magist/hooks/pane.ts": "export const a = 1;\n",
     "README.md": "readme\n",
   });
   git(work, "push", "-q", "origin", "main");
@@ -77,21 +77,21 @@ function version(cwd, ref = "HEAD") {
 test("a fix to shipped plugin code cannot be pushed at main's version, and pre-push raises it by a patch", () => {
   const cwd = repo();
   commit(cwd, "fix(mod): stream bd list", {
-    "plugins/beads-ui/hooks/pane.ts": "export const a = 2;\n",
+    "plugins/magist/hooks/pane.ts": "export const a = 2;\n",
   });
   assert.equal(run(cwd, "check").status, 1);
   const push = run(cwd, "pre-push");
   assert.equal(push.status, 1, push.out);
-  assert.match(push.out, /raised beads-ui 0\.1\.2 in a new commit/);
+  assert.match(push.out, /raised magist 0\.1\.2 in a new commit/);
   assert.equal(version(cwd), "0.1.2");
-  assert.match(git(cwd, "log", "-1", "--format=%s"), /^chore\(release\): beads-ui 0\.1\.2$/);
+  assert.match(git(cwd, "log", "-1", "--format=%s"), /^chore\(release\): magist 0\.1\.2$/);
   assert.equal(run(cwd, "pre-push").status, 0);
 });
 
 test("a feat branch is raised by a minor", () => {
   const cwd = repo();
   commit(cwd, "feat(mod): sprints lane", {
-    "plugins/beads-ui/hooks/pane.ts": "export const a = 3;\n",
+    "plugins/magist/hooks/pane.ts": "export const a = 3;\n",
   });
   assert.equal(run(cwd, "pre-push").status, 1);
   assert.equal(version(cwd), "0.2.0");
@@ -99,10 +99,10 @@ test("a feat branch is raised by a minor", () => {
 
 test("a patch bump is not enough once a feat lands, and the bump recomputes from main", () => {
   const cwd = repo();
-  commit(cwd, "fix: one", { "plugins/beads-ui/hooks/pane.ts": "export const a = 4;\n" });
+  commit(cwd, "fix: one", { "plugins/magist/hooks/pane.ts": "export const a = 4;\n" });
   run(cwd, "pre-push");
   assert.equal(version(cwd), "0.1.2");
-  commit(cwd, "feat: two", { "plugins/beads-ui/hooks/pane.ts": "export const a = 5;\n" });
+  commit(cwd, "feat: two", { "plugins/magist/hooks/pane.ts": "export const a = 5;\n" });
   const check = run(cwd, "check");
   assert.equal(check.status, 1);
   assert.match(check.out, /call for a minor bump/);
@@ -112,7 +112,7 @@ test("a patch bump is not enough once a feat lands, and the bump recomputes from
 
 test("a squash title of type feat raises the requirement to minor", () => {
   const cwd = repo();
-  commit(cwd, "fix: x", { "plugins/beads-ui/hooks/pane.ts": "export const a = 6;\n" });
+  commit(cwd, "fix: x", { "plugins/magist/hooks/pane.ts": "export const a = 6;\n" });
   run(cwd, "pre-push");
   assert.equal(run(cwd, "check").status, 0);
   assert.equal(run(cwd, "check", "--title", "feat(mod): new lane").status, 1);
@@ -121,9 +121,9 @@ test("a squash title of type feat raises the requirement to minor", () => {
 test("test-only, doc-only and unshipped changes need no bump", () => {
   const cwd = repo();
   commit(cwd, "test: more", {
-    "plugins/beads-ui/hooks/pane.test.ts": "x\n",
-    "plugins/beads-ui/hooks/tests/kit.ts": "x\n",
-    "plugins/beads-ui/core/test/fixture.json": "{}\n",
+    "plugins/magist/hooks/pane.test.ts": "x\n",
+    "plugins/magist/hooks/tests/kit.ts": "x\n",
+    "plugins/magist/core/test/fixture.json": "{}\n",
     "README.md": "more\n",
   });
   const push = run(cwd, "pre-push");
@@ -135,7 +135,7 @@ test("test-only, doc-only and unshipped changes need no bump", () => {
 test("a breaking change is refused and nothing is committed, without Sergei's approval", () => {
   const cwd = repo();
   commit(cwd, "feat(mod)!: new config shape", {
-    "plugins/beads-ui/hooks/pane.ts": "export const a = 7;\n",
+    "plugins/magist/hooks/pane.ts": "export const a = 7;\n",
   });
   const before = git(cwd, "rev-parse", "HEAD");
   const push = run(cwd, "pre-push");
@@ -147,8 +147,8 @@ test("a breaking change is refused and nothing is committed, without Sergei's ap
 test("a hand-made major bump is refused without the trailer and accepted with it", () => {
   const cwd = repo();
   commit(cwd, "fix: x", {
-    "plugins/beads-ui/hooks/pane.ts": "export const a = 8;\n",
-    [MANIFEST]: '{\n  "name": "beads-ui",\n  "version": "1.0.0"\n}\n',
+    "plugins/magist/hooks/pane.ts": "export const a = 8;\n",
+    [MANIFEST]: '{\n  "name": "magist",\n  "version": "1.0.0"\n}\n',
   });
   assert.match(run(cwd, "check").out, /is a major bump/);
   git(
@@ -165,8 +165,8 @@ test("a hand-made major bump is refused without the trailer and accepted with it
 test("a version raised past main's by the right level passes as it is", () => {
   const cwd = repo();
   commit(cwd, "fix: x", {
-    "plugins/beads-ui/hooks/pane.ts": "export const a = 9;\n",
-    [MANIFEST]: '{\n  "name": "beads-ui",\n  "version": "0.1.2"\n}\n',
+    "plugins/magist/hooks/pane.ts": "export const a = 9;\n",
+    [MANIFEST]: '{\n  "name": "magist",\n  "version": "0.1.2"\n}\n',
   });
   const before = git(cwd, "rev-parse", "HEAD");
   assert.equal(run(cwd, "pre-push").status, 0);
@@ -176,7 +176,7 @@ test("a version raised past main's by the right level passes as it is", () => {
 test("a feat that touches no shipped file does not raise the plugin's bump to minor", () => {
   const cwd = repo();
   commit(cwd, "feat(release): repository tooling", { "scripts/tool.mjs": "x\n" });
-  commit(cwd, "fix(mod): one", { "plugins/beads-ui/hooks/pane.ts": "export const a = 10;\n" });
+  commit(cwd, "fix(mod): one", { "plugins/magist/hooks/pane.ts": "export const a = 10;\n" });
   assert.equal(run(cwd, "pre-push").status, 1);
   assert.equal(version(cwd), "0.1.2");
 });

@@ -19,11 +19,11 @@ it("shows a missing configured package as unverified", async () => {
   const slot = Math.floor(Date.parse(at) / 900_000) * 900;
   const writeReading = (reading: unknown) =>
     writeFile(
-      join(host.configHome, "beads-ui", "readings.jsonl"),
+      join(host.configHome, "magist", "readings.jsonl"),
       `${JSON.stringify({ outcome: "item-1", host: "host-a", measure: "chassis", target: "target", at, status: "unmeasured", met: null, value: reading, config_fingerprint: fingerprint, slot_key: `item-1/host-a/${fingerprint}/${slot}` })}\n`,
     );
   try {
-    await writeFile(join(host.configHome, "beads-ui", "ranked.toml"), definitions);
+    await writeFile(join(host.configHome, "magist", "ranked.toml"), definitions);
     await writeReading("not on PyPI");
     await host.write(
       hostConfig({

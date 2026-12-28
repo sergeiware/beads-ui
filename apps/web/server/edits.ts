@@ -7,7 +7,7 @@ import {
   SPRINT_LABEL_PREFIX,
   sprintLabelsOf,
   sprintSelectionText,
-} from "@beads-ui/core";
+} from "@magist/core";
 import { filterAllowed } from "./allowlist.ts";
 import { ownerOf, readDispatchSettings, writeDispatch } from "./dispatch.ts";
 import {
@@ -46,7 +46,7 @@ function isIn(issue: Issue, from: string): boolean {
 }
 
 /**
- * Moves an issue between the backlog and a sprint (D-5 of the beads-ui design: a sprint's members
+ * Moves an issue between the backlog and a sprint (D-5 of the magist design: a sprint's members
  * carry its `sprint:<name>` label). The issue's other sprint labels go, so it sits in one place.
  * Body: `to` and `from` (`backlog` or `sprint:<name>`) and `shown`, the drawn status; an issue
  * whose status or membership moved since is stale and nothing is written.

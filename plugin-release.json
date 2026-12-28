@@ -4,10 +4,10 @@
   "majorApprovalTrailer": "Semver-major-approved-by: Sergei",
   "plugins": [
     {
-      "name": "beads-ui",
-      "manifest": "plugins/beads-ui/.claude-plugin/plugin.json",
-      "paths": ["plugins/beads-ui/"],
-      "ignore": ["*.test.ts", "*/test/*", "*/tests/*", "plugins/beads-ui/vitest.config.ts"]
+      "name": "magist",
+      "manifest": "plugins/magist/.claude-plugin/plugin.json",
+      "paths": ["plugins/magist/"],
+      "ignore": ["*.test.ts", "*/test/*", "*/tests/*", "plugins/magist/vitest.config.ts"]
     }
   ]
 }

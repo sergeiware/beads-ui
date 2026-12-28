@@ -6,12 +6,12 @@ import {
   type QueueParseResult,
   type QueueSession,
   type QueueTask,
-} from "@beads-ui/core";
+} from "@magist/core";
 
 /** How long one call to the work queue may take; it answers on loopback in milliseconds. */
 export const QUEUE_TIMEOUT_MS = 5_000;
 /** The actor a status change requested through the queue names. */
-export const QUEUE_ACTOR = "beads-ui-web";
+export const QUEUE_ACTOR = "magist-web";
 /** How many task details the Sessions view reads at once for claim times. */
 const DETAIL_CONCURRENCY = 8;
 
@@ -100,7 +100,7 @@ export class QueueClient {
       failure: {
         kind: "failed",
         source,
-        message: `the work queue returned a row beads-ui could not read at ${parsed.error.path}: ${parsed.error.message}`,
+        message: `the work queue returned a row magist could not read at ${parsed.error.path}: ${parsed.error.message}`,
       },
     };
   }

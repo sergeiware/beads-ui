@@ -20,7 +20,7 @@ const PREFIX = "sections-v";
 const FIRST = [0, 1, 0];
 const SOURCE = "Source-commit: ";
 /** What the package is built from. */
-const PATHS = ["packages/sections", "packages/web-ui/src", "plugins/beads-ui/core/src"];
+const PATHS = ["packages/sections", "packages/web-ui/src", "plugins/magist/core/src"];
 
 const dist = resolve(process.argv[2] ?? "dist");
 const remote = process.argv[3] ?? "origin";

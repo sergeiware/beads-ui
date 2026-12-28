@@ -30,7 +30,7 @@ const hostState = async () => ({
 });
 
 beforeAll(async () => {
-  host = await mkdtemp(join(tmpdir(), "beads-ui-web-git-host-"));
+  host = await mkdtemp(join(tmpdir(), "magist-web-git-host-"));
   await exec("git", ["init", "-q", host], { env: cleanEnv() });
   await exec("bd", ["init", "--non-interactive", "--skip-hooks", "-p", "host"], {
     cwd: host,
@@ -77,7 +77,7 @@ describe("a store made while a git hook's repository variables are set", () => {
   it("should make a git repository store in its own directory, and leave the hook's repository untouched", async () => {
     process.env.GIT_DIR = join(host, ".git");
     process.env.GIT_INDEX_FILE = join(host, ".git", "index");
-    const dir = await mkdtemp(join(tmpdir(), "beads-ui-web-git-repo-store-"));
+    const dir = await mkdtemp(join(tmpdir(), "magist-web-git-repo-store-"));
     made.push(dir);
     const store = await repoStore(join(dir, "repo"), { prefix: "hookrepo" });
     expect(await store.create("Made under a hook")).toMatch(/^hookrepo-/);

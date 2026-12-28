@@ -6,7 +6,7 @@ import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { declarationPath, liveClientDefines } from "./server/declaration.ts";
 
-const coreSrc = fileURLToPath(new URL("../../plugins/beads-ui/core/src/", import.meta.url));
+const coreSrc = fileURLToPath(new URL("../../plugins/magist/core/src/", import.meta.url));
 const clientSrc = fileURLToPath(new URL("./client/", import.meta.url));
 const ganttCss = fileURLToPath(new URL("frappe-gantt.css", import.meta.resolve("frappe-gantt")));
 const member = memberConfig({
@@ -31,8 +31,8 @@ export default defineConfig({
   },
   resolve: {
     alias: [
-      { find: /^@beads-ui\/core$/, replacement: `${coreSrc}index.ts` },
-      { find: /^@beads-ui\/core\/(.*)$/, replacement: `${coreSrc}$1` },
+      { find: /^@magist\/core$/, replacement: `${coreSrc}index.ts` },
+      { find: /^@magist\/core\/(.*)$/, replacement: `${coreSrc}$1` },
       { find: /^frappe-gantt\/frappe-gantt\.css$/, replacement: ganttCss },
       { find: /^@\/(.*)$/, replacement: `${clientSrc}$1` },
     ],

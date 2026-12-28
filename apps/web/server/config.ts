@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import {
-  type BeadsUiConfig,
   configCandidates,
+  type MagistConfig,
   parseToml,
   resolveAnalytics,
   resolveConfig,
@@ -12,7 +12,7 @@ import {
   stateDirOf,
   userConfigPath,
   WEB_RANK_DEFAULT,
-} from "@beads-ui/core";
+} from "@magist/core";
 import { DEFAULT_QUEUE_WAIT_SECONDS } from "./bd-queue.ts";
 import { DEFAULT_BD_CALL_TIMEOUT_SECONDS } from "./bd-timeout.ts";
 
@@ -22,7 +22,7 @@ export const DEFAULT_PORT = 4810;
 export const DEFAULT_PROBE_TIMEOUT_SECONDS = 60;
 export const DEFAULT_PROBE_INTERVAL_SECONDS = 1;
 
-export interface WebConfig extends BeadsUiConfig {
+export interface WebConfig extends MagistConfig {
   /** `[web] host`, when the file sets one; only loopback addresses are accepted. */
   host?: string;
   /** `[web] port`, when the file sets one. */
@@ -71,14 +71,14 @@ export interface ConfigEnv {
   home?: string | undefined;
 }
 
-/** The user's own `beads-ui.toml`, the only file the host's `[auth]` and `[hosts]` come from. */
+/** The user's own `magist.toml`, the only file the host's `[auth]` and `[hosts]` come from. */
 export type UserConfigFile =
   | { kind: "file"; path: string; text: string }
   | { kind: "error"; path: string; message: string }
   | { kind: "none" };
 
 /**
- * Reads the user's `beads-ui.toml` (userConfigPath), never the repository's: a repository's own
+ * Reads the user's `magist.toml` (userConfigPath), never the repository's: a repository's own
  * file must not widen what the host accepts or shows, as `[sync]` is read from it alone.
  */
 export async function readUserConfig(env: ConfigEnv): Promise<UserConfigFile> {
@@ -92,7 +92,7 @@ export async function readUserConfig(env: ConfigEnv): Promise<UserConfigFile> {
   }
 }
 
-/** The web server's state directory: `web/` in the host's beads-ui state directory. */
+/** The web server's state directory: `web/` in the host's magist state directory. */
 export function serverStateDir(env: ConfigEnv): string | undefined {
   const dir = stateDirOf({ xdgStateHome: env.xdgStateHome, home: env.home });
   return dir === undefined ? undefined : `${dir}/web`;
@@ -110,7 +110,7 @@ async function firstFile(paths: readonly string[]): Promise<[string, string] | u
 }
 
 /**
- * The web app's settings, read again on every call: the repository's `beads-ui.toml`, else the
+ * The web app's settings, read again on every call: the repository's `magist.toml`, else the
  * user's (configCandidates). A file that cannot be parsed gives the defaults and says so.
  * `[queue]` comes from the user's file alone, as `[hosts]` does: the work queue it names takes
  * this host's status writes and shows its sessions, which a repository's file must not redirect.
@@ -229,7 +229,7 @@ function resolveWebSeconds(
   return { seconds: value, problems };
 }
 
-/** The `beads-ui.toml` table of the owner picker's handoff rule (web app design T-W1.0). */
+/** The `magist.toml` table of the owner picker's handoff rule (web app design T-W1.0). */
 export const HANDOFF_TABLE = "handoff";
 
 /** `[handoff] receivers`: a list of session-name patterns, or nothing when unset. */

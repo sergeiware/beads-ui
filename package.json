@@ -1,5 +1,5 @@
 {
-  "name": "beads-ui-monorepo",
+  "name": "magist-monorepo",
   "private": true,
   "type": "module",
   "packageManager": "npm@11.19.0",

@@ -1,5 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { validCloseReason } from "@beads-ui/core";
+import { validCloseReason } from "@magist/core";
 import { useState } from "react";
 
 interface CloseIssueDialogProps {

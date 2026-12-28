@@ -2,10 +2,10 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-export const TEST_JOBS_VAR = "BEADS_UI_TEST_JOBS";
+export const TEST_JOBS_VAR = "MAGIST_TEST_JOBS";
 export const DEFAULT_TEST_JOBS = 1;
 export const MAX_TEST_JOBS = 2;
-export const TEST_SCOPE_VAR = "BEADS_UI_TEST_SCOPE";
+export const TEST_SCOPE_VAR = "MAGIST_TEST_SCOPE";
 export const COMMIT_SCOPE = "commit";
 export const PR_SCOPE = "pr";
 

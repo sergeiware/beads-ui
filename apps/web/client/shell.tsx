@@ -84,10 +84,9 @@ export interface StoreChoice {
   onChange: (store: string | undefined) => void;
 }
 
-export const REFRESH_EVENT = "beads-ui:refresh";
+export const REFRESH_EVENT = "magist:refresh";
 
-const USAGE_GUIDE =
-  "https://github.com/sergeiwallace/beads-ui/blob/main/docs/procedures/web-run.md";
+const USAGE_GUIDE = "https://github.com/sergeiwallace/magist/blob/main/docs/procedures/web-run.md";
 
 const HEADING_WAIT_MS = 10_000;
 
@@ -205,7 +204,7 @@ export function AppSidebar({
           <div className="flex h-8 items-center gap-2 px-1.5 font-semibold">
             <img src="./favicon.svg" alt="" className="size-5 shrink-0" />
             <span className="min-w-0 flex-1 truncate group-data-[collapsible=icon]:hidden">
-              beads-ui
+              magist
             </span>
             <SidebarPin className="in-data-[mobile=true]:hidden" />
           </div>

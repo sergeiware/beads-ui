@@ -189,4 +189,4 @@ export function registerBeadsTools(server: McpServer, web: WebClient): void {
   );
 }
 
-import { DEFAULT_CLOSE_REASON_CLASSES } from "@beads-ui/core";
+import { DEFAULT_CLOSE_REASON_CLASSES } from "@magist/core";

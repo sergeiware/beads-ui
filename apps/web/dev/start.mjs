@@ -9,7 +9,7 @@ import { createServer } from "vite";
 
 const USAGE = `usage: node apps/web/dev/start.mjs [-p|--port <n>] [-s|--store <dir>]
   -p, --port   the page's port (default 5317)
-  -s, --store  serve the Beads store of <dir> with your own beads-ui.toml;
+  -s, --store  serve the Beads store of <dir> with your own magist.toml;
                without it, a throwaway demo store under the temp directory`;
 
 const { values } = parseArgs({
@@ -27,8 +27,8 @@ const port = Number(values.port);
 const webDir = fileURLToPath(new URL("..", import.meta.url));
 
 function demoStore() {
-  const root = join(tmpdir(), `beads-ui-dev-${userInfo().username}`);
-  const dir = join(root, "beads-ui-demo");
+  const root = join(tmpdir(), `magist-dev-${userInfo().username}`);
+  const dir = join(root, "magist-demo");
   const home = join(root, "home");
   const config = join(root, "config");
   const env = Object.fromEntries(
@@ -39,7 +39,7 @@ function demoStore() {
     XDG_CONFIG_HOME: config,
     XDG_STATE_HOME: join(root, "state"),
   });
-  for (const path of [dir, home, join(config, "beads-ui")]) mkdirSync(path, { recursive: true });
+  for (const path of [dir, home, join(config, "magist")]) mkdirSync(path, { recursive: true });
   const bd = (...args) => execFileSync("bd", args, { cwd: dir, env, stdio: "ignore" });
   if (!existsSync(join(dir, ".beads"))) {
     bd("init", "--non-interactive", "--skip-hooks", "-p", "demo");
@@ -49,7 +49,7 @@ function demoStore() {
   }
   const origins = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
   writeFileSync(
-    join(config, "beads-ui", "beads-ui.toml"),
+    join(config, "magist", "magist.toml"),
     `[hosts]
 allow_repos = ["${basename(dir)}"]
 
@@ -84,7 +84,7 @@ const api = spawn(
   ["--watch", "--watch-preserve-output", join(webDir, "dev", "api.mjs")],
   {
     cwd: store.cwd,
-    env: { ...store.env, BEADS_UI_DEV_API_PORT: String(apiPort) },
+    env: { ...store.env, MAGIST_DEV_API_PORT: String(apiPort) },
     stdio: "inherit",
   },
 );
@@ -97,7 +97,7 @@ const vite = await createServer({
   publicDir: join(webDir, "icons"),
   plugins: [
     {
-      name: "beads-ui:dev-without-csp",
+      name: "magist:dev-without-csp",
       transformIndexHtml: {
         order: "pre",
         handler: (html) => html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, ""),
@@ -121,4 +121,4 @@ process.once("SIGINT", () => stop(0));
 process.once("SIGTERM", () => stop(0));
 api.once("exit", (code) => stop(code ?? 1));
 await vite.listen();
-process.stdout.write(`beads-ui dev: http://127.0.0.1:${port}/ (store ${store.cwd})\n`);
+process.stdout.write(`magist dev: http://127.0.0.1:${port}/ (store ${store.cwd})\n`);

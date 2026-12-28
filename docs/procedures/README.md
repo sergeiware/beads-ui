@@ -17,6 +17,6 @@ Repeatable workflows, operational how-tos, and development processes.
 
 | File | Description |
 |------|-------------|
-| [mcp-app-install.md](mcp-app-install.md) | Register the beads-ui MCP server in Claude Code or Claude Desktop, what it reads, and its task and dispatch tools |
-| [mod-install.md](mod-install.md) | Load or install the beads-ui Claude Code mod, its keys, quick-add grammar, configuration defaults and how to report a bug |
+| [mcp-app-install.md](mcp-app-install.md) | Register the magist MCP server in Claude Code or Claude Desktop, what it reads, and its task and dispatch tools |
+| [mod-install.md](mod-install.md) | Load or install the magist Claude Code mod, its keys, quick-add grammar, configuration defaults and how to report a bug |
 | [web-run.md](web-run.md) | Run the web app locally with one command, its views, configuration, API routes and tests |

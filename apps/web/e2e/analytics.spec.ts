@@ -64,7 +64,7 @@ test.describe("Analytics", () => {
     app,
     page,
   }) => {
-    const dir = await mkdtemp(join(tmpdir(), "beads-ui-e2e-cost-"));
+    const dir = await mkdtemp(join(tmpdir(), "magist-e2e-cost-"));
     try {
       const id = await app.store.create("Closed by a session");
       await app.store.bd("close", id, "--session", "session-e2e", "--reason", "done: e2e fixture");
@@ -104,7 +104,7 @@ test.describe("Analytics", () => {
       };
       await writeFile(join(dir, "metrics.jsonl"), `${JSON.stringify(line)}\n`);
       await writeFile(
-        join(app.store.dir, "beads-ui.toml"),
+        join(app.store.dir, "magist.toml"),
         `[analytics]\ncost_export = "${join(dir, "metrics.jsonl")}"\n`,
       );
 

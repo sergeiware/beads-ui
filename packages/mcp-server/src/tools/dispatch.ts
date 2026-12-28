@@ -5,7 +5,7 @@ import * as z from "zod";
 import type { WebClient } from "../web.ts";
 import { ok, refusal, textResult } from "./result.ts";
 
-export const BOARD_URI = "ui://beads-ui/board";
+export const BOARD_URI = "ui://magist/board";
 export const DRAFT_TOOL = "beads_dispatch";
 export const SEND_TOOL = "beads_dispatch_send";
 export const CONFIRM_TOOL = "beads_dispatch_confirm";
@@ -53,7 +53,7 @@ export function registerDispatchTools(server: McpServer, web: WebClient): Dispat
     {
       title: "Draft a session prompt",
       description:
-        "Drafts a prompt for the session that owns a task. Nothing is sent: the user confirms the draft in the beads-ui MCP App or in the web app. Returns the draft id.",
+        "Drafts a prompt for the session that owns a task. Nothing is sent: the user confirms the draft in the magist MCP App or in the web app. Returns the draft id.",
       inputSchema: z.object(task),
     },
     async (args) => {
@@ -61,7 +61,7 @@ export function registerDispatchTools(server: McpServer, web: WebClient): Dispat
       if (!ok(reply)) return refusal(DRAFT_TOOL, reply);
       const body = (reply.body as { draft: DraftBody }).draft;
       return textResult(
-        `draft ${body.id}: nothing was sent. The user confirms it in the beads-ui MCP App, or in the web app's Review view under Drafts.`,
+        `draft ${body.id}: nothing was sent. The user confirms it in the magist MCP App, or in the web app's Review view under Drafts.`,
         { draft: body },
       );
     },

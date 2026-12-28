@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 import { AuthRefused, loadAuth, parseReceiverMap, replaceCredential, sha256Hex } from "./auth.ts";
 import type { ConfigEnv } from "./config.ts";
 
-export const ADMIN_USAGE = `       beads-ui-web issue-receiver-token <host>
+export const ADMIN_USAGE = `       magist-web issue-receiver-token <host>
 
   issue-receiver-token  issue <host>'s receiver token, printed once; it replaces any earlier one`;
 
@@ -35,12 +35,12 @@ export async function issueReceiverToken(argv: readonly string[], env: ConfigEnv
     await replaceCredential(settings.receiverToken, `${JSON.stringify(map, null, 2)}\n`);
     process.stdout.write(`${token}\n`);
     process.stderr.write(
-      `beads-ui web: ${host}'s receiver token, shown once; it replaces any earlier one for ${host}\n`,
+      `magist web: ${host}'s receiver token, shown once; it replaces any earlier one for ${host}\n`,
     );
     return 0;
   } catch (error) {
     if (error instanceof AuthRefused || error instanceof CommandFailed) {
-      process.stderr.write(`beads-ui web: ${error.message}\n`);
+      process.stderr.write(`magist web: ${error.message}\n`);
       return 1;
     }
     throw error;

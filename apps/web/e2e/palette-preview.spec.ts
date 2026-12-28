@@ -23,7 +23,7 @@ test("should keep the current palette by default and remember a chosen preview a
   const root = page.locator("html");
   await expect(page.getByRole("link", { name: "Appearance sample" })).toBeVisible();
   await expect(root).not.toHaveAttribute("data-palette");
-  if (process.env.BEADS_UI_PALETTE_CAPTURES !== undefined) {
+  if (process.env.MAGIST_PALETTE_CAPTURES !== undefined) {
     for (const colorScheme of schemes) {
       await page.emulateMedia({ colorScheme });
       showContrast("current", colorScheme, await measureContrast(page));
@@ -72,7 +72,7 @@ function previewTest(title: string, name: string, id: string) {
     await openAppearance(page);
     await paletteChoice(page, name).click();
     await expect(page.locator("html")).toHaveAttribute("data-palette", id);
-    const capture = process.env.BEADS_UI_PALETTE_CAPTURES;
+    const capture = process.env.MAGIST_PALETTE_CAPTURES;
 
     for (const colorScheme of schemes) {
       await page.emulateMedia({ colorScheme });

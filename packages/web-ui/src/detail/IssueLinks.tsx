@@ -1,4 +1,4 @@
-import type { Dependency } from "@beads-ui/core";
+import type { Dependency } from "@magist/core";
 
 export interface IssueLinksProps {
   dependencies: readonly Dependency[];

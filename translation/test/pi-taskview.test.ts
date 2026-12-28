@@ -2,7 +2,7 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import register, { type BdRun, runBd, type TaskViewDeps } from "../beads-ui/index.ts";
+import register, { type BdRun, runBd, type TaskViewDeps } from "../magist/index.ts";
 
 type Issue =
   Awaited<ReturnType<TaskViewDeps["snapshot"]>> extends infer S

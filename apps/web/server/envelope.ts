@@ -4,7 +4,7 @@ import {
   type DispatchEnvelope,
   type DispatchRecord,
   type SignedDispatchFields,
-} from "@beads-ui/core";
+} from "@magist/core";
 
 export const ENVELOPE_VERSION = 1;
 

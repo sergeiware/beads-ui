@@ -313,7 +313,7 @@ reviewTest.describe("the Review view", () => {
       const comments = JSON.parse(await review.store.bd("comments", ids.running, "--json")) as {
         text: string;
       }[];
-      expect(comments.some((comment) => comment.text.includes("beads-ui dispatch"))).toBe(true);
+      expect(comments.some((comment) => comment.text.includes("magist dispatch"))).toBe(true);
     },
   );
 
