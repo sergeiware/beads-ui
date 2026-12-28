@@ -8,7 +8,8 @@
 .beads/.dolt-server-state.json
 
 node_modules/
-dist/
+dist
+.dist-*
 coverage/
 *.tsbuildinfo
 .turbo/
