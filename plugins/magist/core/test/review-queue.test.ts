@@ -228,7 +228,7 @@ describe("filters and the URL", () => {
           metadata: { effort: 3 },
           dependencies: [{ type: "relates-to", id: "BU-goal-1" }],
         }),
-        repo: "app-portal",
+        repo: "example-app",
       },
       goals,
     ),

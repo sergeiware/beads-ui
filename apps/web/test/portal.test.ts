@@ -164,7 +164,7 @@ describe("/healthz", () => {
 });
 
 describe("the shell's headers", () => {
-  it("should send app-portal's member header set on the shell, no-store and its referrer policy included", async () => {
+  it("should send the portal member header set on the shell, no-store and its referrer policy included", async () => {
     const reply = await get("/beads/");
     expect(reply.headers["cache-control"]).toBe("no-store");
     expect(reply.headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
