@@ -341,7 +341,7 @@ export interface DisplayIdPlanInput {
  * `.beads/`, and mints a random suffix instead.
  */
 export const FLEET_TASK_ID_RULE =
-  /\b(?:SW|ACN|AG|AI-CLI|CORE|DOJO|AIH|MACOS|MOBILE|AIDO|APT|ART|AURION|HEG|JOB|KC|MNS|EVE|PS|TPL|TP|KG)-[0-9]+\b/;
+  /\b(?:SW|ACN|AG|AI-CLI|CORE|DOJO|AIH|MACOS|MOBILE|MEZZI|APT|ART|AURION|HEG|JOB|KC|MNS|EVE|PS|TPL|TP|KG)-[0-9]+\b/;
 
 const HASH_SUFFIX = /^[a-z0-9]+$/;
 const CHILD_ORDINAL_SUFFIX = /^[a-z0-9]+(?:\.[0-9]+)+$/;
