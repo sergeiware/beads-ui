@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { IncomingMessage, RequestListener, ServerResponse } from "node:http";
 import { promisify } from "node:util";
 import { constants, gzip } from "node:zlib";
+import { DispatchStoreError } from "@magist/core";
 import { enforceSecurityHeaders, memberHandler } from "@tailnet-app-kit/core/member";
 import { StoreClosed } from "./allowlist.ts";
 import { type AuthLayer, type Caller, routeClass } from "./auth.ts";
@@ -96,6 +97,11 @@ function sendEmpty(response: ServerResponse, status = 404): void {
   response.writeHead(status, { "cache-control": "no-store", "content-length": 0 });
   response.end();
 }
+
+const failureMessage = (error: unknown): string =>
+  error instanceof DispatchStoreError
+    ? "the dispatch store refused the request; see the server log"
+    : "internal server error";
 
 class BodyError {
   readonly status: number;
@@ -242,6 +248,18 @@ export function createApp(options: AppOptions): App {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
     const caller = await options.auth.admit(request, response, url);
     if (caller === undefined) return;
+    if (url.pathname === "/openapi.json" && request.method === "GET") {
+      const paths = Object.fromEntries(
+        (options.routes ?? ROUTES)
+          .filter((route) => route.method === "POST")
+          .map((route) => [
+            route.path.replace(/:([^/]+)/g, "{$1}"),
+            { post: { responses: { "200": { description: "Success" } } } },
+          ]),
+      );
+      sendJson(response, 200, { openapi: "3.1.0", info: { title: "Tasks", version: "1" }, paths });
+      return;
+    }
     if (url.pathname === EVENTS_PATH && request.method === "GET") {
       if (closing) {
         response.writeHead(503, { connection: "close", "content-length": 0 });
@@ -269,14 +287,18 @@ export function createApp(options: AppOptions): App {
         try {
           await serve(request, response);
         } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
+          const detail = error instanceof Error ? error.message : String(error);
+          process.stderr.write(`magist web: request failed: ${JSON.stringify(detail)}\n`);
           if (response.headersSent) {
             response.destroy();
             return;
           }
           const path = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
           if (routeClass(path) === "receiver") sendEmpty(response, 500);
-          else sendJson(response, 500, { error: { kind: "failed", source: "server", message } });
+          else
+            sendJson(response, 500, {
+              error: { kind: "failed", source: "server", message: failureMessage(error) },
+            });
         }
       },
       {

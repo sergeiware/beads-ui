@@ -29,7 +29,9 @@ import {
   ShortcutSettings,
 } from "@sergeiwallace/magist-web-ui";
 import { useCallback, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from "react";
+import { pageFeed } from "../src/live/shared-feed.ts";
 import { ApiFailure, api, dispatchApi, type ReviewPayload } from "./api.ts";
+import { base } from "./base.ts";
 import { CurationSection } from "./curation.tsx";
 import { REFRESH_EVENT } from "./shell.tsx";
 
@@ -177,11 +179,9 @@ export function ReviewPage({
   );
   const [payload, setPayload] = useState<ReviewPayload | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
-  const [reading, setReading] = useState(false);
   const [drafts, setDrafts] = useState<PromptDraft[]>([]);
 
   const load = useCallback(() => {
-    setReading(true);
     dispatchApi.drafts().then(
       (read) => setDrafts(read.drafts),
       () => undefined,
@@ -192,11 +192,9 @@ export function ReviewPage({
         setError(undefined);
         const { entries, failures } = entriesOf(read);
         send({ type: "loaded", entries, failures });
-        setReading(false);
       },
       (failure: unknown) => {
         setError(failureOf(failure, "the magist server").message);
-        setReading(false);
       },
     );
   }, []);
@@ -204,10 +202,14 @@ export function ReviewPage({
   useEffect(() => {
     load();
     window.addEventListener(REFRESH_EVENT, load);
+    const unfeed = pageFeed(base).subscribe((message) => {
+      if (message.type === "change") load();
+    });
     const onPop = () => send({ type: "open-url", query: window.location.search });
     window.addEventListener("popstate", onPop);
     return () => {
       window.removeEventListener(REFRESH_EVENT, load);
+      unfeed();
       window.removeEventListener("popstate", onPop);
     };
   }, [load]);
@@ -226,16 +228,6 @@ export function ReviewPage({
   return (
     <div className="app-review">
       <div className="app-review-bar">
-        <button
-          type="button"
-          className="bu-button"
-          aria-disabled={reading}
-          onClick={() => {
-            if (!reading) load();
-          }}
-        >
-          {reading ? "Reading..." : "Read again"}
-        </button>
         <details className="app-review-shortcuts">
           <summary>Keyboard shortcuts</summary>
           <ShortcutSettings keymap={keymap} onChange={keymapSetting.set} />
