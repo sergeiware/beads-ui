@@ -1,4 +1,4 @@
-import { type ItemOptions, type OptionChoice, optionCardMode } from "@beads-ui/core";
+import { type ItemOptions, type OptionChoice, optionCardMode } from "@magist/core";
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import { usePolledStatus } from "../composer/PromptComposer.tsx";
 import { describeRefusal, findSecrets } from "../composer/secrets.ts";

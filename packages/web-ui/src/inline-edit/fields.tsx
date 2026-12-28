@@ -1,4 +1,4 @@
-import { type Priority, priorityToken } from "@beads-ui/core";
+import { type Priority, priorityToken } from "@magist/core";
 import { tokenVar } from "../tokens.ts";
 
 export const PRIORITIES: readonly Priority[] = [0, 1, 2, 3, 4];

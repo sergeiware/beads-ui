@@ -1,6 +1,6 @@
 import { createHash, createPublicKey, generateKeyPairSync, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
-import type { DispatchRecord } from "@beads-ui/core";
+import type { DispatchRecord } from "@magist/core";
 import { describe, expect, it } from "vitest";
 import {
   canonicalBytes,

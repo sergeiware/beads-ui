@@ -9,7 +9,7 @@ import { liveClientDefines } from "./server/declaration.ts";
 const TEST_MS = 300_000;
 const STORE_SETUP_MS = 300_000;
 
-const coreSrc = fileURLToPath(new URL("../../plugins/beads-ui/core/src/", import.meta.url));
+const coreSrc = fileURLToPath(new URL("../../plugins/magist/core/src/", import.meta.url));
 const testDir = fileURLToPath(new URL("test/", import.meta.url));
 const SERVER_IMPORT = /from "(\.\.\/server\/server|\.\/store|\.\/host-stores)\.ts"/;
 
@@ -23,8 +23,8 @@ export default defineConfig({
   define: liveClientDefines,
   resolve: {
     alias: [
-      { find: /^@beads-ui\/core$/, replacement: `${coreSrc}index.ts` },
-      { find: /^@beads-ui\/core\/(.*)$/, replacement: `${coreSrc}$1` },
+      { find: /^@magist\/core$/, replacement: `${coreSrc}index.ts` },
+      { find: /^@magist\/core\/(.*)$/, replacement: `${coreSrc}$1` },
       {
         find: /^@\/(.*)$/,
         replacement: `${fileURLToPath(new URL("./client/", import.meta.url))}$1`,

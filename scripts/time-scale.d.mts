@@ -3,7 +3,7 @@ export interface TimeScaleOptions {
   load?: number;
   cores?: number;
 }
-export declare const TIME_SCALE_VAR: "BEADS_UI_TIME_SCALE";
+export declare const TIME_SCALE_VAR: "MAGIST_TIME_SCALE";
 export declare const MAX_MEASURED_SCALE: number;
 export declare function measuredScale(load?: number, cores?: number): number;
 export declare function timeScale(options?: TimeScaleOptions): number;

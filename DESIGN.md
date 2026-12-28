@@ -1,4 +1,4 @@
-# DESIGN.md — Beads UI
+# DESIGN.md — Magist
 
 - **App Class:** Dense Productivity & Issue Board (lead guides: Fluent 2 + Atlassian Design System)
 - **Theme:** Dark default with light mode toggle via semantic `--bu-*` tokens

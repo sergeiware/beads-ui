@@ -10,8 +10,8 @@ import { promisify } from "node:util";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const OUT = join(REPO, "docs", "recording");
-const PLUGIN = join(REPO, "plugins", "beads-ui");
-const WEB_BIN = join(REPO, "apps", "web", "bin", "beads-ui-web.mjs");
+const PLUGIN = join(REPO, "plugins", "magist");
+const WEB_BIN = join(REPO, "apps", "web", "bin", "magist-web.mjs");
 const SESSION = "demo-session";
 const COLS = 150;
 const ROWS = 42;
@@ -405,7 +405,7 @@ async function renderTerminal(root, browser, frames) {
   await page.close();
   const listFile = join(dir, "list.txt");
   await writeFile(listFile, `${list.join("\n")}\n`);
-  const out = join(OUT, "beads-ui-terminal.webm");
+  const out = join(OUT, "magist-terminal.webm");
   await encode(["-f", "concat", "-safe", "0", "-i", listFile], out, 10);
   return out;
 }
@@ -449,7 +449,7 @@ function freePort() {
 async function serveWeb(root, dir) {
   const config = join(root, "web", "config");
   const port = await freePort();
-  await mkdir(join(config, "beads-ui"), { recursive: true });
+  await mkdir(join(config, "magist"), { recursive: true });
   await mkdir(join(root, "web", "home"), { recursive: true });
   const toml = [
     "[hosts]",
@@ -467,7 +467,7 @@ async function serveWeb(root, dir) {
     'trusted_keys = "state:trusted-dispatch-keys.json"',
     "",
   ].join("\n");
-  await writeFile(join(config, "beads-ui", "beads-ui.toml"), toml);
+  await writeFile(join(config, "magist", "magist.toml"), toml);
   const child = spawn(process.execPath, [WEB_BIN, "--port", String(port)], {
     cwd: dir,
     env: {
@@ -588,13 +588,13 @@ async function web(root, browser, store) {
   } finally {
     await server.stop();
   }
-  const out = join(OUT, "beads-ui-web.webm");
+  const out = join(OUT, "magist-web.webm");
   await encode(["-ss", Math.max(0, start - 0.2).toFixed(2), "-i", await video.path()], out, 15);
   return out;
 }
 
 async function stopRefresher(root) {
-  const lease = join(root, "home", ".local", "state", "beads-ui", "lease.json");
+  const lease = join(root, "home", ".local", "state", "magist", "lease.json");
   const pid = JSON.parse(await readFile(lease, "utf8").catch(() => "{}")).pid;
   if (typeof pid !== "number") return;
   const cmdline = await readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "");
@@ -602,7 +602,7 @@ async function stopRefresher(root) {
 }
 
 async function main() {
-  const root = await mkdtemp(join(tmpdir(), "beads-ui-demo-"));
+  const root = await mkdtemp(join(tmpdir(), "magist-demo-"));
   await mkdir(OUT, { recursive: true });
   const browser = await chromium.launch();
   try {

@@ -92,7 +92,7 @@ beforeAll(async () => {
   env = await hostEnv();
   clientDir = join(env.configHome, "client");
   await mkdir(clientDir);
-  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>beads-ui client</title>");
+  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>magist client</title>");
 });
 
 afterAll(async () => {
@@ -232,7 +232,7 @@ describe("dispatch targets and receiver bodies", () => {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-beads-ui": "1",
+          "x-magist": "1",
           "sec-fetch-site": "same-origin",
         },
         body: JSON.stringify({ host, repo }),

@@ -3,7 +3,7 @@ import {
   type BdClientOptions,
   createBdClient,
   DEFAULT_TIMEOUT_MS,
-} from "@sergeiwallace/beads-ui-bd-node";
+} from "@sergeiwallace/magist-bd-node";
 
 const MS_PER_SECOND = 1000;
 

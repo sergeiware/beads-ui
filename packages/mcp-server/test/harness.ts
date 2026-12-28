@@ -16,7 +16,7 @@ import {
 } from "../../../apps/web/test/auth-env.ts";
 import { createStore, type TestStore } from "../../../apps/web/test/store.ts";
 
-export const BIN = fileURLToPath(new URL("../bin/beads-ui-mcp.mjs", import.meta.url));
+export const BIN = fileURLToPath(new URL("../bin/magist-mcp.mjs", import.meta.url));
 const FAKE_TOOL = fileURLToPath(
   new URL("../../../apps/web/test/fixtures/fake-fleet-tool.mjs", import.meta.url),
 );
@@ -119,9 +119,9 @@ export async function connect(
 ): Promise<Connected> {
   let env: Record<string, string>;
   let scratch: string | undefined;
-  const base = { PATH: process.env.PATH ?? "", BEADS_UI_URL: world.url };
+  const base = { PATH: process.env.PATH ?? "", MAGIST_URL: world.url };
   if (options.isolated === true) {
-    scratch = await mkdtemp(join(tmpdir(), "beads-ui-mcp-alone-"));
+    scratch = await mkdtemp(join(tmpdir(), "magist-mcp-alone-"));
     const tokenFile = join(scratch, "token");
     if (options.token === undefined) {
       await copyFile(join(world.env.stateDir, "mcp-token"), tokenFile);
@@ -133,8 +133,8 @@ export async function connect(
       HOME: scratch,
       XDG_CONFIG_HOME: join(scratch, "config"),
       XDG_STATE_HOME: join(scratch, "state"),
-      BEADS_UI_MCP_TOKEN_FILE: tokenFile,
-      BEADS_UI_USER: "owner",
+      MAGIST_MCP_TOKEN_FILE: tokenFile,
+      MAGIST_USER: "owner",
     };
   } else {
     env = {

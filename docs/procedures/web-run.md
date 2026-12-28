@@ -1,6 +1,6 @@
 # Run the web app locally
 
-The beads-ui web app serves a Board, a Backlog, a Roadmap, Analytics, Sessions and an Issue
+The magist web app serves a Board, a Backlog, a Roadmap, Analytics, Sessions and an Issue
 detail view over every Beads store on your machine whose repository is on your allowlist, from a
 Node server on your own machine; Roadmap, Analytics and Sessions read one store at a time. It
 reads and writes through `bd`, so it needs `bd` on your `PATH` and at least one repository with a
@@ -18,7 +18,7 @@ It serves <http://127.0.0.1:5317/> with a throwaway demo store under the temp di
 settings, so it touches none of your stores. An edit to a stylesheet shows without a reload; an edit
 to a component reloads the page where React cannot swap it in place; an edit under
 `apps/web/server/` restarts the API server. `node apps/web/dev/start.mjs -s <dir>` serves the store in `<dir>`
-with your own `beads-ui.toml` (the tables below) and writes to that store. `-p <port>` moves the
+with your own `magist.toml` (the tables below) and writes to that store. `-p <port>` moves the
 page to another port.
 
 ## Set up once
@@ -30,8 +30,8 @@ npm ci
 ```
 
 Then give your host the two tables the server needs, in your own
-`$XDG_CONFIG_HOME/beads-ui/beads-ui.toml` (or `~/.config/beads-ui/beads-ui.toml`). The server reads
-them from that file only, never from a repository's `beads-ui.toml`, so a repository can never
+`$XDG_CONFIG_HOME/magist/magist.toml` (or `~/.config/magist/magist.toml`). The server reads
+them from that file only, never from a repository's `magist.toml`, so a repository can never
 widen what your host accepts or shows. A sample to copy, with your own repository names:
 
 ```toml
@@ -83,7 +83,7 @@ at all and the health line says why. A repository with no remote matches no patt
 Review still read through the allowlist alone.
 
 A `state:` value names a file in the server's state directory,
-`$XDG_STATE_HOME/beads-ui/web/` (or `~/.local/state/beads-ui/web/`). The first start generates
+`$XDG_STATE_HOME/magist/web/` (or `~/.local/state/magist/web/`). The first start generates
 the host admin secret in `.admin-key`, the MCP token and an empty receiver token map there, each
 mode 0600.
 
@@ -93,8 +93,8 @@ exist at server start, the server writes a new Ed25519 PKCS #8 PEM there, create
 (never the key). To bring your own key instead, put it there before the first start:
 
 ```sh
-openssl genpkey -algorithm ed25519 -out ~/.local/state/beads-ui/web/dispatch-signing-key
-chmod 600 ~/.local/state/beads-ui/web/dispatch-signing-key
+openssl genpkey -algorithm ed25519 -out ~/.local/state/magist/web/dispatch-signing-key
+chmod 600 ~/.local/state/magist/web/dispatch-signing-key
 ```
 
 The server reads the key on every signature. A key file that exists is never overwritten: one
@@ -108,16 +108,16 @@ too, and nothing is generated for it.
 Run the one command, from any directory:
 
 ```sh
-node /path/to/beads-ui/apps/web/bin/beads-ui-web.mjs
+node /path/to/magist/apps/web/bin/magist-web.mjs
 ```
 
 The server reads the stores of your host: every store the host's store inventory lists,
 `~/.beads/shared-server/publish-sweep.json` (ai-harness's `bd_publish_sweep.py` writes it;
 without it there are none), and the store of the directory you started in. It opens each one
 whose repository is on `[hosts] allow_repos` and no other. It prints the stores it opened and the address it serves,
-such as `beads-ui web: my-repo, my-org/my-other-repo at http://127.0.0.1:4810/`. To run it by
+such as `magist web: my-repo, my-org/my-other-repo at http://127.0.0.1:4810/`. To run it by
 name from any directory, link it once from the checkout with `npm link --workspace apps/web`, then
-run `beads-ui-web`.
+run `magist-web`.
 
 Open the address it prints in your browser to reach the Board.
 
@@ -131,7 +131,7 @@ Run the receiver token command on the server's host as its user:
 
 | Command | What it does |
 |---|---|
-| `beads-ui-web issue-receiver-token <host>` | Issues `<host>`'s receiver token, printed once; it replaces any earlier one |
+| `magist-web issue-receiver-token <host>` | Issues `<host>`'s receiver token, printed once; it replaces any earlier one |
 
 The first run, and the first run after a change to the client's sources, builds the client
 before it serves. Measured on a 16-core host at a load average near 50 (2026-11-09): with a
@@ -194,15 +194,15 @@ To reach the server from another machine, see [Reach the web app from another ma
 
 ### Redeploy when main advances
 
-Use `beads-ui-web update [--port <n>]` from the main checkout to validate and advance it. The checkout must be clean and on `main`. The updater fetches `origin main`,
+Use `magist-web update [--port <n>]` from the main checkout to validate and advance it. The checkout must be clean and on `main`. The updater fetches `origin main`,
 then proceeds only if local main can fast-forward. It installs the candidate's dependencies in a
 temporary detached worktree and starts the candidate there with isolated web state and a free
 loopback port. The candidate must build its client and answer `/healthz` with HTTP 200 and its
 revision before the updater advances main or restarts the service.
 
 After the fast-forward, the updater runs `npm ci` in main if the lockfile changed, restarts the
-web service, waits for `/healthz`, and runs the checks from `beads-ui-web doctor`. Use
-`beads-ui-web doctor [--port <n>]` from the main checkout to verify the active systemd unit,
+web service, waits for `/healthz`, and runs the checks from `magist-web doctor`. Use
+`magist-web doctor [--port <n>]` from the main checkout to verify the active systemd unit,
 loopback listener, served revision, tailnet-only Tailscale Serve mount at `/beads`, and Funnel
 status. Doctor returns a nonzero status if any check fails, including when Tailscale is unavailable.
 The listener check waits for the health probe first, and says `no listener on port <n>` when
@@ -369,7 +369,7 @@ holds. A task with no lease writes through `bd` as above. If the queue cannot be
 writes through `bd` and a toast says the lease was not checked, and Sessions falls back to the
 store's assignees with the failed read named.
 
-Set `[queue]` in your own `beads-ui.toml`, beside `[hosts]`: the server reads it from that file
+Set `[queue]` in your own `magist.toml`, beside `[hosts]`: the server reads it from that file
 alone, never a repository's, since the queue it names takes this host's status writes. Every
 session and task row the queue returns passes `[hosts] allow_repos` before Sessions shows it, and
 the rows it hides are counted in the health line without naming their repositories.
@@ -395,8 +395,8 @@ snapshot; it never prompts or writes to a hosted session.
 
 ## Configuration
 
-The server reads `beads-ui.toml` on every request: the repository's own file first, else
-`$XDG_CONFIG_HOME/beads-ui/beads-ui.toml` (or `~/.config/beads-ui/beads-ui.toml`). The port is read
+The server reads `magist.toml` on every request: the repository's own file first, else
+`$XDG_CONFIG_HOME/magist/magist.toml` (or `~/.config/magist/magist.toml`). The port is read
 once, at start. `[auth]`, `[hosts]` and `[queue]` come from the user's file alone (Set up once);
 `[auth]` is read at start, `[hosts]` and `[queue]` on every request. A `[web]` key in seconds takes
 a positive number up to 2147483.647, the longest delay a Node timer holds; a value outside that
@@ -455,7 +455,7 @@ Trusted Types policy passes HTML through DOMPurify and refuses every script and 
 
 `cost_export` is a file an OpenTelemetry Collector's file exporter writes from Claude Code's
 `claude_code.cost.usage` and `claude_code.token.usage` metrics, which carry `session.id`. A
-relative path is read from the directory of the `beads-ui.toml` that names it. Delta and
+relative path is read from the directory of the `magist.toml` that names it. Delta and
 cumulative temporality both read correctly. A session that closed several issues shows its whole
 cost on each, with the count beside its id.
 
@@ -463,7 +463,7 @@ cost on each, with the count beside its id.
 
 A dispatch is a signed prompt for one session on one host (the web app design, Data Model). The
 server keeps dispatches in the work queue's prompt store when `[queue] url` is set in your own
-`beads-ui.toml`, and in a local append-only journal in its state directory otherwise:
+`magist.toml`, and in a local append-only journal in its state directory otherwise:
 
 ```toml
 [queue]
@@ -479,7 +479,7 @@ it was written), the server deletes the body and appends a tombstone, keeping th
 receipts. Expiry runs at every receiver request and every 30 seconds.
 
 A dispatch is written only for a task whose repository is on the target host's published
-allowlist, `[hosts.<host>] allow_repos` in your `beads-ui.toml`, read at call time, and is one of
+allowlist, `[hosts.<host>] allow_repos` in your `magist.toml`, read at call time, and is one of
 this server's open stores, named as the board names it; any other is refused with nothing stored.
 
 The server publishes two files in its state directory, brought up to date at start and every 30
@@ -496,7 +496,7 @@ whichever comes first, publishes the new key before anything is signed with it, 
 key valid for 24 more hours; the old key leaves the file after that. A key id names one key for
 its whole life: a key id already published for another key is refused.
 
-Each receiving host gets its own token from `beads-ui-web issue-receiver-token <host>` and calls
+Each receiving host gets its own token from `magist-web issue-receiver-token <host>` and calls
 these routes with `Authorization: Bearer <token>`:
 
 | Route | Answer |
@@ -515,7 +515,7 @@ client retries at its next boundary instead of dropping its receipt.
 The Review view reads the held store through the same `[review] command` the mod reads (the
 held tool's `review`, `options` and `show` verbs, each run with no shell and a 20-second
 timeout), and reaches a task's owning session through its assignee. Both come from your own
-`beads-ui.toml`, read on every request:
+`magist.toml`, read on every request:
 
 ```toml
 [review]
@@ -530,7 +530,7 @@ A task's dispatch goes to its assignee: at the host the assignee names (`worker@
 the host the work queue's session registry has it on, else `[dispatch] host`; with none of them
 the write is refused and says so. A held item's dispatch goes to the session that holds it, at
 the machine the item names. A one-key answer is recorded as each decision's option letter and
-label, then the line `Chosen with a control in the beads-ui Review queue, not typed: the option
+label, then the line `Chosen with a control in the magist Review queue, not typed: the option
 letter above is the answer.`; a typed answer is recorded exactly as typed. The answer
 dispatch's body is JSON, `{"version": 1, "item": {"store", "relpath", "path"}, "answer"}`, and
 an unblock's is `{"version": 1, "resolution", "to": "in_progress"}`; a prompt's body is its text.
@@ -611,24 +611,24 @@ store holding the id, or says no open store holds it.
 ## Docker Compose
 
 The repository's `docker-compose.yml` runs the web app in a container with `bd` 1.3.4. It keeps
-the checkout it serves, with that checkout's `.beads` Dolt state, on the `beads-ui-work` volume
-at `/work`, and the host's `beads-ui.toml` with the server's credentials on the `beads-ui-home`
+the checkout it serves, with that checkout's `.beads` Dolt state, on the `magist-work` volume
+at `/work`, and the host's `magist.toml` with the server's credentials on the `magist-home`
 volume:
 
 ```sh
 docker compose up --build -d                                    # a new, empty store
-BEADS_UI_REPO=https://example.com/you/repo.git docker compose up --build -d   # or clone one
+MAGIST_REPO=https://example.com/you/repo.git docker compose up --build -d   # or clone one
 ```
 
-On its first start an empty volume gets the clone of `BEADS_UI_REPO` when set, else a new
-repository, and `bd init` when the checkout has no `.beads`; a host `beads-ui.toml` is written
+On its first start an empty volume gets the clone of `MAGIST_REPO` when set, else a new
+repository, and `bd init` when the checkout has no `.beads`; a host `magist.toml` is written
 that allows that one repository (`work`) with the `[auth]` table above. Every later start serves
 what the volumes hold, so issues, the checkout, its Dolt history and the settings survive
 `docker compose restart` and `docker compose down`; only `docker compose down --volumes` deletes
 them. Run `bd` against the same store with `docker compose exec web bd list`.
 
 The server binds `127.0.0.1` only, so the container uses the host's network and the app answers
-on the host's loopback, `http://127.0.0.1:4810/` unless `BEADS_UI_PORT` says otherwise, and on no
+on the host's loopback, `http://127.0.0.1:4810/` unless `MAGIST_PORT` says otherwise, and on no
 other address. This needs a Linux Docker host, or Docker Desktop with host networking turned on.
 
 ## Test it
@@ -669,7 +669,7 @@ needs. Their stores come from one store the run makes with `bd init`
 and copies for each suite, renamed to the suite's prefix; when that image, or the copy, differs
 from what the image held when it was made, the store is made with `bd init` instead (`apps/web/test/store.ts`, its global setup in
 `apps/web/test/global-setup.ts`). Every command a suite or spec starts for a store or a served host
-(`bd`, `git`, `beads-ui-web`) runs without the repository variables git exports to its hooks
+(`bd`, `git`, `magist-web`) runs without the repository variables git exports to its hooks
 (`GIT_DIR`, `GIT_INDEX_FILE` and the rest, `apps/web/test/exec.ts`), and the Vitest global setup
 clears them for the whole run, so neither a store made while a hook runs nor an in-process server
 ever reads the hook's repository. A spec that needs its own options starts its own server with
@@ -680,34 +680,34 @@ when `dolt` is on `PATH`, to read two stores' heads in one query; without `dolt`
 skipped and the embedded-store cases still run. The work-queue cases run against an
 in-process queue that answers the queue service's routes with its shapes
 (`apps/web/test/queue-fake.ts`); to also read a live queue, run the server suite with
-`BEADS_UI_LIVE_QUEUE_URL` set to its URL.
+`MAGIST_LIVE_QUEUE_URL` set to its URL.
 
-One setting bounds how many test processes a run starts: `BEADS_UI_TEST_JOBS`, a whole number
+One setting bounds how many test processes a run starts: `MAGIST_TEST_JOBS`, a whole number
 from 1 to 2, default 1 when unset. It sets turbo's `--concurrency` (test tasks at once, the mod's
 loop and the script tests among them), each Vitest config's `maxWorkers`, Playwright's `workers` and how many mod test files
 `scripts/plugin-test.mjs` runs at once (one by one at 1). The bounds multiply: turbo runs up to
-`BEADS_UI_TEST_JOBS` tasks and each runs up to `BEADS_UI_TEST_JOBS` workers, so one run
-starts at most `BEADS_UI_TEST_JOBS` squared test workers, 1 by default and 4 at the maximum of 2.
+`MAGIST_TEST_JOBS` tasks and each runs up to `MAGIST_TEST_JOBS` workers, so one run
+starts at most `MAGIST_TEST_JOBS` squared test workers, 1 by default and 4 at the maximum of 2.
 That counts the workers, not what a test itself starts: a web server suite's `bd` calls, or a script
 test's own fixture runs of turbo and of the loop.
 A value outside 1 to 2 fails the run before any test starts.
 
 ```sh
-BEADS_UI_TEST_JOBS=2 npm test     # a faster run on a quiet host, at most 4 test processes
+MAGIST_TEST_JOBS=2 npm test     # a faster run on a quiet host, at most 4 test processes
 ```
 
 A second setting is the time scale every suite's deadlines are multiplied by, owned by
 `scripts/time-scale.mjs`. It is measured when a deadline is set: the host's one-minute load
 average over its core count, 1 on a host with no more runnable tasks than cores, 3 on a host
 running three times as many, and at most 10. An idle host so keeps every deadline as written, and
-a starved one gets proportionally more time. `BEADS_UI_TIME_SCALE`, a positive number, replaces
+a starved one gets proportionally more time. `MAGIST_TIME_SCALE`, a positive number, replaces
 the measurement: 1 runs with the deadlines as written, and a value that is not a positive number
 fails the run before any test starts.
 
 What it multiplies:
 
 - Playwright: the test timeout (90 seconds) and expect timeout (35 seconds), the time a started
-  `beads-ui-web` has to print its URL (60 seconds) and to exit after SIGTERM (30 seconds), each
+  `magist-web` has to print its URL (60 seconds) and to exit after SIGTERM (30 seconds), each
   spec's own `test.setTimeout` and `timeout` options, and the time-to-Board bound in `run.spec.ts`
   (`apps/web/e2e/budget.ts` re-exports the scale).
 - Vitest: each package's `testTimeout` and `hookTimeout`, the `[web] bd_call_timeout_seconds`
@@ -716,8 +716,8 @@ What it multiplies:
 - The mod's `claude plugin test` loop: a mod test has no `process.env` and no Node API, so
   `scripts/plugin-test.mjs` writes the scale it reads into the mod folder's gitignored
   `time-scale.generated.ts` before each file runs, and the hooks kit
-  (`plugins/beads-ui/hooks/tests/kit.ts`) multiplies its 20-second default and each test's own
-  `timeoutMs` by it. Run the hooks tests through the loop (`npm run test:mod -w plugins/beads-ui`),
+  (`plugins/magist/hooks/tests/kit.ts`) multiplies its 20-second default and each test's own
+  `timeoutMs` by it. Run the hooks tests through the loop (`npm run test:mod -w plugins/magist`),
   which writes that file first.
 
 Two kinds of wait are not scaled: a pause a spec makes on purpose, such as waiting out the app's
@@ -730,8 +730,8 @@ no failure passes on a second attempt.
 
 ```sh
 npm run test:e2e                          # deadlines scaled by the measured load
-BEADS_UI_TIME_SCALE=1 npm run test:e2e    # the deadlines as written
-BEADS_UI_TIME_SCALE=4 git push            # a fixed scale for every pre-push suite
+MAGIST_TIME_SCALE=1 npm run test:e2e    # the deadlines as written
+MAGIST_TIME_SCALE=4 git push            # a fixed scale for every pre-push suite
 ```
 
 `npm test` runs turbo over three tasks: every package's `test` (its Vitest suite), the mod's
@@ -742,19 +742,19 @@ BEADS_UI_TIME_SCALE=4 git push            # a fixed scale for every pre-push sui
 The pre-commit test hook runs `npm run test:commit`, never the mod's `claude plugin test` loop or
 the Playwright specs, and skips
 a commit whose staged paths are all under `docs/` or end in `.md`; any other staged path, a
-deleted or renamed one included, runs it. It runs with `BEADS_UI_TEST_SCOPE=commit`, which turbo
+deleted or renamed one included, runs it. It runs with `MAGIST_TEST_SCOPE=commit`, which turbo
 passes to each package: under it `apps/web`'s Vitest config leaves out every suite that imports the
 server (`../server/server.ts`) or a store factory (`./store.ts`, `./host-stores.ts`) and runs the
 rest. Any other value fails the run before turbo starts; unset, every suite runs. The pre-push
 hooks run every Vitest suite, the web server suites and the ones that read documentation included
-(`test-gate` runs `npx vitest run` with `BEADS_UI_TEST_SCOPE` cleared), then the mod's
+(`test-gate` runs `npx vitest run` with `MAGIST_TEST_SCOPE` cleared), then the mod's
 `claude plugin test` loop and the script tests (`mod-and-script-tests` runs `npm run test:push`,
-turbo's `test:mod` and `//#test:scripts` tasks, with `BEADS_UI_TEST_SCOPE` cleared), and then the
+turbo's `test:mod` and `//#test:scripts` tasks, with `MAGIST_TEST_SCOPE` cleared), and then the
 Playwright specs in full (`npm run test:e2e`), so no push skips them.
 
 ## Curation suggestions from another tool
 
-The Curation suggestions section of Review shows what the tasks themselves carry. Another tool can add suggestions without writing to a store: name a folder in your own `beads-ui.toml`, and the server reads `<store name>.jsonl` there at every request.
+The Curation suggestions section of Review shows what the tasks themselves carry. Another tool can add suggestions without writing to a store: name a folder in your own `magist.toml`, and the server reads `<store name>.jsonl` there at every request.
 
 ```toml
 [curation]

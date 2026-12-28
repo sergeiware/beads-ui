@@ -287,7 +287,7 @@ test("should close a task another tool suggested, with a reason", async ({
   };
   await writeFile(join(folder, `${basename(store.dir)}.jsonl`), `${JSON.stringify(suggestion)}\n`);
   await appendFile(
-    join(configHome, "beads-ui", "beads-ui.toml"),
+    join(configHome, "magist", "magist.toml"),
     `\n[curation]\nsuggestions = "~/suggestions"\n`,
   );
 

@@ -1,4 +1,4 @@
-import { decodeQueueFilters, encodeQueueFilters } from "@beads-ui/core";
+import { decodeQueueFilters, encodeQueueFilters } from "@magist/core";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installClipboardStubs } from "../composer/harness.ts";

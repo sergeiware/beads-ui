@@ -15,7 +15,7 @@ import {
   type DispatchStore,
   DispatchStoreError,
   type DispatchTarget,
-} from "@beads-ui/core";
+} from "@magist/core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { BODIES_DIR } from "../server/dispatch-store/common.ts";
 import { JOURNAL_FILE, openLocalDispatchStore } from "../server/dispatch-store/local.ts";
@@ -129,7 +129,7 @@ describe.each(implementations)("the $name dispatch store (T-W0.5 contract)", (im
   beforeEach(async () => {
     queue.reset();
     queue.addTask(TASK.repo, TASK.id);
-    dir = await mkdtemp(join(tmpdir(), "beads-ui-dispatch-store-"));
+    dir = await mkdtemp(join(tmpdir(), "magist-dispatch-store-"));
     store = await implementation.open(dir);
   });
 
@@ -335,7 +335,7 @@ describe("the queue-backed dispatch store against the queue's routes", () => {
   beforeEach(async () => {
     queue.reset();
     queue.addTask(TASK.repo, TASK.id);
-    dir = await mkdtemp(join(tmpdir(), "beads-ui-dispatch-queue-"));
+    dir = await mkdtemp(join(tmpdir(), "magist-dispatch-queue-"));
   });
 
   afterEach(async () => {
@@ -404,7 +404,7 @@ describe("the queue-backed dispatch store against the queue's routes", () => {
   it("should keep one record when a dispatch is written again after the local index is lost", async () => {
     const made = await dispatch();
     await (await openQueueDispatchStore({ url: queue.url, dir })).create(made.record, made.body);
-    const freshDir = await mkdtemp(join(tmpdir(), "beads-ui-dispatch-queue-"));
+    const freshDir = await mkdtemp(join(tmpdir(), "magist-dispatch-queue-"));
     try {
       const fresh = await openQueueDispatchStore({ url: queue.url, dir: freshDir });
       const again = await fresh.create(made.record, made.body);
@@ -421,7 +421,7 @@ describe("the local dispatch store's journal", () => {
   let dir: string;
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "beads-ui-dispatch-local-"));
+    dir = await mkdtemp(join(tmpdir(), "magist-dispatch-local-"));
   });
 
   afterEach(async () => {

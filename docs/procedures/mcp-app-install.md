@@ -1,7 +1,7 @@
-# Run the beads-ui MCP server
+# Run the magist MCP server
 
 The MCP server (`packages/mcp-server`) gives Claude Desktop and Claude Code the task tools and
-the beads-ui board as an MCP App. It runs over stdio and talks to your running beads-ui web
+the magist board as an MCP App. It runs over stdio and talks to your running magist web
 server (see [web-run.md](web-run.md)); it reads no store itself and holds no signing key.
 
 ## Before you start
@@ -9,25 +9,25 @@ server (see [web-run.md](web-run.md)); it reads no store itself and holds no sig
 - The web server runs on this machine, and has started once, so the MCP token exists in its
   state directory (`state:mcp-token` by default).
 - Node 24 or later: the server runs from its TypeScript sources under Node's type stripping.
-- `npm ci` in your beads-ui checkout.
+- `npm ci` in your magist checkout.
 
 The server finds everything else at call time:
 
 | Setting | Read from | Override |
 |---|---|---|
-| The web server's URL | `http://127.0.0.1:4810/` | `BEADS_UI_URL` |
-| The MCP token | the `state:` file `[auth] mcp_token` names in your `beads-ui.toml` | `BEADS_UI_MCP_TOKEN_FILE` |
-| The user each dispatch names | `[auth] configured_user` | `BEADS_UI_USER` |
+| The web server's URL | `http://127.0.0.1:4810/` | `MAGIST_URL` |
+| The MCP token | the `state:` file `[auth] mcp_token` names in your `magist.toml` | `MAGIST_MCP_TOKEN_FILE` |
+| The user each dispatch names | `[auth] configured_user` | `MAGIST_USER` |
 
 The URL's host must be on `[auth] hosts`, and a base path (`[web] base_path`) belongs in the URL.
 
 ## Claude Code
 
 ```sh
-claude mcp add beads-ui -- node ~/src/beads-ui/packages/mcp-server/bin/beads-ui-mcp.mjs
+claude mcp add magist -- node ~/src/magist/packages/mcp-server/bin/magist-mcp.mjs
 ```
 
-Add `-e BEADS_UI_URL=http://127.0.0.1:4811/` before `--` when the web server listens elsewhere.
+Add `-e MAGIST_URL=http://127.0.0.1:4811/` before `--` when the web server listens elsewhere.
 
 ## Claude Desktop
 
@@ -36,10 +36,10 @@ In `claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "beads-ui": {
+    "magist": {
       "command": "node",
-      "args": ["/path/to/beads-ui/packages/mcp-server/bin/beads-ui-mcp.mjs"],
-      "env": { "BEADS_UI_URL": "http://127.0.0.1:4810/" }
+      "args": ["/path/to/magist/packages/mcp-server/bin/magist-mcp.mjs"],
+      "env": { "MAGIST_URL": "http://127.0.0.1:4810/" }
     }
   }
 }

@@ -24,7 +24,7 @@ test("should find no screen whose readiness waits on networkidle", () => {
 });
 
 test("should name the file when a screen's readiness waits on networkidle", () => {
-  const scratch = mkdtempSync(join(tmpdir(), "beads-ui-screens-lint-"));
+  const scratch = mkdtempSync(join(tmpdir(), "magist-screens-lint-"));
   try {
     writeFileSync(
       join(scratch, "good.ts"),

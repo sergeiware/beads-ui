@@ -1,5 +1,5 @@
 {
-  "name": "@sergeiwallace/beads-ui-terminal",
+  "name": "@sergeiwallace/magist-terminal",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -8,7 +8,7 @@
     "test": "vitest run"
   },
   "bin": {
-    "beads-ui-terminal": "./bin/beads-ui-terminal.mjs",
-    "beads-ui-terminal-launch": "./bin/launch.mjs"
+    "magist-terminal": "./bin/magist-terminal.mjs",
+    "magist-terminal-launch": "./bin/launch.mjs"
   }
 }

@@ -1,4 +1,4 @@
-# beads-ui — Gemini Context
+# magist — Gemini Context
 
 > Global ai-core Gemini context: `~/projects/GEMINI.md`
 

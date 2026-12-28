@@ -14,7 +14,7 @@ export interface MoveToMenuProps {
   onMove(to: string): void;
   /** Present under views.rank: a reorder without a drag, one place up or down. */
   onStep?: (delta: -1 | 1) => void;
-  /** The backlog and every open sprint the card is not in (D-5 of the beads-ui design). */
+  /** The backlog and every open sprint the card is not in (D-5 of the magist design). */
   sprintTargets?: readonly SprintTarget[] | undefined;
   onSprint?: ((to: string) => void) | undefined;
   disabled?: boolean;

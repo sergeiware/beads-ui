@@ -1,5 +1,5 @@
-import { type BdArgv, CLOSED_STATUS, closeArgv, type Priority } from "@beads-ui/core";
-import { issueIdArg, statusArg } from "@beads-ui/core/argv.ts";
+import { type BdArgv, CLOSED_STATUS, closeArgv, type Priority } from "@magist/core";
+import { issueIdArg, statusArg } from "@magist/core/argv.ts";
 
 /** The fields `bd update` writes, in the flag forms the core's editArgv and moveArgv use. */
 export interface UpdateFields {

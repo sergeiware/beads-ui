@@ -5,8 +5,8 @@
     "jsx": "react-jsx",
     "types": ["node", "vite/client"],
     "paths": {
-      "@beads-ui/core": ["../../plugins/beads-ui/core/src/index.ts"],
-      "@beads-ui/core/*": ["../../plugins/beads-ui/core/src/*"],
+      "@magist/core": ["../../plugins/magist/core/src/index.ts"],
+      "@magist/core/*": ["../../plugins/magist/core/src/*"],
       "@/*": ["./client/*"]
     }
   },

@@ -20,5 +20,5 @@ The 1680 × 960 captures show the current Board and Review views with synthetic 
 Each figure is the lowest measured ratio of the specified tokens against the page, card, header and hover backgrounds. The browser test requires at least 4.5:1 for text, priority and status tokens and 3:1 for focus outlines in each preview. [Contrast checks](../../apps/web/e2e/palette-preview.spec.ts)
 
 ```sh
-BEADS_UI_PALETTE_CAPTURES=/absolute/path/to/captures npm run test:e2e -w apps/web -- palette-preview.spec.ts --project=desktop-1280 --workers=1
+MAGIST_PALETTE_CAPTURES=/absolute/path/to/captures npm run test:e2e -w apps/web -- palette-preview.spec.ts --project=desktop-1280 --workers=1
 ```

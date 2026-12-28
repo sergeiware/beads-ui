@@ -5,7 +5,7 @@ Whole page sections that several apps show from one source. `CurationReview` is 
 ## Use
 
 ```json
-"@sergeiwallace/app-sections": "git+https://github.com/sergeiware/beads-ui.git#sections-v0.0.0"
+"@sergeiwallace/app-sections": "git+https://github.com/sergeiware/magist.git#sections-v0.0.0"
 ```
 
 Replace the tag with the newest `sections-v` tag of the repository. Commit your lock file: it pins the commit behind the tag. React 19 comes from your app.

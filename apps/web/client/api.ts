@@ -9,7 +9,7 @@ import type {
   RoadmapView,
   SessionsView,
   Status,
-} from "@beads-ui/core";
+} from "@magist/core";
 import type {
   AnswerInput,
   AnswerProgress,
@@ -26,7 +26,7 @@ import type {
   QueueRowView,
   Skill,
   UnblockResult,
-} from "@sergeiwallace/beads-ui-web-ui";
+} from "@sergeiwallace/magist-web-ui";
 import type { OutcomesSnapshot } from "../src/outcomes.ts";
 import { base } from "./base.ts";
 
@@ -163,7 +163,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   } catch (error) {
     throw new ApiFailure(0, {
       kind: "failed",
-      source: "the beads-ui server",
+      source: "the magist server",
       message: `could not reach it: ${(error as Error).message}`,
     });
   }
@@ -175,7 +175,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
       response.status,
       body?.error ?? {
         kind: "failed",
-        source: "the beads-ui server",
+        source: "the magist server",
         message: `answered ${response.status}`,
       },
       body?.reads ?? [],
@@ -184,7 +184,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-const WRITE_HEADERS = { "content-type": "application/json", "x-beads-ui": "1" };
+const WRITE_HEADERS = { "content-type": "application/json", "x-magist": "1" };
 
 const post = <T>(path: string, body: unknown): Promise<T> =>
   call<T>(path, { method: "POST", headers: WRITE_HEADERS, body: JSON.stringify(body) });

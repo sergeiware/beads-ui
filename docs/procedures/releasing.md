@@ -1,7 +1,7 @@
 # Releasing a plugin version
 
-An installed copy of the beads-ui mod updates only when the `version` in
-`plugins/beads-ui/.claude-plugin/plugin.json` rises. `claude plugin update` and marketplace
+An installed copy of the magist mod updates only when the `version` in
+`plugins/magist/.claude-plugin/plugin.json` rises. `claude plugin update` and marketplace
 auto-update both compare it, and a commit that leaves it alone installs nothing anywhere. So every
 change to shipped plugin files carries a version above `main`'s, and the repository enforces it
 rather than relying on anyone to remember.
@@ -22,7 +22,7 @@ say-so with the trailer `Semver-major-approved-by: Sergei` in a commit on the br
 version by hand. A major bump without that trailer is refused, whether the commits asked for it or not.
 
 Which files are shipped, and the trailer, are set in [plugin-release.json](../../plugin-release.json):
-everything under `plugins/beads-ui/` except tests, test fixtures and the Vitest config. A branch that
+everything under `plugins/magist/` except tests, test fixtures and the Vitest config. A branch that
 changes only tests, docs or repository tooling needs no bump.
 
 ## What enforces it
@@ -30,7 +30,7 @@ changes only tests, docs or repository tooling needs no bump.
 - **The pre-push hook** (`plugin-version` in [.pre-commit-config.yaml](../../.pre-commit-config.yaml))
   runs `node scripts/plugin-version.mjs pre-push`. It fetches `origin/main` and checks the branch
   being pushed. When the version falls short it writes the right one into `plugin.json`, commits it as
-  `chore(release): beads-ui <version>`, and fails the push once: run the same `git push` again. It
+  `chore(release): magist <version>`, and fails the push once: run the same `git push` again. It
   never makes a major bump.
 - **`ghp pr merge`** in ai-harness reads the same `plugin-release.json` from the PR's base branch and
   refuses a merge whose head version does not beat the base's at merge time. This catches the case the

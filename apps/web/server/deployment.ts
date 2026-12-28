@@ -16,14 +16,14 @@ import {
 import { HEALTH_PATH } from "./portal.ts";
 import { probe, UNIT_NAME } from "./service.ts";
 
-export const DEPLOYMENT_USAGE = `       beads-ui-web update [--port <n>]
-       beads-ui-web doctor [--port <n>]
+export const DEPLOYMENT_USAGE = `       magist-web update [--port <n>]
+       magist-web doctor [--port <n>]
 
   update                prove and serve the latest origin/main from a clean main checkout
   doctor                verify the systemd service, listener, build and tailnet exposure`;
 
 const exec = promisify(execFile);
-const WEB_BIN = "apps/web/bin/beads-ui-web.mjs";
+const WEB_BIN = "apps/web/bin/magist-web.mjs";
 const IO_TIMEOUT_MS = 30_000;
 const INSTALL_TIMEOUT_MS = 180_000;
 const MAX_HEALTH_SECONDS = 120;
@@ -213,7 +213,7 @@ async function doctor(
 }
 
 async function proveCandidate(cwd: string, revision: string, config: WebConfig): Promise<void> {
-  const scratch = await mkdtemp(join(tmpdir(), "beads-ui-web-update-"));
+  const scratch = await mkdtemp(join(tmpdir(), "magist-web-update-"));
   const checkout = join(scratch, "candidate");
   const state = join(scratch, "state");
   try {
@@ -227,7 +227,7 @@ async function proveCandidate(cwd: string, revision: string, config: WebConfig):
           ...process.env,
           XDG_STATE_HOME: state,
           TAILNET_APP_STATE_DIR: join(state, "kit"),
-          BEADS_UI_WEB_CANDIDATE: "1",
+          MAGIST_WEB_CANDIDATE: "1",
         },
         stdio: ["ignore", "ignore", "ignore", "ipc"],
       });
@@ -380,7 +380,7 @@ async function update(
       await mkdir(state, { recursive: true, mode: 0o700 });
       await appendFile(join(state, "update.log"), line, { mode: 0o600 });
     } catch {
-      process.stderr.write("beads-ui web: could not append update.log\n");
+      process.stderr.write("magist web: could not append update.log\n");
       return 1;
     }
   }
@@ -404,7 +404,7 @@ export async function deploymentMain(
   const config = await readWebConfig(cwd, env);
   const port = values.port === undefined ? (config.port ?? DEFAULT_PORT) : Number(values.port);
   if (!Number.isInteger(port) || port < 1 || port > 65_535) {
-    process.stderr.write("beads-ui web: --port must be a whole number from 1 to 65535\n");
+    process.stderr.write("magist web: --port must be a whole number from 1 to 65535\n");
     return 2;
   }
   return action === "update"

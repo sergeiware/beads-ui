@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 import { expect, it } from "vitest";
 
 const exec = promisify(execFile);
-const cli = fileURLToPath(new URL("../bin/beads-ui-terminal.mjs", import.meta.url));
+const cli = fileURLToPath(new URL("../bin/magist-terminal.mjs", import.meta.url));
 
 it("should draw only the named session through the real CLI and bd-node when reading once", async () => {
   const dir = await mkdtemp(join(tmpdir(), "bd-terminal-"));

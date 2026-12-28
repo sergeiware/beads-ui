@@ -1,16 +1,16 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { parseToml, stateDirOf, type TomlValue, userConfigPath } from "@beads-ui/core";
+import { parseToml, stateDirOf, type TomlValue, userConfigPath } from "@magist/core";
 
 /** The web server's own default address (apps/web, `[web] port`). */
 export const DEFAULT_URL = "http://127.0.0.1:4810/";
 
 export interface McpEnv {
-  /** BEADS_UI_URL: the web server's base URL, its base path included. */
+  /** MAGIST_URL: the web server's base URL, its base path included. */
   url?: string | undefined;
-  /** BEADS_UI_MCP_TOKEN_FILE: the file holding the MCP token, in place of `[auth] mcp_token`. */
+  /** MAGIST_MCP_TOKEN_FILE: the file holding the MCP token, in place of `[auth] mcp_token`. */
   tokenFile?: string | undefined;
-  /** BEADS_UI_USER: the user to name, in place of `[auth] configured_user`. */
+  /** MAGIST_USER: the user to name, in place of `[auth] configured_user`. */
   user?: string | undefined;
   xdgConfigHome?: string | undefined;
   xdgStateHome?: string | undefined;
@@ -18,9 +18,9 @@ export interface McpEnv {
 }
 
 export const envFromProcess = (env: NodeJS.ProcessEnv = process.env): McpEnv => ({
-  url: env.BEADS_UI_URL,
-  tokenFile: env.BEADS_UI_MCP_TOKEN_FILE,
-  user: env.BEADS_UI_USER,
+  url: env.MAGIST_URL,
+  tokenFile: env.MAGIST_MCP_TOKEN_FILE,
+  user: env.MAGIST_USER,
   xdgConfigHome: env.XDG_CONFIG_HOME,
   xdgStateHome: env.XDG_STATE_HOME,
   home: env.HOME,
@@ -65,7 +65,7 @@ export async function connection(env: McpEnv): Promise<Connection> {
     const dir = stateDirOf(env);
     if (ref === undefined || dir === undefined) {
       throw new NotConfigured(
-        "no MCP token: set [auth] mcp_token in your beads-ui.toml, or BEADS_UI_MCP_TOKEN_FILE",
+        "no MCP token: set [auth] mcp_token in your magist.toml, or MAGIST_MCP_TOKEN_FILE",
       );
     }
     tokenFile = join(dir, "web", ref);
@@ -86,7 +86,7 @@ export async function connection(env: McpEnv): Promise<Connection> {
       : undefined;
   if (!nonEmpty(user)) {
     throw new NotConfigured(
-      "no user: set [auth] configured_user in your beads-ui.toml, or BEADS_UI_USER",
+      "no user: set [auth] configured_user in your magist.toml, or MAGIST_USER",
     );
   }
   return { url, token, user };

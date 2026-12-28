@@ -58,7 +58,7 @@ async function post(path: string, body: unknown) {
 }
 
 /**
- * Writes the host's own beads-ui.toml, read again on the next request: the allowlist with the
+ * Writes the host's own magist.toml, read again on the next request: the allowlist with the
  * store's repository and the queue's, the `[auth]` table, and `extra` (`[queue]` is read from
  * this file alone, never the repository's).
  */
@@ -77,14 +77,14 @@ beforeAll(async () => {
   store = await createStore("views");
   host = await hostEnv();
   await configure();
-  clientDir = await mkdtemp(join(tmpdir(), "beads-ui-web-client-"));
-  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>beads-ui client</title>");
+  clientDir = await mkdtemp(join(tmpdir(), "magist-web-client-"));
+  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>magist client</title>");
   queue = await startFakeQueue();
   server = await start();
 });
 
 afterEach(async () => {
-  await rm(join(store.dir, "beads-ui.toml"), { force: true });
+  await rm(join(store.dir, "magist.toml"), { force: true });
   await configure();
   queue.sessions = [];
   queue.tasks = [];
@@ -218,7 +218,7 @@ describe("GET /api/analytics (T-3.3)", () => {
 
   it("should read no bd history for an issue untouched since before the window, dating it by its own fields", async () => {
     const old = "views-stale1";
-    const dir = await mkdtemp(join(tmpdir(), "beads-ui-import-"));
+    const dir = await mkdtemp(join(tmpdir(), "magist-import-"));
     cleanup.push(() => rm(dir, { recursive: true }));
     await writeFile(
       join(dir, "old.jsonl"),
@@ -279,7 +279,7 @@ describe("GET /api/analytics (T-3.3)", () => {
   describe("where a Claude Code cost export is configured", () => {
     let exportDir: string;
     beforeAll(async () => {
-      exportDir = await mkdtemp(join(tmpdir(), "beads-ui-cost-"));
+      exportDir = await mkdtemp(join(tmpdir(), "magist-cost-"));
     });
     afterAll(() => rm(exportDir, { recursive: true }));
 
@@ -467,7 +467,7 @@ describe("GET /api/sessions (T-3.4)", () => {
 
   it("should read [queue] from the host's own file, never the repository's", async () => {
     queue.sessions = [{ id: "host-a/s", machine: "host-a", repo: QUEUE_REPO, state: "busy" }];
-    await writeFile(join(store.dir, "beads-ui.toml"), `[queue]\nurl = "${queue.url}"\n`);
+    await writeFile(join(store.dir, "magist.toml"), `[queue]\nurl = "${queue.url}"\n`);
 
     const reply = await get("/api/sessions");
 
@@ -487,10 +487,10 @@ describe("GET /api/sessions (T-3.4)", () => {
     });
   });
 
-  it.skipIf(process.env.BEADS_UI_LIVE_QUEUE_URL === undefined)(
+  it.skipIf(process.env.MAGIST_LIVE_QUEUE_URL === undefined)(
     "should read a live work queue's registry when one answers on loopback",
     async () => {
-      const live = process.env.BEADS_UI_LIVE_QUEUE_URL ?? "";
+      const live = process.env.MAGIST_LIVE_QUEUE_URL ?? "";
       const registry = (await (await fetch(`${live}/api/queue/sessions`)).json()) as {
         repo: string | null;
       }[];
@@ -534,7 +534,7 @@ describe("a status move on a task the queue holds a lease on (T-3.4)", () => {
       {
         repo: "demo",
         taskId: id,
-        body: { status: "in_progress", actor: "beads-ui-web", expected_status: "open" },
+        body: { status: "in_progress", actor: "magist-web", expected_status: "open" },
       },
     ]);
     expect((await store.show(id)).status).toBe("open");

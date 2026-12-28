@@ -30,7 +30,7 @@ beforeAll(async () => {
   store = await createStore("portal");
   host = await hostEnv();
   await host.write(config());
-  clientDir = await mkdtemp(join(tmpdir(), "beads-ui-web-portal-client-"));
+  clientDir = await mkdtemp(join(tmpdir(), "magist-web-portal-client-"));
   await writeFile(join(clientDir, "index.html"), SHELL);
   await mkdir(join(clientDir, "assets"));
   await writeFile(join(clientDir, "assets", "app-1234.js"), "console.log('app');");
@@ -176,7 +176,7 @@ describe("the client build", () => {
   let outDir: string;
 
   beforeAll(async () => {
-    outDir = await mkdtemp(join(tmpdir(), "beads-ui-web-build-"));
+    outDir = await mkdtemp(join(tmpdir(), "magist-web-build-"));
     await build({
       configFile: fileURLToPath(new URL("../vite.config.ts", import.meta.url)),
       logLevel: "warn",
@@ -233,7 +233,7 @@ it("refuses member dispatch without an allowlisted identity", clauses("WA-3"), a
       headers: {
         "content-type": "application/json",
         "sec-fetch-site": "same-origin",
-        "x-beads-ui": "1",
+        "x-magist": "1",
         ...(identity === undefined ? {} : { "tailscale-user-login": identity }),
       },
       body: "{}",

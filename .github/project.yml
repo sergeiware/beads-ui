@@ -1,10 +1,10 @@
 project:
-  title: "beads-ui"
+  title: "magist"
   number: null
   short_description: "The work of {repo}: its issues, by status and sprint"
   link_repository: true
   readme: |
-    # beads-ui work
+    # magist work
 
     Every item on this Project is an issue in [{repo}](https://github.com/{repo}).
 
@@ -65,11 +65,11 @@ fields:
     start_date: null
     duration: 14
     count: 6
-    title: "beads-ui Sprint {n}"
+    title: "magist Sprint {n}"
   - name: Release
     type: SINGLE_SELECT
     options:
-      - {name: "beads-ui 0.1.0", color: BLUE, description: "Release beads-ui 0.1.0"}
+      - {name: "magist 0.1.0", color: BLUE, description: "Release magist 0.1.0"}
   - name: Priority
     type: SINGLE_SELECT
     options:
@@ -137,7 +137,7 @@ workflows:
   - {name: Auto-archive items, set: "filter is:closed updated:<@today-30d", enabled: true}
 
 template_vars:
-  project_name: "beads-ui"
+  project_name: "magist"
   github_org_features: false
   use_jira: false
 

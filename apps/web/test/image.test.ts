@@ -8,7 +8,7 @@ let root: string;
 let live: string;
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "beads-ui-image-"));
+  root = await mkdtemp(join(tmpdir(), "magist-image-"));
   live = join(root, "live");
   await mkdir(join(live, "home", "eventsData"), { recursive: true });
   await writeFile(join(live, "home", "settings"), "as it was");

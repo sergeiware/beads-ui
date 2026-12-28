@@ -1,4 +1,4 @@
-import { heldEntry, type ReviewItem } from "@beads-ui/core";
+import { heldEntry, type ReviewItem } from "@magist/core";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { installClipboardStubs } from "../composer/harness.ts";

@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { DispatchStoreError } from "@beads-ui/core";
+import { DispatchStoreError } from "@magist/core";
 import { enforceSecurityHeaders } from "@tailnet-app-kit/core/member";
 import { AllowlistHealth, readAllowlist, readTenant } from "./allowlist.ts";
 import { type App, createApp } from "./app.ts";
@@ -27,7 +27,7 @@ export interface StartOptions {
   /**
    * The directory the server starts in. Its store is one of the host's stores, beside every store
    * in the host's store inventory (`$HOME/.beads/shared-server/publish-sweep.json`), and its
-   * `beads-ui.toml` is the settings file the server reads.
+   * `magist.toml` is the settings file the server reads.
    */
   repoRoot: string;
   /** 0 picks a free port. */
@@ -35,7 +35,7 @@ export interface StartOptions {
   clientDir: string;
   build?: string;
   candidate?: boolean;
-  /** Where the user's `beads-ui.toml`, the server's state directory and the store inventory are looked for. */
+  /** Where the user's `magist.toml`, the server's state directory and the store inventory are looked for. */
   configEnv: ConfigEnv;
   /** The environment bd runs with; the server's own when unset. */
   bdEnv?: NodeJS.ProcessEnv;
@@ -45,7 +45,7 @@ export interface StartOptions {
   heartbeatMs?: number;
   /** How often due dispatches expire and the published files are rewritten; SWEEP_MS by default. */
   sweepMs?: number;
-  /** The change feed's poll interval; `refresh_seconds` from beads-ui.toml, read before each poll, by default. */
+  /** The change feed's poll interval; `refresh_seconds` from magist.toml, read before each poll, by default. */
   feedIntervalMs?: number;
 }
 
@@ -138,7 +138,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
     }
     if (!where.value.hasStore) {
       throw new StartRefused(
-        `no Beads store found from ${options.repoRoot}; run beads-ui-web in a repository with a .beads store (bd init creates one)`,
+        `no Beads store found from ${options.repoRoot}; run magist-web in a repository with a .beads store (bd init creates one)`,
       );
     }
   }

@@ -27,7 +27,7 @@ if (process.argv.includes("--install")) {
   });
   if (ci.status !== 0) {
     process.stderr.write(ci.stderr ?? "");
-    process.stderr.write(`\nbeads-ui e2e: npm ci in apps/web/e2e failed on ${host}.\n${ROUTE}\n`);
+    process.stderr.write(`\nmagist e2e: npm ci in apps/web/e2e failed on ${host}.\n${ROUTE}\n`);
     process.exit(1);
   }
   process.exit(0);
@@ -36,7 +36,7 @@ if (process.argv.includes("--install")) {
 const missing = [LIBRARY, "@playwright/test"].filter((name) => !installed(name));
 if (missing.length > 0) {
   process.stderr.write(
-    `beads-ui e2e: the e2e install is missing (apps/web/e2e/node_modules has no ${missing.join(" and no ")}).\n${ROUTE}\n`,
+    `magist e2e: the e2e install is missing (apps/web/e2e/node_modules has no ${missing.join(" and no ")}).\n${ROUTE}\n`,
   );
   process.exit(1);
 }

@@ -2,7 +2,7 @@ import { renameSync, writeFileSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import { join } from "node:path";
 
-export const TIME_SCALE_VAR = "BEADS_UI_TIME_SCALE";
+export const TIME_SCALE_VAR = "MAGIST_TIME_SCALE";
 export const MAX_MEASURED_SCALE = 10;
 
 /**
@@ -17,7 +17,7 @@ export function measuredScale(load = loadavg()[0], cores = availableParallelism(
 
 /**
  * The factor every fixed wall-clock budget in the test suites is multiplied by, read at the call:
- * BEADS_UI_TIME_SCALE when set, else the scale measured now.
+ * MAGIST_TIME_SCALE when set, else the scale measured now.
  */
 export function timeScale({ env = process.env, load, cores } = {}) {
   const raw = env[TIME_SCALE_VAR];

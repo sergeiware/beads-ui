@@ -5,7 +5,7 @@ import {
   INITIAL_BOARD_STATE,
   planMove,
   reduceBoard,
-} from "@beads-ui/core";
+} from "@magist/core";
 import type { BdClient } from "../../../packages/bd-node/src/index.ts";
 
 type BoardClient = Pick<BdClient, "board" | "statuses" | "update" | "show">;

@@ -46,12 +46,12 @@ export interface App {
   store: TestStore;
   served: Served;
   url: string;
-  /** The served command's private config home: its `beads-ui/beads-ui.toml`, state and HOME. */
+  /** The served command's private config home: its `magist/magist.toml`, state and HOME. */
   configHome: string;
 }
 
-const STATE = join("state", "beads-ui", "web");
-const RESTORED = [join("beads-ui", "beads-ui.toml"), join(STATE, "writes.jsonl")];
+const STATE = join("state", "magist", "web");
+const RESTORED = [join("magist", "magist.toml"), join(STATE, "writes.jsonl")];
 const restorable = (path: string) =>
   RESTORED.includes(path) || path === "home" || path.startsWith(`home${sep}`);
 const QUIET_WITHIN_MS = 15_000;
@@ -98,8 +98,8 @@ interface WorkerApp {
 
 async function bootWorkerApp(): Promise<WorkerApp> {
   const store = await createStore("e2e");
-  const configHome = await mkdtemp(join(tmpdir(), "beads-ui-e2e-config-"));
-  const pristine = await mkdtemp(join(tmpdir(), "beads-ui-e2e-pristine-"));
+  const configHome = await mkdtemp(join(tmpdir(), "magist-e2e-config-"));
+  const pristine = await mkdtemp(join(tmpdir(), "magist-e2e-pristine-"));
   const storeImage = await takeImage(store.dir, join(pristine, "store"));
   const served = await serve(store.dir, configHome, {}, false);
   const configImage = await takeImage(configHome, join(pristine, "config"));
@@ -175,7 +175,7 @@ export const test = harness.extend<
   ],
   // biome-ignore lint/correctness/noEmptyPattern: Playwright reads a fixture's dependencies from this pattern.
   configHome: async ({}, use) => {
-    const dir = await mkdtemp(join(tmpdir(), "beads-ui-e2e-config-"));
+    const dir = await mkdtemp(join(tmpdir(), "magist-e2e-config-"));
     await use(dir);
     await rm(dir, { recursive: true, maxRetries: 10, retryDelay: 200 });
   },

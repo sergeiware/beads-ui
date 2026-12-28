@@ -1,4 +1,4 @@
-import type { Priority } from "@beads-ui/core";
+import type { Priority } from "@magist/core";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";

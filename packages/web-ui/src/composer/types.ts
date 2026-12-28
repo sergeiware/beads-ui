@@ -1,4 +1,4 @@
-import type { DeliveryState } from "@beads-ui/core";
+import type { DeliveryState } from "@magist/core";
 
 export interface DispatchTargetView {
   session: string;

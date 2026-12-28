@@ -1,4 +1,4 @@
-import type { ParseError } from "@beads-ui/core";
+import type { ParseError } from "@magist/core";
 
 export interface Ok<T> {
   kind: "ok";

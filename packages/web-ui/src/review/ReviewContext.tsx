@@ -1,4 +1,4 @@
-import type { ReviewQueueEntry } from "@beads-ui/core";
+import type { ReviewQueueEntry } from "@magist/core";
 import { useEffect, useState } from "react";
 import { Markdown } from "../detail/Markdown.tsx";
 import { HeldBody } from "./HeldAnswer.tsx";

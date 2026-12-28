@@ -9,14 +9,14 @@ Say what is affected, how to reproduce it, and what an attacker could do with it
 
 ## Supported versions
 
-beads-ui is in early development and has no release yet. Fixes land on `main`.
+magist is in early development and has no release yet. Fixes land on `main`.
 
 ## Scope
 
-beads-ui reads and writes a local Beads store by running the `bd` command. The planned web app and
+magist reads and writes a local Beads store by running the `bd` command. The planned web app and
 MCP server are designed to listen on loopback, with a hosted deployment behind authentication; a
 report about a hosted deployment that skipped that step is a configuration issue, not a
-vulnerability in beads-ui.
+vulnerability in magist.
 
 ## Secrets in this repository
 

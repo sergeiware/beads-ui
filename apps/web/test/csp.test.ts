@@ -15,7 +15,7 @@ beforeAll(async () => {
   store = await createStore("csp");
   host = await hostEnv();
   await host.write(hostConfig({ allowRepos: [repoName(store.dir)] }));
-  clientDir = await mkdtemp(join(tmpdir(), "beads-ui-web-client-"));
+  clientDir = await mkdtemp(join(tmpdir(), "magist-web-client-"));
   await copyFile(new URL("../client/index.html", import.meta.url), join(clientDir, "index.html"));
   server = await startServer({
     repoRoot: store.dir,

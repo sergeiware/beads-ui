@@ -8,8 +8,8 @@ import {
   parseStoreInventory,
   STORE_INVENTORY_FILE,
   storeName,
-} from "@beads-ui/core";
-import type { BdClient } from "@sergeiwallace/beads-ui-bd-node";
+} from "@magist/core";
+import type { BdClient } from "@sergeiwallace/magist-bd-node";
 import {
   type AllowlistHealth,
   ambiguousLine,

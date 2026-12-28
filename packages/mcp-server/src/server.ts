@@ -12,7 +12,7 @@ import { textResult } from "./tools/result.ts";
 import { boardHtml } from "./view.ts";
 import { webClient } from "./web.ts";
 
-export const SERVER_INFO = { name: "beads-ui", version: "0.1.0" };
+export const SERVER_INFO = { name: "magist", version: "0.1.0" };
 export const CLIENT_CAPABILITIES_TOOL = "beads_client_capabilities";
 
 export function createServer(env: McpEnv): McpServer {
@@ -60,9 +60,9 @@ export function createServer(env: McpEnv): McpServer {
 
   registerAppResource(
     server,
-    "beads-ui board",
+    "magist board",
     BOARD_URI,
-    { description: "The beads-ui board, its session-prompt drafts and their Confirm control" },
+    { description: "The magist board, its session-prompt drafts and their Confirm control" },
     async () => ({
       contents: [{ uri: BOARD_URI, mimeType: RESOURCE_MIME_TYPE, text: await boardHtml() }],
     }),

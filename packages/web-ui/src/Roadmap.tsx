@@ -1,5 +1,5 @@
 /// <reference path="./frappe-gantt.d.ts" />
-import type { RoadmapBar, RoadmapLink, RoadmapView } from "@beads-ui/core";
+import type { RoadmapBar, RoadmapLink, RoadmapView } from "@magist/core";
 import Gantt, { type GanttTask } from "frappe-gantt";
 import { useEffect, useRef } from "react";
 

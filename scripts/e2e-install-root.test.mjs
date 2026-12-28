@@ -93,7 +93,7 @@ test("should run the selected browser specs as a pre-push hook and as no pre-com
 });
 
 test("should exit non-zero naming the library repo, the credential route and npm run e2e:install when the e2e install is missing", () => {
-  const scratch = mkdtempSync(join(tmpdir(), "beads-ui-e2e-root-"));
+  const scratch = mkdtempSync(join(tmpdir(), "magist-e2e-root-"));
   try {
     copyFileSync(join(e2e, "check-install.mjs"), join(scratch, "check-install.mjs"));
     const checked = spawnSync(process.execPath, [join(scratch, "check-install.mjs")], {

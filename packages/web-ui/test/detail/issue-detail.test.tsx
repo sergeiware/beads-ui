@@ -1,4 +1,4 @@
-import type { Issue } from "@beads-ui/core";
+import type { Issue } from "@magist/core";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { IssueDetail } from "../../src/index.ts";

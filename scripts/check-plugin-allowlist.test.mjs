@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 
-const plugin = resolve(import.meta.dirname, "../plugins/beads-ui");
+const plugin = resolve(import.meta.dirname, "../plugins/magist");
 const allowlist = resolve(plugin, "validate-allowlist.json");
 const TS5097 =
   "error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.";
@@ -17,7 +17,7 @@ const notes = Object.entries(JSON.parse(readFileSync(allowlist, "utf8")).modules
     ),
 );
 const currentHooks =
-  "./register.ts hooks: session.start, command.run{command=show-beads-ui|bu}, turn.complete, ui.close{id=beads|beads-confirm}, ui.fault{requestId=beads}, ui.focus{requestId=beads} (default matcher key: plugin, component), ui.message{requestId=beads}, ui.render{component=AbovePrompt} (default matcher key: plugin), ui.render{component=Pane} (default matcher key: plugin)";
+  "./register.ts hooks: session.start, command.run{command=show-magist|bu}, turn.complete, ui.close{id=beads|beads-confirm}, ui.fault{requestId=beads}, ui.focus{requestId=beads} (default matcher key: plugin, component), ui.message{requestId=beads}, ui.render{component=AbovePrompt} (default matcher key: plugin), ui.render{component=Pane} (default matcher key: plugin)";
 const currentNotes = notes.map((note) =>
   note.startsWith("./register.ts hooks:") ? currentHooks : note,
 );
@@ -114,11 +114,11 @@ test("should pass the real footprint when validate reports no warning", async (t
 });
 
 test("should write the mod's time scale module before validate type-checks the mod", async (t) => {
-  const previous = process.env.BEADS_UI_TIME_SCALE;
-  process.env.BEADS_UI_TIME_SCALE = "4.5";
+  const previous = process.env.MAGIST_TIME_SCALE;
+  process.env.MAGIST_TIME_SCALE = "4.5";
   t.after(() => {
-    if (previous === undefined) delete process.env.BEADS_UI_TIME_SCALE;
-    else process.env.BEADS_UI_TIME_SCALE = previous;
+    if (previous === undefined) delete process.env.MAGIST_TIME_SCALE;
+    else process.env.MAGIST_TIME_SCALE = previous;
   });
   const result = await runGate(t);
   assert.equal(result.status, 0, result.output);

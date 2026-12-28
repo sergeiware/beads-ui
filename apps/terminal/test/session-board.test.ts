@@ -1,4 +1,4 @@
-import type { Issue, Status } from "@beads-ui/core";
+import type { Issue, Status } from "@magist/core";
 import { describe, expect, it, vi } from "vitest";
 import { SessionBoard } from "../server/session-board.ts";
 

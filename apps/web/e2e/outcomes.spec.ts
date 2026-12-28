@@ -12,7 +12,7 @@ test("an outcome opens only its labelled work in Review", async ({
   const unrelated = await unopened.store.create("Other work", { status: "in_progress" });
   await unopened.store.bd("label", "add", labelled, "outcome:wake-on-every-host");
 
-  const directory = join(unopened.configHome, "beads-ui");
+  const directory = join(unopened.configHome, "magist");
   const definitions = Array.from({ length: 5 }, (_, index) => {
     const id = index === 0 ? "wake-on-every-host" : `outcome-${index + 1}`;
     return `[[outcome]]\nrank = ${index + 1}\nid = "${id}"\nname = "Outcome ${index + 1}"\nowner = "worker"\ndue = "2027-01-15"\nmeasure = "wake"\ntarget = "target"\n`;
@@ -30,7 +30,7 @@ test("an outcome opens only its labelled work in Review", async ({
     `${JSON.stringify({ reason: "wip-claim-error", subject: "task-example", owner: "worker", age: 60 })}\n`,
   );
   await appendFile(
-    join(directory, "beads-ui.toml"),
+    join(directory, "magist.toml"),
     '\n[steering]\noutcomes_config = "outcomes.toml"\noutcomes_readings = "readings.jsonl"\noutcomes_host = "host-a"\noutcomes_signals = "signals.jsonl"\n',
   );
 

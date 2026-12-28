@@ -55,7 +55,7 @@
       "linter": { "rules": { "suspicious": { "noUndeclaredEnvVars": "off" } } }
     },
     {
-      "includes": ["plugins/beads-ui/core/src/**"],
+      "includes": ["plugins/magist/core/src/**"],
       "linter": {
         "rules": {
           "style": {

@@ -5,7 +5,7 @@ import {
   ROLLING_WINDOW,
   type StatusCategory,
   statusToken,
-} from "@beads-ui/core";
+} from "@magist/core";
 import type { ReactNode } from "react";
 import {
   Area,

@@ -26,7 +26,7 @@ import {
   type TomlTable,
   type TomlValue,
   type WakePolicy,
-} from "@beads-ui/core";
+} from "@magist/core";
 import { type ConfigEnv, readUserConfig } from "./config.ts";
 import { Serial } from "./dispatch-store/common.ts";
 
@@ -42,7 +42,7 @@ export interface RungResult {
   detail: string;
 }
 
-/** The tools each rung calls; the real fleet tools by default, as beads-ui.toml names them. */
+/** The tools each rung calls; the real fleet tools by default, as magist.toml names them. */
 export interface LadderTools {
   carry(
     carrier: CarrierName,
@@ -179,7 +179,7 @@ export const pointerLine = (pointer: DispatchPointer): string =>
 
 /** Runs `argv` with `text` in a private file whose path follows `flag`; the file is removed after. */
 async function withTextFile(text: string, use: (path: string) => Promise<Run>): Promise<Run> {
-  const dir = await mkdtemp(join(tmpdir(), "beads-ui-rung-"));
+  const dir = await mkdtemp(join(tmpdir(), "magist-rung-"));
   try {
     const path = join(dir, "pointer.txt");
     await writeFile(path, `${text}\n`, { mode: 0o600 });
@@ -319,7 +319,7 @@ export interface LadderOptions {
   configEnv: ConfigEnv;
   clock: () => number;
   schedule?: Schedule;
-  /** The tools, from the commands beads-ui.toml names now; commandTools by default. */
+  /** The tools, from the commands magist.toml names now; commandTools by default. */
   tools?: (commands: LadderCommands) => LadderTools;
 }
 
@@ -586,7 +586,7 @@ export class DispatchLadder {
       );
       return;
     }
-    const claim = `beads-ui-dispatch-${first.record.id}`;
+    const claim = `magist-dispatch-${first.record.id}`;
     const fallback = () =>
       this.#fallback(
         open.map((dispatch) => dispatch.record.id),
@@ -792,7 +792,7 @@ export class DispatchLadder {
             if (first !== undefined) {
               const ids = waiting.map((dispatch) => dispatch.record.id);
               this.#later(shownWithin, () =>
-                this.#fallback(ids, `beads-ui-dispatch-${first.record.id}`),
+                this.#fallback(ids, `magist-dispatch-${first.record.id}`),
               );
             }
           }

@@ -27,7 +27,7 @@ async function start(options: { bdEnv?: NodeJS.ProcessEnv; repoRoot?: string } =
 /** What a same-origin page's write carries. */
 const writeHeaders = {
   "content-type": "application/json",
-  "x-beads-ui": "1",
+  "x-magist": "1",
   "sec-fetch-site": "same-origin",
 };
 
@@ -54,8 +54,8 @@ beforeAll(async () => {
   store = await createStore();
   host = await hostEnv();
   await host.write(hostConfig({ allowRepos: [repoName(store.dir)] }));
-  clientDir = await mkdtemp(join(tmpdir(), "beads-ui-web-client-"));
-  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>beads-ui client</title>");
+  clientDir = await mkdtemp(join(tmpdir(), "magist-web-client-"));
+  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>magist client</title>");
   server = await start();
 });
 
@@ -92,7 +92,7 @@ describe("the server's address and routes", () => {
   });
 
   it("should refuse to start in a directory where bd finds no store", async () => {
-    const empty = await mkdtemp(join(tmpdir(), "beads-ui-web-empty-"));
+    const empty = await mkdtemp(join(tmpdir(), "magist-web-empty-"));
     cleanup.push(() => rm(empty, { recursive: true }));
     await host.write(hostConfig({ allowRepos: [repoName(store.dir), repoName(empty)] }));
     try {
@@ -114,7 +114,7 @@ describe("the server's address and routes", () => {
   it("should serve the client page for an app path outside /api/", async () => {
     const reply = await get("/backlog");
     expect(reply.status).toBe(200);
-    expect(reply.body).toContain("beads-ui client");
+    expect(reply.body).toContain("magist client");
   });
 });
 
@@ -146,12 +146,12 @@ describe("GET /api/board", () => {
     });
   });
 
-  it("should read views.rank from beads-ui.toml on every call", async () => {
-    await writeFile(join(store.dir, "beads-ui.toml"), "[views]\nrank = false\n");
+  it("should read views.rank from magist.toml on every call", async () => {
+    await writeFile(join(store.dir, "magist.toml"), "[views]\nrank = false\n");
     try {
       expect((await get("/api/board")).body.rank).toBe(false);
     } finally {
-      await rm(join(store.dir, "beads-ui.toml"));
+      await rm(join(store.dir, "magist.toml"));
     }
     expect((await get("/api/board")).body.rank).toBe(true);
   });
@@ -297,13 +297,13 @@ describe("POST /api/issues/:id/rank", () => {
 
   it("should refuse a reorder while views.rank is off, read at call time", async () => {
     const card = await store.create("Rank off");
-    await writeFile(join(store.dir, "beads-ui.toml"), "[views]\nrank = false\n");
+    await writeFile(join(store.dir, "magist.toml"), "[views]\nrank = false\n");
     try {
       const reply = await post(`/api/issues/${card}/rank`, { shown: "open" });
       expect(reply.status).toBe(409);
       expect(reply.body.error).toMatchObject({ kind: "rank-off", source: "views.rank" });
     } finally {
-      await rm(join(store.dir, "beads-ui.toml"));
+      await rm(join(store.dir, "magist.toml"));
     }
     expect((await post(`/api/issues/${card}/rank`, { shown: "open" })).status).toBe(200);
   });

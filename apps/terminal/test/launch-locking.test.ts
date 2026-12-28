@@ -79,7 +79,7 @@ it("should time out without splitting and recover after an OS lock holder is kil
     const binding = createHash("sha256")
       .update(JSON.stringify([identity, dir, "lock-test"]))
       .digest("hex");
-    const lockDir = join(tmpdir(), `beads-ui-companion-${process.getuid?.()}`);
+    const lockDir = join(tmpdir(), `magist-companion-${process.getuid?.()}`);
     await mkdir(lockDir, { mode: 0o700, recursive: true });
     const lock = join(lockDir, `${binding}.lock`);
     await writeFile(lock, "", { mode: 0o600 });

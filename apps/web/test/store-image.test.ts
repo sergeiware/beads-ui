@@ -50,7 +50,7 @@ describe("the stores a Vitest run makes", () => {
 
   it("should make the store with bd init, not copy the image, when the image changed after it was made", async () => {
     const shared = process.env[STORE_IMAGE_VAR];
-    const root = await mkdtemp(join(tmpdir(), "beads-ui-web-image-test-"));
+    const root = await mkdtemp(join(tmpdir(), "magist-web-image-test-"));
     process.env[STORE_IMAGE_VAR] = root;
     try {
       const image = join(root, "image", "store");

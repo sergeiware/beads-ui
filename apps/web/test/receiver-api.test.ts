@@ -1,7 +1,7 @@
 import { createHash, createPrivateKey, createPublicKey, verify } from "node:crypto";
 import { chmod, mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { DispatchRecord } from "@beads-ui/core";
+import type { DispatchRecord } from "@magist/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   DispatchRefused,
@@ -50,7 +50,7 @@ const cleanup: (() => Promise<void>)[] = [];
 interface Host {
   env: HostEnv;
   server: RunningServer;
-  /** Receiver tokens, by host name, issued by `beads-ui-web issue-receiver-token`. */
+  /** Receiver tokens, by host name, issued by `magist-web issue-receiver-token`. */
   tokens: Record<string, string>;
 }
 
@@ -245,7 +245,7 @@ beforeAll(async () => {
   cleanup.push(holder.remove);
   clientDir = join(holder.configHome, "client");
   await mkdir(clientDir);
-  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>beads-ui client</title>");
+  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>magist client</title>");
 });
 
 afterAll(async () => {

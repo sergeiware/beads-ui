@@ -18,7 +18,7 @@ import {
   type ReceiptInput,
   type ReceiptResult,
   type StoredDispatch,
-} from "@beads-ui/core";
+} from "@magist/core";
 import { checkSignedRecord } from "../envelope.ts";
 import { BodyStore, byCreation, checkCreate, errorCode, LineFile, Serial } from "./common.ts";
 

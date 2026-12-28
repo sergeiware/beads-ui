@@ -3,13 +3,13 @@ import { defineConfig } from "vitest/config";
 import { testJobs } from "../../scripts/test-jobs.mjs";
 import { budget } from "../../scripts/time-scale.mjs";
 
-const coreSrc = fileURLToPath(new URL("../../plugins/beads-ui/core/src/", import.meta.url));
+const coreSrc = fileURLToPath(new URL("../../plugins/magist/core/src/", import.meta.url));
 
 export default defineConfig({
   resolve: {
     alias: [
-      { find: /^@beads-ui\/core$/, replacement: `${coreSrc}index.ts` },
-      { find: /^@beads-ui\/core\/(.*)$/, replacement: `${coreSrc}$1` },
+      { find: /^@magist\/core$/, replacement: `${coreSrc}index.ts` },
+      { find: /^@magist\/core\/(.*)$/, replacement: `${coreSrc}$1` },
     ],
   },
   test: {

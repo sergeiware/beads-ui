@@ -8,7 +8,7 @@ import {
   type RandomSource,
   rankNeighbours,
   readRank,
-} from "@beads-ui/core";
+} from "@magist/core";
 
 /** A reorder of a backlog or sprint list row, planned against the rows as drawn. */
 export interface ListRankPlan {

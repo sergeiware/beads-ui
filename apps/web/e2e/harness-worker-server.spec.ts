@@ -8,7 +8,7 @@ test.beforeEach(({ isMobile }) => {
   test.skip(isMobile, "one worker's server is exercised once, at 1280 px");
 });
 
-const configFile = (app: App) => join(app.configHome, "beads-ui", "beads-ui.toml");
+const configFile = (app: App) => join(app.configHome, "magist", "magist.toml");
 
 const issuesOf = async (app: App) =>
   (JSON.parse((await app.store.bd("list", "--all", "--limit", "0", "--json")) || "[]") ?? []) as {
@@ -18,7 +18,7 @@ const issuesOf = async (app: App) =>
 const serverLog = (fth: { apps: { serverLog(): string }[] }) => fth.apps[0]?.serverLog() ?? "";
 
 const stateFile = (app: App) =>
-  join(app.configHome, "state", "beads-ui", "web", "left-by-a-test.json");
+  join(app.configHome, "state", "magist", "web", "left-by-a-test.json");
 
 let first: { pid: number | undefined; config: string; id: string } | undefined;
 

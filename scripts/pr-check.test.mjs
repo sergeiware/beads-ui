@@ -26,7 +26,7 @@ process.stdout.write(JSON.parse(process.env.TEST_DIFF));
 const args = process.argv.slice(2);
 console.log(JSON.stringify(args));
 if (args[1] === "biome") process.exit(Number(process.env.TEST_BIOME_STATUS));
-if (process.env.BEADS_UI_TEST_SCOPE !== "pr") process.exit(2);
+if (process.env.MAGIST_TEST_SCOPE !== "pr") process.exit(2);
 `,
     { mode: 0o700 },
   );
@@ -41,7 +41,7 @@ if (process.env.BEADS_UI_TEST_SCOPE !== "pr") process.exit(2);
     env: {
       ...process.env,
       PATH: [join(cwd, "bin"), process.env.PATH].join(delimiter),
-      BEADS_UI_TEST_JOBS: "1",
+      MAGIST_TEST_JOBS: "1",
       TEST_DIFF: JSON.stringify(`${changes.flat().join("\0")}\0`),
       TEST_BIOME_STATUS: String(biomeStatus),
     },

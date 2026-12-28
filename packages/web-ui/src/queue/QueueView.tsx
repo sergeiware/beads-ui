@@ -6,7 +6,7 @@ import {
   type QueueFilterKey,
   type QueueFilters,
   type ReviewQueueEntry,
-} from "@beads-ui/core";
+} from "@magist/core";
 import { useState } from "react";
 import { tokenVar } from "../tokens.ts";
 

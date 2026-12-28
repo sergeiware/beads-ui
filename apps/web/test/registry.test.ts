@@ -94,7 +94,7 @@ beforeAll(async () => {
   env = await hostEnv();
   clientDir = join(env.configHome, "client");
   await mkdir(clientDir);
-  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>beads-ui client</title>");
+  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>magist client</title>");
   const made = await Promise.all(
     FIXTURES.map(([, dir, options]) => repoStore(join(host.root, dir), options)),
   );

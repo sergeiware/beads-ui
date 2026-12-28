@@ -30,18 +30,18 @@ const CLIENT_SOURCES = [
   join(APP_DIR, "webapp.toml"),
   join(APP_DIR, "icons"),
   join(REPO_DIR, "packages", "web-ui", "src"),
-  join(REPO_DIR, "plugins", "beads-ui", "core", "src"),
+  join(REPO_DIR, "plugins", "magist", "core", "src"),
 ];
 
-const USAGE = `usage: beads-ui-web [--port <n>] [--open]
+const USAGE = `usage: magist-web [--port <n>] [--open]
 ${ADMIN_USAGE}
 ${DEPLOYMENT_USAGE}
 
-Serves the beads-ui web app on http://127.0.0.1:<port>/ (default ${DEFAULT_PORT}, or
-[web] port in beads-ui.toml) for every Beads store on this host whose repository
+Serves the magist web app on http://127.0.0.1:<port>/ (default ${DEFAULT_PORT}, or
+[web] port in magist.toml) for every Beads store on this host whose repository
 is on [hosts] allow_repos: the host's store inventory and the current directory's.
 The [auth] and [hosts] tables of your own
-beads-ui.toml must be set (the web app design, Configuration).
+magist.toml must be set (the web app design, Configuration).
   --port <n>  the port; 0 picks a free one
   --open      open the Board in this host's browser`;
 
@@ -65,7 +65,7 @@ async function ensureClient(buildId: string | undefined): Promise<void> {
   const stamp = join(APP_DIR, "dist", "client-build");
   const previous = await readFile(stamp, "utf8").catch(() => undefined);
   if (built !== 0 && built >= sources && (buildId === undefined || previous === buildId)) return;
-  process.stderr.write("beads-ui web: building the client...\n");
+  process.stderr.write("magist web: building the client...\n");
   const child = spawn(
     process.execPath,
     [VITE_CLI, "build", "--config", join(APP_DIR, "vite.config.ts"), "--logLevel", "warn"],
@@ -79,7 +79,7 @@ async function ensureClient(buildId: string | undefined): Promise<void> {
 function openBrowser(url: string): void {
   const command = process.platform === "darwin" ? "open" : "xdg-open";
   const child = spawn(command, [url], { detached: true, stdio: "ignore" });
-  child.on("error", () => process.stderr.write(`beads-ui web: could not run ${command}\n`));
+  child.on("error", () => process.stderr.write(`magist web: could not run ${command}\n`));
   child.unref();
 }
 
@@ -102,7 +102,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   if (command === "issue-receiver-token") return issueReceiverToken(argv.slice(1), configEnv);
   if (command === "install-service") {
     process.stderr.write(
-      "beads-ui web: install-service is retired; deploy the tailnet-app-kit host binding\n",
+      "magist web: install-service is retired; deploy the tailnet-app-kit host binding\n",
     );
     return 2;
   }
@@ -131,7 +131,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   try {
     const config = await readWebConfig(repoRoot, configEnv);
     webHost(config.host);
-    for (const problem of config.problems) process.stderr.write(`beads-ui.toml: ${problem}\n`);
+    for (const problem of config.problems) process.stderr.write(`magist.toml: ${problem}\n`);
     const port =
       parsePort(values.port ?? process.env.TAILNET_APP_PORT) ?? config.port ?? DEFAULT_PORT;
     const drift = await dependencyDrift(REPO_DIR);
@@ -142,7 +142,7 @@ export async function main(argv: readonly string[]): Promise<number> {
         `node_modules does not match package-lock.json (${shown}): run npm ci in ${REPO_DIR}, then start again`,
       );
     }
-    const candidate = process.send !== undefined && process.env.BEADS_UI_WEB_CANDIDATE === "1";
+    const candidate = process.send !== undefined && process.env.MAGIST_WEB_CANDIDATE === "1";
     if (candidate && (port !== 0 || !configEnv.xdgStateHome)) {
       throw new StartRefused(
         "candidate startup requires a free port and an isolated state directory",
@@ -161,15 +161,15 @@ export async function main(argv: readonly string[]): Promise<number> {
     const stores = running.stores.length === 0 ? "no store open" : running.stores.join(", ");
     const basePath = process.env.TAILNET_APP_PORT ? memberBasePath : (config.basePath ?? "/");
     const at = new URL(basePath.slice(1), running.url).href;
-    process.stdout.write(`beads-ui web: ${stores} at ${at}\n`);
+    process.stdout.write(`magist web: ${stores} at ${at}\n`);
     if (running.storeClosed !== undefined) {
-      process.stderr.write(`beads-ui web: ${running.storeClosed}\n`);
+      process.stderr.write(`magist web: ${running.storeClosed}\n`);
     }
     for (const notice of running.dispatchNotices) {
-      process.stderr.write(`beads-ui web: ${notice}\n`);
+      process.stderr.write(`magist web: ${notice}\n`);
     }
     for (const problem of running.dispatchProblems) {
-      process.stderr.write(`beads-ui web: ${problem}\n`);
+      process.stderr.write(`magist web: ${problem}\n`);
     }
     if (values.open === true) {
       openBrowser(at);
@@ -186,7 +186,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     return -1;
   } catch (error) {
     if (error instanceof StartRefused) {
-      process.stderr.write(`beads-ui web: ${error.message}\n`);
+      process.stderr.write(`magist web: ${error.message}\n`);
       return 1;
     }
     throw error;

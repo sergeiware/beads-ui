@@ -14,7 +14,7 @@ const NEW = "b".repeat(40);
 const CANDIDATE = `import { createServer } from "node:http";
 const server = createServer((request, response) => {
   response.writeHead(Number(process.env.CANDIDATE_STATUS), {
-    "x-beads-ui-build": process.env.REMOTE,
+    "x-magist-build": process.env.REMOTE,
   });
   response.end();
 });
@@ -72,18 +72,18 @@ async function main(args: string[], overrides: Record<string, string> = {}) {
 }
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "beads-ui-deployment-test-"));
+  root = await mkdtemp(join(tmpdir(), "magist-deployment-test-"));
   calls = join(root, "calls");
   head = join(root, "head");
   repo = join(root, "main");
-  for (const path of ["bin", "config/beads-ui", "scratch", "main"]) {
+  for (const path of ["bin", "config/magist", "scratch", "main"]) {
     await mkdir(join(root, path), { recursive: true });
   }
   await writeFile(head, OLD);
   await writeFile(calls, "");
   await writeFile(join(root, "candidate.mjs"), CANDIDATE);
   await writeFile(
-    join(root, "config", "beads-ui", "beads-ui.toml"),
+    join(root, "config", "magist", "magist.toml"),
     hostConfig({
       extra: "[web]\nservice_probe_timeout_seconds = 1\nservice_probe_interval_seconds = 0.1\n",
     }),
@@ -100,7 +100,7 @@ case "$*" in
   'status --porcelain=v1 --untracked-files=all') echo "$DIRTY" ;;
   merge-base*) echo "$OLD" ;;
   diff*) echo "$LOCK_DIFF" ;;
-  'worktree add --detach '*) mkdir -p "$4/apps/web/bin" && cp "$CANDIDATE_BIN" "$4/apps/web/bin/beads-ui-web.mjs" ;;
+  'worktree add --detach '*) mkdir -p "$4/apps/web/bin" && cp "$CANDIDATE_BIN" "$4/apps/web/bin/magist-web.mjs" ;;
   'worktree remove '*) mv "$3" "$HOME/finished-candidate" ;;
   'merge --ff-only '*) printf '%s' "$3" > "$HEAD_FILE" ;;
   *) exit 3 ;;
@@ -130,7 +130,7 @@ printf '{"Web":{"%s":{"Handlers":{"/beads":{"Proxy":"http://127.0.0.1:%s"}}}},"A
       () => false,
     );
     response.writeHead(request.url === "/healthz" ? 200 : 404, {
-      "x-beads-ui-build": restarted ? await readFile(head, "utf8") : OLD,
+      "x-magist-build": restarted ? await readFile(head, "utf8") : OLD,
     });
     response.end('{"status":"ok"}');
   });
@@ -143,15 +143,15 @@ afterEach(async () => {
   await rm(root, { recursive: true });
 });
 
-const log = () => readFile(join(root, "state", "beads-ui", "web", "update.log"), "utf8");
+const log = () => readFile(join(root, "state", "magist", "web", "update.log"), "utf8");
 
 const withoutServe = () =>
   writeFile(
-    join(root, "config", "beads-ui", "beads-ui.toml"),
+    join(root, "config", "magist", "magist.toml"),
     hostConfig({ extra: "[web]\ntailscale_serve = false\n" }),
   );
 
-describe("beads-ui-web deployment", () => {
+describe("magist-web deployment", () => {
   it("should validate, fast-forward, reinstall and restart when behind with a lockfile change", async () => {
     const result = await main(["update"], { LOCK_DIFF: "package-lock.json" });
     expect(result.code, result.stdout + result.stderr).toBe(0);

@@ -6,7 +6,7 @@ import {
   readRank,
   type Status,
   taskEntry,
-} from "@beads-ui/core";
+} from "@magist/core";
 import { filterAllowed } from "./allowlist.ts";
 import { requestScope } from "./bd-queue.ts";
 import { CONCURRENT_STORES, inTurn } from "./concurrency.ts";

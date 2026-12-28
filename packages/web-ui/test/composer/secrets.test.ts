@@ -52,7 +52,7 @@ describe("findSecrets", () => {
   it.each([
     ["an empty composer", ""],
     ["ordinary prose", "Please re-run the gate and report the counts."],
-    ["a Beads display id", "Work BU-beads-ui-web-app-aeyb next."],
+    ["a Beads display id", "Work BU-magist-web-app-aeyb next."],
     ["a commit sha", "Pin it to 2b3e2ea5c1d4e7f80912345678901234567890a."],
     ["a file path", "Read apps/web/server/dispatch.ts in full."],
     ["a slash command", "/beads-task BU-mg2.5.4 --no-delegation"],

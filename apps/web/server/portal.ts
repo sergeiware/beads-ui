@@ -5,7 +5,7 @@ import type { RegistryReading } from "./registry.ts";
 
 /** The member's health route, answered on the upstream, unprefixed, without a session. */
 export const HEALTH_PATH = "/healthz";
-export const BUILD_HEADER = "x-beads-ui-build";
+export const BUILD_HEADER = "x-magist-build";
 
 /**
  * The path the server routes: a request under the base path (`/beads/x` for `/beads/`) has it

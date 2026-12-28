@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { BdResult } from "@sergeiwallace/beads-ui-bd-node";
+import type { BdResult } from "@sergeiwallace/magist-bd-node";
 import { StoreClosed } from "./allowlist.ts";
 import { requestScope } from "./bd-queue.ts";
 import { declaration } from "./declaration.ts";

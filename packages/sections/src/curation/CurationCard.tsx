@@ -10,7 +10,7 @@ import {
   DEFAULT_CLOSE_REASON_CLASSES,
   type Issue,
   readCuration,
-} from "@beads-ui/core";
+} from "@magist/core";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { CurationRefusal, type CurationSource } from "./types.ts";
 

@@ -215,7 +215,7 @@ describe("rung 1, Agent Mail through the notifier (T-W2.1)", () => {
     await waitFor(async () => expect(await calls("agent-mail")).toHaveLength(1));
     const [mail] = await calls("agent-mail");
     expect(flag(mail, "--to")).toBe(`${owner}@${HOST}`);
-    expect(flag(mail, "--subject")).toBe(`beads-ui dispatch ${dispatch}`);
+    expect(flag(mail, "--subject")).toBe(`magist dispatch ${dispatch}`);
     expect(flag(mail, "--body")).toContain(dispatch);
     expect(JSON.stringify(mail)).not.toContain("failing test");
     await settle();
@@ -303,7 +303,7 @@ describe("the local rungs and the fallbacks (T-W2.1)", () => {
     await waitFor(async () => expect(await calls("prompt-injection")).toHaveLength(1));
     const [inject] = await calls("prompt-injection");
     expect(flag(inject, "--target")).toBe(`session:${owner}`);
-    expect(flag(inject, "--key")).toBe(`beads-ui-dispatch-${dispatch}`);
+    expect(flag(inject, "--key")).toBe(`magist-dispatch-${dispatch}`);
     expect(inject?.text?.trim().split("\n")).toHaveLength(1);
     expect(inject?.text).toContain(dispatch);
     expect(inject?.text).not.toContain("Wake up");
@@ -368,8 +368,8 @@ describe("the local rungs and the fallbacks (T-W2.1)", () => {
     const [inbox] = await calls("git-inbox");
     const [record] = (await listed(owner)).filter((one) => one.id === dispatch);
     expect(flag(inbox, "--to")).toBe(`${owner}@${HOST}`);
-    expect(flag(inbox, "--body")).toBe(`beads-ui dispatch ${dispatch} ${record?.body_digest}`);
-    expect(flag(inbox, "--re")).toBe(`beads-ui dispatch ${dispatch}`);
+    expect(flag(inbox, "--body")).toBe(`magist dispatch ${dispatch} ${record?.body_digest}`);
+    expect(flag(inbox, "--re")).toBe(`magist dispatch ${dispatch}`);
     expect(JSON.stringify(inbox)).not.toContain(secret);
     await settle();
     const rungs = (await status(dispatch)).ladder.rungs.map(
@@ -457,7 +457,7 @@ describe("coalescing and the rate cap (T-W2.1)", () => {
     const mail = await calls("agent-mail");
     expect(mail).toHaveLength(1);
     expect(flag(mail[0], "--to")).toBe(`${owner}@${HOST}`);
-    expect(flag(mail[0], "--subject")).toBe(`beads-ui dispatches ${first}, ${second}`);
+    expect(flag(mail[0], "--subject")).toBe(`magist dispatches ${first}, ${second}`);
   });
 
   it("should hold further dispatches to a session past max_per_session_per_hour and say so", async () => {
@@ -605,7 +605,7 @@ describe("goal arming (T-W2.3)", () => {
       204,
     );
     await waitFor(async () => expect(await calls("agent-mail")).toHaveLength(1));
-    expect(flag((await calls("agent-mail"))[0], "--subject")).toBe(`beads-ui dispatch ${dispatch}`);
+    expect(flag((await calls("agent-mail"))[0], "--subject")).toBe(`magist dispatch ${dispatch}`);
     expect((await listed(owner)).map((one) => one.id)).toContain(dispatch);
   });
 
@@ -665,7 +665,7 @@ describe("goal arming (T-W2.3)", () => {
       204,
     );
     await waitFor(async () => expect(await calls("agent-mail")).toHaveLength(1));
-    expect(flag((await calls("agent-mail"))[0], "--subject")).toBe(`beads-ui dispatch ${dispatch}`);
+    expect(flag((await calls("agent-mail"))[0], "--subject")).toBe(`magist dispatch ${dispatch}`);
     expect((await listed(owner)).map((one) => one.id)).toContain(dispatch);
   });
 

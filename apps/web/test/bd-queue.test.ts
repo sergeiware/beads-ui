@@ -45,7 +45,7 @@ beforeAll(async () => {
   store = await createStore("queue");
   await store.create("Read under load");
   host = await hostEnv();
-  clientDir = await mkdtemp(join(tmpdir(), "beads-ui-web-client-"));
+  clientDir = await mkdtemp(join(tmpdir(), "magist-web-client-"));
   await writeFile(join(clientDir, "index.html"), "<!doctype html><title>client</title>");
 });
 

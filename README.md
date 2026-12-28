@@ -1,16 +1,16 @@
-# beads-ui
+# magist
 
 A task manager for [Beads](https://github.com/steveyegge/beads) issues, with a
 [Claude Code mod](https://code.claude.com/docs/en/plugins/mods/overview) inside the terminal and a
-locally hosted web app, built on one shared core. Its Claude Code plugin is listed as "beads-ui for
+locally hosted web app, built on one shared core. Its Claude Code plugin is listed as "magist for
 Claude Code".
 
-This project is not [mantoni/beads-ui](https://github.com/mantoni/beads-ui), the separate web UI
-for Beads that runs with `npx beads-ui start`: this one centres on a Claude Code plugin whose task
+This project is not [mantoni/magist](https://github.com/mantoni/magist), the separate web UI
+for Beads that runs with `npx magist start`: this one centres on a Claude Code plugin whose task
 counts follow the session that owns the work.
 
 It brings familiar task-management views (board, backlog, sprints, roadmap and analytics), session
-ownership and a review queue to Beads stores. Beads remains the task system of record; beads-ui
+ownership and a review queue to Beads stores. Beads remains the task system of record; magist
 provides interfaces for working with it. An MCP server gives Claude Desktop and Claude Code the
 task tools and a session-prompt draft you confirm; the full MCP App board, Claude on the web and
 native clients are planned rather than implemented.
@@ -24,8 +24,8 @@ web-app release.
 
 [Three worked uses](docs/worked-uses.md) walk through real tasks, two in the mod and one in the
 web app. Two short recordings show it at work on a demo store:
-[the band and the pane](docs/recording/beads-ui-terminal.webm) and
-[the web app](docs/recording/beads-ui-web.webm). [docs/recording](docs/recording/README.md) says
+[the band and the pane](docs/recording/magist-terminal.webm) and
+[the web app](docs/recording/magist-web.webm). [docs/recording](docs/recording/README.md) says
 what each one shows and how to make them again.
 
 ### Claude Code mod
@@ -33,7 +33,7 @@ what each one shows and how to make them again.
 The mod's pane opens on a task panel: the session's own tasks, a nav to the
 board, backlog and settings, an options menu for every action and a Settings view
 ([docs/procedures/mod-install.md](docs/procedures/mod-install.md#the-task-panel)). Each view is
-registered once and drawn on the band and the pane alike; `[surfaces]` in `beads-ui.toml`, or a
+registered once and drawn on the band and the pane alike; `[surfaces]` in `magist.toml`, or a
 view's row in Settings, limits a view to `band` or `pane`
 ([docs/procedures/mod-install.md](docs/procedures/mod-install.md#configuration)). Everything you can
 press is drawn between accent-coloured brackets, and the band's pane button is the icon `[◨]`. The
@@ -56,7 +56,7 @@ the band, the Tasks view, the Backlog and on Board cards, starts with a gutter o
 the host), `⊘` when it is blocked and `✎` when it has an open review item. The help and Settings list them, and `[indicators]` or
 Settings switches each one off
 ([docs/procedures/mod-install.md](docs/procedures/mod-install.md#row-indicators)). With
-`[review] command` set in your own `beads-ui.toml` to a held store's tool (on the fleet,
+`[review] command` set in your own `magist.toml` to a held store's tool (on the fleet,
 ai-harness's `held_cli.py`), an issue's Detail opens with a Review section above its description:
 the held decisions, blockers and other items about the issue that you must review or act on, and
 its bd blockers. An item opens in a reader with its whole body, where you can answer it; the
@@ -132,12 +132,12 @@ not runtime connections or a guaranteed release sequence.
 | Timing | Direction | Status and scope |
 |---|---|---|
 | Now | Claude Code mod and web app | Implemented in source: shared core, terminal task views, web views, authentication, live updates and local/service/container run paths. See [mod installation](docs/procedures/mod-install.md) and [web setup](docs/procedures/web-run.md). |
-| Next | Complete the web coordination workflows | Event-based dispatch, policy-aware session handoff and goal arming, plus integration and deployment validation. The existing receiver-pull path is not the full delivery design. See the [web implementation phases](docs/designs/beads-ui-web-app-design.md#implementation-phases). |
-| Planned | MCP App parity | Bring the shared task views into Claude Desktop and Claude on the web. The MCP server runs over stdio with the six task tools and the dispatch tools, and its MCP App shows a drafted prompt with its Confirm control ([MCP server setup](docs/procedures/mcp-app-install.md)); the full-screen board view and Claude on the web are not implemented yet. See the [MCP App design](docs/designs/beads-ui-design.md#phase-4-the-mcp-app-in-claude-desktop) and [web parity phase](docs/designs/beads-ui-web-app-design.md#phase-w4-mcp-app-parity). |
-| Later | Additional clients and hosting options | Native iOS, macOS and Linux clients, and repeatable cloud-hosting templates, remain future work. Responsive web views are not native apps. See the [broader design](docs/designs/beads-ui-design.md) and [hosting phase](docs/designs/beads-ui-design.md#phase-6-hosted-web-app-and-claudeai-mcp). |
+| Next | Complete the web coordination workflows | Event-based dispatch, policy-aware session handoff and goal arming, plus integration and deployment validation. The existing receiver-pull path is not the full delivery design. See the [web implementation phases](docs/designs/magist-web-app-design.md#implementation-phases). |
+| Planned | MCP App parity | Bring the shared task views into Claude Desktop and Claude on the web. The MCP server runs over stdio with the six task tools and the dispatch tools, and its MCP App shows a drafted prompt with its Confirm control ([MCP server setup](docs/procedures/mcp-app-install.md)); the full-screen board view and Claude on the web are not implemented yet. See the [MCP App design](docs/designs/magist-design.md#phase-4-the-mcp-app-in-claude-desktop) and [web parity phase](docs/designs/magist-web-app-design.md#phase-w4-mcp-app-parity). |
+| Later | Additional clients and hosting options | Native iOS, macOS and Linux clients, and repeatable cloud-hosting templates, remain future work. Responsive web views are not native apps. See the [broader design](docs/designs/magist-design.md) and [hosting phase](docs/designs/magist-design.md#phase-6-hosted-web-app-and-claudeai-mcp). |
 
-The [overall design](docs/designs/beads-ui-design.md),
-[web-app design](docs/designs/beads-ui-web-app-design.md) and [research](docs/research/) provide
+The [overall design](docs/designs/magist-design.md),
+[web-app design](docs/designs/magist-web-app-design.md) and [research](docs/research/) provide
 the rationale and intended architecture; design requirements should not be read as a list of
 already shipped capabilities.
 
@@ -147,7 +147,7 @@ How focus reaches the pane and leaves it, and how to close and reopen it. The pa
 
 - Focus enters the pane: Ctrl+X then Tab (again for the next pane, then back to the prompt), a click on it (fullscreen rendering), or the band's pane button, [◨] right after the band's text (click it, or Ctrl+X then Tab to the band and Enter).
 - Focus leaves: Esc returns it to the prompt and closes the pane.
-- Close: Esc, Ctrl+X then X, the band's [⊠] button (drawn beside [◨] while the pane is open), or /bu (also /show-beads-ui).
+- Close: Esc, Ctrl+X then X, the band's [⊠] button (drawn beside [◨] while the pane is open), or /bu (also /show-magist).
 - Reopen: /bu, the band's [◨] button, or a key chord bound to command:bu in ~/.claude/keybindings.json, such as this one for Meta+B:
 
 ```json
@@ -176,19 +176,19 @@ layers and not their UI components: each surface draws its own views.
 
 | Path | What it holds |
 |---|---|
-| `plugins/beads-ui/` | The Claude Code mod, with the shared core inside it |
-| `plugins/beads-ui/core/` | The shared core (`src/`) and its tests (`test/`); the DOM packages import it as `@beads-ui/core` |
+| `plugins/magist/` | The Claude Code mod, with the shared core inside it |
+| `plugins/magist/core/` | The shared core (`src/`) and its tests (`test/`); the DOM packages import it as `@magist/core` |
 | `packages/` | Node and browser packages: the `bd` adapter, the web components and the MCP server |
-| `packages/mcp-server/` | The MCP server over stdio: the task tools, the dispatch tools and the `ui://beads-ui/board` MCP App, all through the web server's `/api/mcp/v1/` routes |
+| `packages/mcp-server/` | The MCP server over stdio: the task tools, the dispatch tools and the `ui://magist/board` MCP App, all through the web server's `/api/mcp/v1/` routes |
 | `packages/bd-node/` | The Node adapter that runs `bd ... --json` for the web server and returns the core's types; it needs `bd` on `PATH` |
 | `packages/sections/` | Whole page sections that several apps can show, each fed by one object the app passes in |
 | `packages/web-ui/` | React task views and controls used by the web app, with intended reuse in the future MCP App |
 | `apps/web/` | The web app: a Node server (`server/`, every route under `/api/`) and a Vite and React 19 client (`client/`), with its Playwright specs (`e2e/`) |
 | `scripts/check-core-purity.mjs` | The purity gate `npm run lint` runs on the shared core |
-| `.claude-plugin/marketplace.json` | The marketplace that lists the mod, `./plugins/beads-ui` |
+| `.claude-plugin/marketplace.json` | The marketplace that lists the mod, `./plugins/magist` |
 | `scripts/check-marketplace.mjs` | The pre-commit gate that runs `claude plugin validate .` and checks the marketplace lists the mod |
-| `scripts/check-plugin-size.mjs` | The pre-commit gate that fails naming any file git tracks or stages under `plugins/beads-ui` over 1 MB, with no directory exempt |
-| `scripts/check-plugin-allowlist.mjs` | The pre-commit gate that holds the hooks and `$` calls `claude plugin validate --json` reports to `plugins/beads-ui/validate-allowlist.json`, and every `$` call to the hooks module's own file: outside it no `$.` call and no claude-code engine type, inside it no bare `$` handed to a call |
+| `scripts/check-plugin-size.mjs` | The pre-commit gate that fails naming any file git tracks or stages under `plugins/magist` over 1 MB, with no directory exempt |
+| `scripts/check-plugin-allowlist.mjs` | The pre-commit gate that holds the hooks and `$` calls `claude plugin validate --json` reports to `plugins/magist/validate-allowlist.json`, and every `$` call to the hooks module's own file: outside it no `$.` call and no claude-code engine type, inside it no bare `$` handed to a call |
 
 The core sits inside the plugin because an installed plugin cannot reach files above its own
 directory. The design doc records when the core moves to its own package.
@@ -211,15 +211,15 @@ allowlist configuration before starting the launcher. The procedure also covers
 [systemd](docs/procedures/web-run.md#run-it-as-a-service) and
 [Docker Compose](docs/procedures/web-run.md#docker-compose).
 
-To load the mod from a checkout, run `claude --plugin-dir plugins/beads-ui`. To install it from
+To load the mod from a checkout, run `claude --plugin-dir plugins/magist`. To install it from
 this repository's marketplace (the mod needs Claude Code 2.1.299 or later):
 
 ```sh
-claude plugin marketplace add sergeiwallace/beads-ui
-claude plugin install beads-ui@beads-ui
+claude plugin marketplace add sergeiwallace/magist
+claude plugin install magist@magist
 ```
 
-Then run `/show-beads-ui` (or `/bu`) in a repository with a Beads store.
+Then run `/show-magist` (or `/bu`) in a repository with a Beads store.
 [docs/procedures/mod-install.md](docs/procedures/mod-install.md) covers the keys, quick-add,
 configuration and how to report a bug.
 

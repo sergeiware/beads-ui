@@ -17,7 +17,7 @@ const heavyHosts = (process.env.FTH_HEAVY_HOSTS ?? "")
   .filter((name) => name !== "");
 const heavyRoute =
   process.env.FTH_HEAVY_ROUTE ??
-  "Heavy runs need a host named in FTH_HEAVY_HOSTS. Ask its operator to run the step, naming the beads-ui commit, the library tag and where the results should go, or set FTH_HEAVY_ROUTE on this host to the route your team uses.";
+  "Heavy runs need a host named in FTH_HEAVY_HOSTS. Ask its operator to run the step, naming the magist commit, the library tag and where the results should go, or set FTH_HEAVY_ROUTE on this host to the route your team uses.";
 
 export default defineHarnessConfig({
   adapter: beadsUiAdapter,

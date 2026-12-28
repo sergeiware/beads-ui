@@ -156,7 +156,7 @@ export function pageFeed(base: string): SharedFeed {
   const browser = globalThis as typeof globalThis & { BroadcastChannel?: typeof BroadcastChannel };
   shared = createSharedFeed(
     `${base}api/events`,
-    `beads-ui-feed:${location.origin}${base}`,
+    `magist-feed:${location.origin}${base}`,
     {
       locks: typeof navigator !== "undefined" ? navigator.locks : undefined,
       channel:

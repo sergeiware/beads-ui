@@ -104,7 +104,7 @@ describe("the ladder across a restart (T-W2.1)", () => {
     try {
       await waitFor(async () => expect(await calls("agent-mail")).toHaveLength(1));
       const [mail] = await calls("agent-mail");
-      expect(mail?.args[mail.args.indexOf("--subject") + 1]).toBe(`beads-ui dispatch ${dispatch}`);
+      expect(mail?.args[mail.args.indexOf("--subject") + 1]).toBe(`magist dispatch ${dispatch}`);
     } finally {
       await second.close();
     }
@@ -123,7 +123,7 @@ describe("the ladder across a restart (T-W2.1)", () => {
     await env.write(config(0, 2));
     const second = await start();
     try {
-      const claim = `beads-ui-dispatch-${dispatch}`;
+      const claim = `magist-dispatch-${dispatch}`;
       const keyOf = (call: { args: string[] }) => call.args[call.args.indexOf("--key") + 1];
       await waitFor(async () =>
         expect((await calls("prompt-injection")).map(keyOf)).toContain(claim),

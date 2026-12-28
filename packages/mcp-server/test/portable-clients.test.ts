@@ -43,7 +43,7 @@ afterAll(async () => {
 describe.each([
   { label: "agy", clientName: "agy", clientVersion: "1.5.16", getConn: () => agy },
   { label: "codex", clientName: "codex", clientVersion: "0.1.0", getConn: () => codex },
-])("portable beads-ui MCP client ($label)", ({ label, clientName, clientVersion, getConn }) => {
+])("portable magist MCP client ($label)", ({ label, clientName, clientVersion, getConn }) => {
   it("should exercise task tools against the fixture store without exposing app-only send tools", async () => {
     const conn = getConn();
     const { tools } = await conn.client.listTools();

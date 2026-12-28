@@ -23,7 +23,7 @@ beforeAll(async () => {
   env = await hostEnv(hostConfig({ allowRepos: [repoName(store.dir)] }));
   clientDir = join(env.configHome, "client");
   await mkdir(clientDir);
-  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>beads-ui client</title>");
+  await writeFile(join(clientDir, "index.html"), "<!doctype html><title>magist client</title>");
 });
 
 afterAll(async () => {

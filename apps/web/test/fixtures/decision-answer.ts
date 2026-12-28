@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Issue } from "@beads-ui/core";
+import type { Issue } from "@magist/core";
 import { AllowlistHealth } from "../../server/allowlist.ts";
 import { createApp } from "../../server/app.ts";
 import { AuthLayer, loadAuth } from "../../server/auth.ts";

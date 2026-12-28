@@ -1,10 +1,10 @@
 {
-  "name": "@sergeiwallace/beads-ui-mcp-server",
+  "name": "@sergeiwallace/magist-mcp-server",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "bin": {
-    "beads-ui-mcp": "./bin/beads-ui-mcp.mjs"
+    "magist-mcp": "./bin/magist-mcp.mjs"
   },
   "scripts": {
     "typecheck": "tsc -p .",

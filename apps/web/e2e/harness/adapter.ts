@@ -28,7 +28,7 @@ import { DECLARED_STATES, INTERACTIONS, inventory } from "./journey-inventory.ts
 import { journeys } from "./journeys.ts";
 import { screens } from "./screens/index.ts";
 
-export const BIN = fileURLToPath(new URL("../../bin/beads-ui-web.mjs", import.meta.url));
+export const BIN = fileURLToPath(new URL("../../bin/magist-web.mjs", import.meta.url));
 const E2E = fileURLToPath(new URL("../", import.meta.url));
 const REVIEW_TASK = "fth-review";
 const FAKE_HELD = fileURLToPath(new URL("../../test/fixtures/fake-held.mjs", import.meta.url));
@@ -54,7 +54,7 @@ export interface ServeOptions {
   allowRepos?: string[];
   /** Added to the command's environment, such as a HOME holding a store inventory. */
   env?: NodeJS.ProcessEnv;
-  /** More of the user's `beads-ui.toml`, after `[hosts]` and `[auth]`. */
+  /** More of the user's `magist.toml`, after `[hosts]` and `[auth]`. */
   extra?: string;
   /** `[auth]` keys to set in place of the defaults. */
   auth?: Record<string, string | string[] | undefined>;
@@ -71,9 +71,9 @@ async function hostSettings(
   configHome: string,
   options: ServeOptions,
 ): Promise<NodeJS.ProcessEnv> {
-  await mkdir(join(configHome, "beads-ui"), { recursive: true });
+  await mkdir(join(configHome, "magist"), { recursive: true });
   await writeFile(
-    join(configHome, "beads-ui", "beads-ui.toml"),
+    join(configHome, "magist", "magist.toml"),
     hostConfig({
       allowRepos: options.allowRepos ?? [basename(dir)],
       ...(options.extra === undefined ? {} : { extra: options.extra }),
@@ -102,7 +102,7 @@ const STOP_GRACE_MS = 30_000;
 const START_DEADLINE_MS = 60_000;
 
 /**
- * Runs the documented command, `beads-ui-web --port 0`, in `dir`, and resolves on the URL line
+ * Runs the documented command, `magist-web --port 0`, in `dir`, and resolves on the URL line
  * it prints. The user's config, state and store inventory are kept out with a private
  * XDG_CONFIG_HOME, XDG_STATE_HOME and HOME. Under the harness the served app is registered with
  * the running test, so its stores are proved synthetic before any capture; the adapter, which
@@ -134,7 +134,7 @@ export async function serve(
       const grace = budget(STOP_GRACE_MS);
       const kill = setTimeout(() => {
         process.stderr.write(
-          `beads-ui-web (${dir}) did not exit within ${grace} ms of SIGTERM; killing it. Its output ends:\n${output.slice(-4096)}\n`,
+          `magist-web (${dir}) did not exit within ${grace} ms of SIGTERM; killing it. Its output ends:\n${output.slice(-4096)}\n`,
         );
         try {
           if (child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
@@ -151,7 +151,7 @@ export async function serve(
   const deadline = budget(START_DEADLINE_MS);
   const url = await new Promise<string>((resolve, reject) => {
     const late = setTimeout(() => {
-      reject(new Error(`beads-ui-web printed no URL within ${deadline} ms: ${output}`));
+      reject(new Error(`magist-web printed no URL within ${deadline} ms: ${output}`));
       void stop();
     }, deadline);
     const onData = (chunk: Buffer) => {
@@ -168,7 +168,7 @@ export async function serve(
     child.stderr?.on("data", onData);
     child.once("exit", (code, signal) => {
       clearTimeout(late);
-      reject(new Error(`beads-ui-web exited ${code ?? signal}: ${output}`));
+      reject(new Error(`magist-web exited ${code ?? signal}: ${output}`));
     });
   });
   const served: Served = {
@@ -326,10 +326,7 @@ function shapeRows(shape: DataShape, mark: string): Record<string, unknown>[] {
   if (shape === "empty") return [];
   if (shape === "one") return [row("The one issue")];
   if (shape !== "typical") {
-    throw new UnsupportedShape(
-      shape,
-      "the beads-ui adapter seeds empty, one and typical in Phase 1",
-    );
+    throw new UnsupportedShape(shape, "the magist adapter seeds empty, one and typical in Phase 1");
   }
   return [
     row("Write the release notes", { priority: 1 }),
@@ -419,7 +416,7 @@ export async function stopServer(app: RunningApp<BeadsCtx>): Promise<() => Promi
 }
 
 export const beadsUiAdapter: AppAdapter<BeadsCtx> = {
-  name: "beads-ui",
+  name: "magist",
   async boot(target: Target, bootEnv) {
     if (target.kind === "live") {
       return {
@@ -430,7 +427,7 @@ export const beadsUiAdapter: AppAdapter<BeadsCtx> = {
       };
     }
     const store = await createStore("fth");
-    const configHome = await mkdtemp(join(tmpdir(), "beads-ui-e2e-config-"));
+    const configHome = await mkdtemp(join(tmpdir(), "magist-e2e-config-"));
     const repo = basename(store.dir);
     const held = join(configHome, "held");
     await heldFixture(held, repo, store.dir, `How an answer is recorded ${marker()}`);
@@ -455,9 +452,9 @@ export const beadsUiAdapter: AppAdapter<BeadsCtx> = {
     const rows = shapeRows(shape, mark);
     const template = await templateOnce(
       process.env.FTH_RUN_DIR ?? tmpdir(),
-      `beads-ui-${shape}`,
+      `magist-${shape}`,
       async (dir) => {
-        const scratch = await mkdtemp(join(tmpdir(), "beads-ui-web-store-"));
+        const scratch = await mkdtemp(join(tmpdir(), "magist-web-store-"));
         try {
           const run = (...args: string[]) =>
             exec("bd", args, { cwd: scratch, encoding: "utf8", timeout: budget(300_000) });

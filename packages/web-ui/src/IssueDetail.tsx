@@ -1,4 +1,4 @@
-import { type Comment, type Issue, priorityBadge, priorityToken } from "@beads-ui/core";
+import { type Comment, type Issue, priorityBadge, priorityToken } from "@magist/core";
 import type { ReactNode } from "react";
 import { IssueLinks } from "./detail/IssueLinks.tsx";
 import { Markdown } from "./detail/Markdown.tsx";

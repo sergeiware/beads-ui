@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { parseToml } from "@beads-ui/core";
+import { parseToml } from "@magist/core";
 import { parse as parseFullToml } from "smol-toml";
 import type {
   Outcome,

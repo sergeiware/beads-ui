@@ -25,8 +25,8 @@ import {
   type Status,
   sprintsOf,
   statusChanges,
-} from "@beads-ui/core";
-import type { BdClient, BdResult } from "@sergeiwallace/beads-ui-bd-node";
+} from "@magist/core";
+import type { BdClient, BdResult } from "@sergeiwallace/magist-bd-node";
 import { filterAllowed } from "./allowlist.ts";
 import type { WebConfig } from "./config.ts";
 import { claimTimes, leasedTasks, QueueClient, type QueueFailure } from "./queue.ts";
@@ -168,7 +168,7 @@ type CostSection =
   | { configured: true; source: string; rows: IssueCost[] }
   | { configured: true; source: string; error: { message: string; line?: number } };
 
-/** The configured export's path: absolute, or relative to the beads-ui.toml that names it. */
+/** The configured export's path: absolute, or relative to the magist.toml that names it. */
 function exportPath(config: WebConfig, path: string): string {
   if (isAbsolute(path)) return path;
   return resolve(config.source === undefined ? "." : dirname(config.source), path);

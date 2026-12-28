@@ -85,7 +85,7 @@ if (process.argv.includes("--live")) {
 
   const sample = await fetch(`${live}/api/board`).then((res) => res.json());
   if (!sample.repositories?.length) throw new Error("No open stores in the live Board sample");
-  const scratch = await mkdtemp(join(tmpdir(), "beads-ui-profile-"));
+  const scratch = await mkdtemp(join(tmpdir(), "magist-profile-"));
   const configEnv = { xdgConfigHome: scratch };
   const cmd = [
     process.execPath,
@@ -145,9 +145,9 @@ if (process.argv.includes("--live")) {
   const app = createApp({ context, auth, clientDir });
   const server = createServer(app.handle);
   try {
-    await mkdir(join(scratch, "beads-ui"));
+    await mkdir(join(scratch, "magist"));
     await writeFile(
-      join(scratch, "beads-ui", "beads-ui.toml"),
+      join(scratch, "magist", "magist.toml"),
       `[review]\ncommand = ${JSON.stringify(cmd)}\n`,
     );
     await writeFile(

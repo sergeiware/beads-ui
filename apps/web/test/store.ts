@@ -14,7 +14,7 @@ import { join, relative } from "node:path";
 import { exec, storeEnv } from "./exec.ts";
 import { recordCreatedStore } from "./run-stores.ts";
 
-export const STORE_IMAGE_VAR = "BEADS_UI_TEST_STORE_IMAGE";
+export const STORE_IMAGE_VAR = "MAGIST_TEST_STORE_IMAGE";
 const IMAGE_PREFIX = "web";
 
 async function tree(root: string): Promise<string> {
@@ -85,7 +85,7 @@ export interface TestStore {
 }
 
 export async function createStore(prefix = "web"): Promise<TestStore> {
-  const dir = await mkdtemp(join(tmpdir(), "beads-ui-web-store-"));
+  const dir = await mkdtemp(join(tmpdir(), "magist-web-store-"));
   const bd = async (...args: string[]) => (await bdIn(dir, ...args)).stdout;
   try {
     await initStore(dir, prefix);
@@ -129,7 +129,7 @@ export interface WrappedBd {
 
 async function wrappedBd(subcommands: readonly string[], special: string): Promise<WrappedBd> {
   const real = (await exec("sh", ["-c", "command -v bd"])).stdout.trim();
-  const dir = await mkdtemp(join(tmpdir(), "beads-ui-web-wrapped-bd-"));
+  const dir = await mkdtemp(join(tmpdir(), "magist-web-wrapped-bd-"));
   const marker = join(dir, "reached");
   const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
   const script = [
@@ -173,7 +173,7 @@ export interface LockedBd extends WrappedBd {
  * side by side wait inside bd's own process. Every other subcommand runs at once.
  */
 export async function lockedBd(subcommands: readonly string[], seconds: number): Promise<LockedBd> {
-  const dir = await mkdtemp(join(tmpdir(), "beads-ui-web-locked-bd-"));
+  const dir = await mkdtemp(join(tmpdir(), "magist-web-locked-bd-"));
   const lock = join(dir, "store.lock");
   const calls = join(dir, "calls");
   const overlaps = join(dir, "overlaps");

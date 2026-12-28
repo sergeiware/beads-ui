@@ -14,7 +14,7 @@ import {
   reduceReviewQueue,
   taskEntry,
   withQueueFilters,
-} from "@beads-ui/core";
+} from "@magist/core";
 import {
   DraftList,
   HandoffStatus,
@@ -27,7 +27,7 @@ import {
   readOptionsOutput,
   type SendOptions,
   ShortcutSettings,
-} from "@sergeiwallace/beads-ui-web-ui";
+} from "@sergeiwallace/magist-web-ui";
 import { useCallback, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from "react";
 import { ApiFailure, api, dispatchApi, type ReviewPayload } from "./api.ts";
 import { CurationSection } from "./curation.tsx";
@@ -35,7 +35,7 @@ import { REFRESH_EVENT } from "./shell.tsx";
 
 const localTime = (iso: string) =>
   clockStamp(Date.parse(iso), new Date().getTimezoneOffset()).slice(11);
-const KEYMAP_STORAGE = "beads-ui.keymap";
+const KEYMAP_STORAGE = "magist.keymap";
 const SHORTCUTS = [...DEFAULT_SHORTCUTS, ...REVIEW_SHORTCUTS];
 
 function storedSettings(): KeymapSettings {
@@ -195,7 +195,7 @@ export function ReviewPage({
         setReading(false);
       },
       (failure: unknown) => {
-        setError(failureOf(failure, "the beads-ui server").message);
+        setError(failureOf(failure, "the magist server").message);
         setReading(false);
       },
     );
@@ -258,7 +258,7 @@ export function ReviewPage({
       )}
       {(payload?.problems ?? []).map((problem) => (
         <p key={problem} className="app-problem">
-          beads-ui.toml: {problem}
+          magist.toml: {problem}
         </p>
       ))}
       {payload === undefined ? (

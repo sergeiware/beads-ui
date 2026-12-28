@@ -1,4 +1,4 @@
-import type { ItemOptions } from "@beads-ui/core";
+import type { ItemOptions } from "@magist/core";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { HeldDetail, type HeldItemSummary } from "../../src/index.ts";

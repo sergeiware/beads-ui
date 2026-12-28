@@ -13,7 +13,7 @@ test.beforeEach(({ isMobile }) => {
   test.skip(isMobile, "the adapter is exercised once, at 1280 px");
 });
 
-test("should boot beads-ui-web --port 0 with a private config, state and HOME and return the URL it printed", async ({
+test("should boot magist-web --port 0 with a private config, state and HOME and return the URL it printed", async ({
   fth,
 }) => {
   const app = (await unbudgeted(() => fth.boot())) as RunningApp<BeadsCtx>;
@@ -22,7 +22,7 @@ test("should boot beads-ui-web --port 0 with a private config, state and HOME an
   expect(served?.output()).toContain(`at ${app.url.href}`);
   const homes = [served?.env.XDG_CONFIG_HOME, served?.env.XDG_STATE_HOME, served?.env.HOME];
   for (const home of homes)
-    expect(home?.startsWith(join(tmpdir(), "beads-ui-e2e-config-"))).toBe(true);
+    expect(home?.startsWith(join(tmpdir(), "magist-e2e-config-"))).toBe(true);
   expect(served?.env.HOME).not.toBe(process.env.HOME);
 });
 

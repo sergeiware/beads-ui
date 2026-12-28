@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { BdClient } from "@sergeiwallace/beads-ui-bd-node";
+import type { BdClient } from "@sergeiwallace/magist-bd-node";
 
 /** The signal of the HTTP request a call is made for: it aborts when the client goes away. */
 export const requestScope = new AsyncLocalStorage<AbortSignal>();

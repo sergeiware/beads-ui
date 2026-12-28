@@ -1,4 +1,4 @@
-import type { SessionRow, SessionsView } from "@beads-ui/core";
+import type { SessionRow, SessionsView } from "@magist/core";
 import type { ReadFailure } from "./IssueDetail.tsx";
 
 export interface SessionsProps {

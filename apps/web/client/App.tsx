@@ -23,7 +23,7 @@ import {
   sprintSelectionText,
   sprintView,
   withQueueFilters,
-} from "@beads-ui/core";
+} from "@magist/core";
 import {
   Analytics,
   Backlog,
@@ -51,7 +51,7 @@ import {
   useFieldEdits,
   useNotify,
   usePaletteChord,
-} from "@sergeiwallace/beads-ui-web-ui";
+} from "@sergeiwallace/magist-web-ui";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import {
@@ -470,7 +470,7 @@ function useBoard(store: string | undefined) {
     reorderList(rows, id, slot.index);
   };
 
-  /** Moves an issue between the backlog and a sprint (T-W1.0, D-5 of the beads-ui design). */
+  /** Moves an issue between the backlog and a sprint (T-W1.0, D-5 of the magist design). */
   const moveToSprint = (id: string, to: string) => {
     const issue = latest.current.issues.find((candidate) => candidate.id === id);
     if (issue === undefined) return;
@@ -641,7 +641,7 @@ export function useViewRead<T>(
             ...current,
             loading: false,
             error: {
-              source: failure?.source ?? "the beads-ui server",
+              source: failure?.source ?? "the magist server",
               message: failure?.message ?? String(error),
             },
           }));
@@ -1160,7 +1160,7 @@ export function App() {
         store={{
           repositories,
           value: listStore,
-          fallback: meta?.store ?? "beads-ui",
+          fallback: meta?.store ?? "magist",
           onChange: (store) => navigate({ view: navView, store }),
         }}
       />
@@ -1197,7 +1197,7 @@ export function App() {
         ))}
         {(meta?.problems ?? []).map((problem) => (
           <p key={problem} className="app-problem">
-            beads-ui.toml: {problem}
+            magist.toml: {problem}
           </p>
         ))}
         {(meta?.health ?? []).map((line) => (

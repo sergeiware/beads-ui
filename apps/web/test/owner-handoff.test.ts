@@ -344,7 +344,7 @@ describe("a holder the fleet's liveness check proves gone (T-W2.2)", () => {
     expect(flag(sendCall, "--to")).toBe(`${target}@${HOST}`);
     expect(flag(sendCall, "--action")).toBe(`${id}@${repoName(store.dir)}`);
     expect(flag(sendCall, "--body")).toBe(
-      `beads-ui handoff of ${id} in ${repoName(store.dir)} from ${holder}@${HOST}, which is not running, to ${target}@${HOST}`,
+      `magist handoff of ${id} in ${repoName(store.dir)} from ${holder}@${HOST}, which is not running, to ${target}@${HOST}`,
     );
     expect(JSON.stringify(sendCall)).not.toContain("do not carry me");
     expect(await listed(holder)).toEqual([]);

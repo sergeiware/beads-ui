@@ -4,16 +4,16 @@ import {
   type TomlTable,
   type TomlValue,
   tokenizeFeedFilter,
-} from "@beads-ui/core";
-import type { BdClient } from "@sergeiwallace/beads-ui-bd-node";
+} from "@magist/core";
+import type { BdClient } from "@sergeiwallace/magist-bd-node";
 import { type ConfigEnv, readUserConfig } from "./config.ts";
 import type { OpenStore, StoreRegistry } from "./registry.ts";
 
-/** The `beads-ui.toml` table of the per-host repository allowlist (D-18). */
+/** The `magist.toml` table of the per-host repository allowlist (D-18). */
 export const HOSTS_TABLE = "hosts";
 
 /**
- * The repositories a host may show, read at call time from the user's `beads-ui.toml` alone, so a
+ * The repositories a host may show, read at call time from the user's `magist.toml` alone, so a
  * repository's own file can never list itself. Unreadable is never an empty list: it is a reason.
  */
 export type Allowlist =

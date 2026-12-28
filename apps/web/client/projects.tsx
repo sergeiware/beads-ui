@@ -1,4 +1,4 @@
-import { clockStamp } from "@beads-ui/core";
+import { clockStamp } from "@magist/core";
 import { type MouseEvent, type ReactNode, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

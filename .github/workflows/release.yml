@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     branches: [main]
-    paths: [CHANGELOG.md, plugins/beads-ui/.claude-plugin/plugin.json]
+    paths: [CHANGELOG.md, plugins/magist/.claude-plugin/plugin.json]
 
 permissions:
   contents: write
@@ -12,5 +12,5 @@ jobs:
   release:
     uses: sergeiware/.github/.github/workflows/release.yml@main
     with:
-      version-file: plugins/beads-ui/.claude-plugin/plugin.json
-      title: beads-ui
+      version-file: plugins/magist/.claude-plugin/plugin.json
+      title: magist

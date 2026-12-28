@@ -41,7 +41,7 @@ describe("the server over stdio (T-4.1)", () => {
     expect(textOf(reply)).toContain("reason");
     expect((await world.store.show(id)).status).toBe("open");
   });
-  it("should register the six task tools and the ui://beads-ui/board resource as text/html;profile=mcp-app", async () => {
+  it("should register the six task tools and the ui://magist/board resource as text/html;profile=mcp-app", async () => {
     const names = (await app.client.listTools()).tools.map((tool) => tool.name);
     expect(names).toEqual(expect.arrayContaining([...TASK_TOOLS, DRAFT_TOOL]));
     const { resources } = await app.client.listResources();

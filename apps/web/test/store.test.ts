@@ -17,7 +17,7 @@ describe("createStore", () => {
   };
 
   beforeEach(async () => {
-    temp = await mkdtemp(join(tmpdir(), "beads-ui-store-test-"));
+    temp = await mkdtemp(join(tmpdir(), "magist-store-test-"));
   });
 
   afterEach(async () => {
@@ -34,9 +34,9 @@ describe("createStore", () => {
 
       await expect(createStore()).rejects.toThrow(/database is locked/);
 
-      expect(
-        (await readdir(temp)).filter((name) => name.startsWith("beads-ui-web-store-")),
-      ).toEqual([]);
+      expect((await readdir(temp)).filter((name) => name.startsWith("magist-web-store-"))).toEqual(
+        [],
+      );
     } finally {
       restore();
       await failing.remove();

@@ -9,7 +9,7 @@ import {
   type Edge,
   extractClosestEdge,
 } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
-import type { BoardView, CardView, ColumnHeaderView } from "@beads-ui/core";
+import type { BoardView, CardView, ColumnHeaderView } from "@magist/core";
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { MoveToMenu, type SprintTarget } from "./MoveToMenu.tsx";
 import { tokenVar } from "./tokens.ts";

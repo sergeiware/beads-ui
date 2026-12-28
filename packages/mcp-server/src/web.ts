@@ -56,7 +56,7 @@ export function webClient(env: McpEnv): WebClient {
     } catch (error) {
       const code = (error as { cause?: { code?: string } }).cause?.code;
       return failed(
-        `the beads-ui web server at ${base} cannot be reached (${code ?? (error as Error).message})`,
+        `the magist web server at ${base} cannot be reached (${code ?? (error as Error).message})`,
       );
     }
     const text = await response.text();

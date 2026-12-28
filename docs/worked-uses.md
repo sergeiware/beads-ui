@@ -9,7 +9,7 @@ yourself.
 - [2. File a bug you just found, fix it and close it](#2-file-a-bug-you-just-found-fix-it-and-close-it)
 - [3. Plan a sprint in the web app](#3-plan-a-sprint-in-the-web-app)
 
-You need what the plugin's [install section](../plugins/beads-ui/README.md#install) lists: Claude
+You need what the plugin's [install section](../plugins/magist/README.md#install) lists: Claude
 Code 2.1.299 or later, `bd` 1.3.x on your `PATH`, and a session started in a repository whose
 Beads store answers `bd list`. The keys are listed in full in the
 [mod guide](procedures/mod-install.md#keys).
@@ -60,7 +60,7 @@ record before you fix it, and closed when the fix lands.
 You want to pick next week's work from the backlog, see it as a board and track its burndown.
 These steps use the web app's views; its setup is in [web setup and usage](procedures/web-run.md).
 
-1. Start the server from your checkout with `node apps/web/bin/beads-ui-web.mjs`. It prints the
+1. Start the server from your checkout with `node apps/web/bin/magist-web.mjs`. It prints the
    stores it opened and its address, such as `http://127.0.0.1:4810/`. Open that address in your browser.
 2. Create the sprint's milestone so the burndown has dates: a milestone titled `Sprint s1` with a
    due date, and `sprint.starts_at` in its metadata. In the plugin's `New` field, for example,

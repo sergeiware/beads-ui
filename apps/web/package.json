@@ -1,15 +1,15 @@
 {
-  "name": "@sergeiwallace/beads-ui-web",
+  "name": "@sergeiwallace/magist-web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "bin": {
-    "beads-member": "./bin/beads-ui-web.mjs",
-    "beads-ui-web": "./bin/beads-ui-web.mjs"
+    "beads-member": "./bin/magist-web.mjs",
+    "magist-web": "./bin/magist-web.mjs"
   },
   "scripts": {
     "build": "vite build",
-    "start": "node bin/beads-ui-web.mjs",
+    "start": "node bin/magist-web.mjs",
     "typecheck": "tsc -p .",
     "test": "vitest run",
     "test:e2e": "node e2e/check-install.mjs && tsc -p e2e && cd e2e && PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-0} ./node_modules/.bin/playwright test -c frontend-harness.config.ts",
@@ -19,9 +19,9 @@
     "@babel/core": "7.29.13",
     "@base-ui/react": "1.9.0",
     "@rolldown/plugin-babel": "0.3.0",
-    "@sergeiwallace/beads-ui-bd-node": "0.0.0",
+    "@sergeiwallace/magist-bd-node": "0.0.0",
     "@sergeiwallace/app-sections": "0.0.0",
-    "@sergeiwallace/beads-ui-web-ui": "0.0.0",
+    "@sergeiwallace/magist-web-ui": "0.0.0",
     "@tailnet-app-kit/core": "https://api.github.com/repositories/1491718380/tarball/a545b386bffa30ca5b375c92f7bc0c4eef63760e",
     "@tailwindcss/vite": "4.3.5",
     "@vitejs/plugin-react": "6.2.1",

@@ -247,7 +247,7 @@ export const SPEC_TITLES: readonly (readonly [string, string])[] = [
 ];
 
 /**
- * beads-ui's interactions that are neither a route nor a screen state: the keyboard and touch
+ * magist's interactions that are neither a route nor a screen state: the keyboard and touch
  * paths a person takes. The adapter lists each as a surface; the inventory below covers it.
  */
 export const INTERACTIONS: readonly { id: string; kind: "keyboard" | "touch"; evidence: string }[] =
@@ -334,7 +334,7 @@ export const inventory: readonly JourneyInventoryRow[] = [
     "issues/:id",
   ]),
   row("route-held", "screen:held", ["route"], probe("capture"), ["held?path="]),
-  row("route-mcp-app", "screen:mcp-app", ["route"], probe("capture"), ["ui://beads-ui/board"]),
+  row("route-mcp-app", "screen:mcp-app", ["route"], probe("capture"), ["ui://magist/board"]),
 
   row(
     "dialog-palette",
