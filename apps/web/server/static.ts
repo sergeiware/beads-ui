@@ -2,6 +2,7 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, extname, join, resolve, sep } from "node:path";
+import { isPagePath } from "../src/page-routes.ts";
 import { shellHtml } from "./portal.ts";
 
 const TYPES: Readonly<Record<string, string>> = {
@@ -63,6 +64,10 @@ export async function serveClient(
   let file = target;
   if (!(await isFile(file))) {
     if (extname(decoded) !== "") {
+      sendText(response, 404, "not found");
+      return;
+    }
+    if (!isPagePath(decoded)) {
       sendText(response, 404, "not found");
       return;
     }

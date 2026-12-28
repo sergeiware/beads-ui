@@ -1,14 +1,29 @@
 // @vitest-environment jsdom
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterAll, afterEach, expect, it, vi } from "vitest";
 import { useViewRead } from "../client/App.tsx";
+import { api, dispatchApi, type ProjectsPayload, type ReviewPayload } from "../client/api.ts";
 import { FleetOutcomes } from "../client/outcomes.tsx";
+import { ProjectsView } from "../client/projects.tsx";
+import { ReviewPage } from "../client/review.tsx";
 import type { OutcomesSnapshot } from "../src/outcomes.ts";
 
-vi.mock("../src/live/shared-feed.ts", () => ({
-  pageFeed: () => ({ subscribe: () => () => {} }),
-}));
+const stream = new EventTarget();
+vi.stubGlobal(
+  "EventSource",
+  class {
+    addEventListener = stream.addEventListener.bind(stream);
+  },
+);
+vi.stubGlobal("BroadcastChannel", undefined);
+afterAll(() => vi.unstubAllGlobals());
+const change = () =>
+  stream.dispatchEvent(
+    new MessageEvent("change", {
+      data: JSON.stringify({ stores: [], asOf: "2026-12-28T12:00:00Z" }),
+    }),
+  );
 
 afterEach(() => vi.useRealTimers());
 
@@ -287,4 +302,117 @@ it("expires a current outcome at the slot boundary even if refresh hangs", async
     await act(async () => root.unmount());
     container.remove();
   }
+});
+
+it("should update Projects from the shared feed, retain its filter on failure and recover without a refresh control", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const payload: ProjectsPayload = {
+    asOf: "2026-12-28T12:00:00Z",
+    scope: { label: "Example deployment" },
+    aggregate: { name: "All stores", views: [] },
+    stores: [],
+    sources: [],
+    resources: [],
+    health: [],
+  };
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce(payload)
+    .mockRejectedValueOnce(new Error("source unavailable"))
+    .mockResolvedValueOnce({ ...payload, scope: { label: "Recovered deployment" } });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  function View() {
+    const state = useViewRead<ProjectsPayload>(true, "projects", read);
+    return createElement(ProjectsView, {
+      data: state.data,
+      error: state.error,
+      links: { href: () => "/", go: () => {} },
+    });
+  }
+  try {
+    await act(async () => root.render(createElement(View)));
+    expect(container.textContent).toContain("Example deployment");
+    expect(container.textContent).not.toContain("Read again");
+    const input = container.querySelector("input");
+    expect(input).not.toBeNull();
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+        input,
+        "missing",
+      );
+      input?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(container.textContent).toContain("No store matches the filter");
+    await act(async () => {
+      change();
+    });
+    expect(container.textContent).toContain("source unavailable");
+    expect(container.textContent).toContain("Example deployment");
+    await act(async () => {
+      change();
+    });
+    expect(container.textContent).toContain("Recovered deployment");
+    expect(container.textContent).not.toContain("source unavailable");
+    expect(input?.value).toBe("missing");
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+  const count = read.mock.calls.length;
+  await act(async () => {
+    change();
+  });
+  expect(read).toHaveBeenCalledTimes(count);
+});
+
+it("should update Review from the shared feed and recover after a failed read without a refresh control", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const payload: ReviewPayload = {
+    asOf: "2026-12-28T12:00:00Z",
+    held: { state: "unset", message: "Held not configured" },
+    options: { state: "unset" },
+    tasks: [],
+    goals: [],
+    failures: [],
+    problems: [],
+    health: [],
+  };
+  const review = vi
+    .spyOn(dispatchApi, "review")
+    .mockResolvedValueOnce(payload)
+    .mockRejectedValueOnce(new Error("review unavailable"))
+    .mockResolvedValueOnce({ ...payload, problems: ["Recovered review"] });
+  const drafts = vi.spyOn(dispatchApi, "drafts").mockResolvedValue({ drafts: [] });
+  const curation = vi
+    .spyOn(api, "curation")
+    .mockResolvedValue({ tasks: [], failures: [], asOf: payload.asOf });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => root.render(createElement(ReviewPage, { issueHref: () => undefined })));
+    expect(container.textContent).toContain("Held not configured");
+    expect(container.textContent).not.toContain("Read again");
+    await act(async () => {
+      change();
+    });
+    expect(container.textContent).toContain("review unavailable");
+    expect(container.textContent).toContain("Held not configured");
+    await act(async () => {
+      change();
+    });
+    expect(container.textContent).toContain("Recovered review");
+    expect(container.textContent).not.toContain("review unavailable");
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+  const count = review.mock.calls.length;
+  await act(async () => {
+    change();
+  });
+  expect(review).toHaveBeenCalledTimes(count);
+  review.mockRestore();
+  drafts.mockRestore();
+  curation.mockRestore();
 });

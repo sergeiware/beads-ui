@@ -61,6 +61,7 @@ import {
   sidebarCookiePinned,
 } from "@/components/ui/sidebar";
 import { pageFeed } from "../src/live/shared-feed.ts";
+import { HELD_PATH, ISSUE_PATH, VIEWS } from "../src/page-routes.ts";
 import {
   ApiFailure,
   api,
@@ -90,19 +91,6 @@ import {
   useAppearanceChoices,
   type ViewGroup,
 } from "./shell.tsx";
-
-/** The views with a page of their own, in the order the nav lists them. */
-const VIEWS = [
-  { view: "projects", label: "Projects", path: "projects", group: "Projects" },
-  { view: "board", label: "Board", path: "", group: "Project views" },
-  { view: "backlog", label: "Backlog", path: "backlog", group: "Project views" },
-  { view: "sprints", label: "Sprints", path: "sprints", group: "Project views" },
-  { view: "roadmap", label: "Roadmap", path: "roadmap", group: "Project views" },
-  { view: "analytics", label: "Analytics", path: "analytics", group: "Project views" },
-  { view: "review", label: "Review", path: "review", group: "Work coordination" },
-  { view: "queue", label: "Queue", path: "queue", group: "Work coordination" },
-  { view: "sessions", label: "Sessions", path: "sessions", group: "Work coordination" },
-] as const;
 
 const VIEW_GROUPS = ["Project views", "Work coordination"] as const;
 
@@ -136,9 +124,10 @@ function routeOf(location: Location): Route {
   const path = pathname.startsWith(base) ? pathname.slice(base.length) : pathname;
   const params = new URLSearchParams(location.search);
   const store = params.get(STORE_PARAM) || undefined;
-  const issue = /^issues\/(.+)$/.exec(path);
-  if (issue?.[1] !== undefined) return { view: "issue", id: decodeURIComponent(issue[1]), store };
-  if (path === "held") return { view: "held", path: params.get("id") ?? params.get("path") ?? "" };
+  if (ISSUE_PATH.test(path))
+    return { view: "issue", id: decodeURIComponent(path.slice("issues/".length)), store };
+  if (path === HELD_PATH)
+    return { view: "held", path: params.get("id") ?? params.get("path") ?? "" };
   const view = VIEWS.find((entry) => entry.path !== "" && entry.path === path);
   const query = restOf(location.search);
   return { view: view?.view ?? "board", store, ...(query === "" ? {} : { query }) };
@@ -1317,12 +1306,7 @@ export function App() {
             </SprintView>
           )}
           {route.view === "projects" && (
-            <ProjectsView
-              data={projects.data}
-              error={projects.error}
-              links={projectLinks}
-              onRetry={() => window.dispatchEvent(new Event(REFRESH_EVENT))}
-            />
+            <ProjectsView data={projects.data} error={projects.error} links={projectLinks} />
           )}
           {route.view === "queue" && (
             <>

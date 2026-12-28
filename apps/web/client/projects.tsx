@@ -1,6 +1,5 @@
 import { clockStamp } from "@magist/core";
 import { type MouseEvent, type ReactNode, useId, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type {
   ProjectResource,
@@ -115,12 +114,10 @@ export function ProjectsView({
   data,
   error,
   links,
-  onRetry,
 }: {
   data: ProjectsPayload | undefined;
   error: { source: string; message: string } | undefined;
   links: ProjectLinks;
-  onRetry: () => void;
 }) {
   const [text, setText] = useState("");
   const filter = text.trim().toLowerCase();
@@ -157,14 +154,6 @@ export function ProjectsView({
           <Section title={data.scope.label}>
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span>As of {stamp(data.asOf)}</span>
-              <Button
-                variant="outline"
-                size="sm"
-                className="pointer-coarse:min-h-11"
-                onClick={onRetry}
-              >
-                Read again
-              </Button>
             </div>
             <ul aria-label="Sources" className="flex flex-col gap-1 text-sm">
               {data.sources.map((source) => (

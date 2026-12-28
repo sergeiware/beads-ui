@@ -220,8 +220,8 @@ describe("one credential per route class", () => {
 
   const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
-  it("should authorise a receiver route by the receiver token alone, naming its host, and apply no browser check", async () => {
-    const reply = await send(server, "/api/receiver/v1/whoami", {
+  it("should refuse a foreign Origin and retain the receiver token for local callers", async () => {
+    const foreign = await send(server, "/api/receiver/v1/whoami", {
       method: "POST",
       headers: {
         ...bearer(receiverToken),
@@ -229,6 +229,12 @@ describe("one credential per route class", () => {
         "sec-fetch-site": "cross-site",
         origin: "http://attacker.example",
       },
+      body: "{}",
+    });
+    expect(foreign.status).toBe(403);
+    const reply = await send(server, "/api/receiver/v1/whoami", {
+      method: "POST",
+      headers: { ...bearer(receiverToken), "content-type": "application/json" },
       body: "{}",
     });
     expect(reply.status).toBe(200);

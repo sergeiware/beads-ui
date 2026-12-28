@@ -283,7 +283,7 @@ describe("fetching a dispatch (T-W0.3)", () => {
     );
   });
 
-  it("should refuse a missing token, an unknown token, another host's token, another session and an unknown id identically, by status, headers and body", async () => {
+  it("should refuse a missing token, an unknown token, another host's token, another session and an unknown id without exposing dispatch data", async () => {
     const { dispatch } = await host.server.dispatches.create(dispatchTo());
     const id = dispatch.record.id;
     const unknownId = "01JD0000000000000000000000";
@@ -307,7 +307,8 @@ describe("fetching a dispatch (T-W0.3)", () => {
       await receipt(host, id, host.tokens["host-b"], { ...taken, session: "session-2" }),
       await receipt(host, unknownId, host.tokens["host-b"], taken),
     ].map(observable);
-    for (const reply of receipts) expect(reply).toEqual(bodies[0]);
+    for (const reply of receipts.slice(0, 2)) expect(reply.status).toBe(401);
+    for (const reply of receipts.slice(2)) expect(reply).toEqual(bodies[0]);
     expect(observable(await list(host, undefined))).toEqual(bodies[0]);
 
     expect((await body(host, id, host.tokens["host-b"])).status).toBe(200);

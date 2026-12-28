@@ -5,7 +5,13 @@ The web server listens on loopback. The tailnet-app-kit host binding publishes i
 controls who can reach the app. The server checks the request Host and validates browser writes.
 See [Run it as a service](web-run.md#run-it-as-a-service).
 
-Add the tailnet origin to the host's `[auth]` configuration. Keep `127.0.0.1` in `hosts`
+List every public address used to open this app in `[auth] origins`, including each
+HTTPS scheme and host (and port when present), without a path. For example, a gateway
+may forward `Host: member.example.ts.net` while the browser sends
+`Origin: https://apps.example.test`. Include both `https://member.example.ts.net`
+and `https://apps.example.test` in `origins` when both addresses serve the page.
+`Sec-Fetch-Site: same-origin` does not bypass this list. A refusal saying
+"add this Origin to [auth] origins" means the browser's public address is missing. Keep `127.0.0.1` in `hosts`
 so local health probes can reach the app. The server records the identity attached by Tailscale
 Serve to browser writes and checks it against `dispatch_identities` before a dispatch.
 

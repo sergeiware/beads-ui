@@ -357,6 +357,24 @@ export function hostAllowed(value: string | undefined, hosts: readonly string[])
   });
 }
 
+function isLocal(request: IncomingMessage): boolean {
+  const proxied = Object.keys(request.headers).some(
+    (name) => name === "forwarded" || name.startsWith("x-forwarded-"),
+  );
+  return !proxied && hostAllowed(header(request, "host"), ["127.0.0.1", "localhost", "[::1]"]);
+}
+
+function originAllowed(
+  request: IncomingMessage,
+  origin: string,
+  origins: readonly string[],
+): boolean {
+  return (
+    origins.includes(origin) ||
+    (isLocal(request) && origin === `http://${header(request, "host")?.toLowerCase()}`)
+  );
+}
+
 /**
  * Why a browser write is refused, or undefined when it passes: it must carry X-Magist, and
  * Sec-Fetch-Site must say same-origin; with no Sec-Fetch-Site, Origin must equal an allowed origin.
@@ -367,12 +385,14 @@ export function writeRefusal(
 ): string | undefined {
   if (header(request, WRITE_HEADER) === undefined) return "a write needs the X-Magist header";
   const site = header(request, "sec-fetch-site");
+  const origin = header(request, "origin");
+  if (origin !== undefined && !originAllowed(request, origin, origins))
+    return "the request Origin is refused; add this Origin to [auth] origins";
   if (site !== undefined) {
     return site === "same-origin" ? undefined : `a write from Sec-Fetch-Site: ${site} is refused`;
   }
-  const origin = header(request, "origin");
   if (origin === undefined) return "a write with neither Sec-Fetch-Site nor Origin is refused";
-  return origins.includes(origin) ? undefined : `a write from Origin ${origin} is refused`;
+  return undefined;
 }
 
 const isWrite = (method: string | undefined) => method !== "GET" && method !== "HEAD";
@@ -419,13 +439,13 @@ export class AuthLayer {
     if (caller.kind !== "browser") return undefined;
     const identity = header(request, IDENTITY_HEADER);
     if (identity === undefined) {
-      return this.#requireTailnetIdentity
+      return this.#requireTailnetIdentity && !isLocal(request)
         ? "a tailnet identity is required to dispatch"
         : undefined;
     }
     return this.#settings.dispatchIdentities.includes(identity)
       ? undefined
-      : `${identity} is not on [auth] dispatch_identities`;
+      : "the identity is not on [auth] dispatch_identities";
   }
 
   /**
@@ -454,9 +474,54 @@ export class AuthLayer {
     if (!hostAllowed(header(request, "host"), this.#settings.hosts)) {
       return refuse(403, "forbidden", "this Host is not on [auth] hosts");
     }
+    const probe = url.pathname === "/api/auth/write";
+    const origin = header(request, "origin");
+    if (
+      isWrite(request.method) &&
+      origin !== undefined &&
+      !originAllowed(request, origin, this.#settings.origins)
+    ) {
+      sendJson(response, 403, {
+        error: {
+          kind: "forbidden",
+          message: "the request Origin is refused; add this Origin to [auth] origins",
+        },
+      });
+      return undefined;
+    }
+    if (
+      probe ||
+      (kind !== "receiver" && kind !== "mcp" && isWrite(request.method) && !isLocal(request))
+    ) {
+      if (header(request, IDENTITY_HEADER) === undefined) {
+        sendJson(response, 403, {
+          error: { kind: "forbidden", message: "a tailnet identity is required" },
+        });
+        return undefined;
+      }
+      if (origin === undefined || !this.#settings.origins.includes(origin)) {
+        sendJson(response, 403, {
+          error: {
+            kind: "forbidden",
+            message: "the request Origin is refused; add this Origin to [auth] origins",
+          },
+        });
+        return undefined;
+      }
+    }
+    if (probe) {
+      sendJson(response, request.method === "GET" ? 200 : 405, { authorized: true });
+      return undefined;
+    }
     switch (kind) {
       case "receiver": {
         const host = await this.#receiverHost(request);
+        if (host === undefined && isWrite(request.method)) {
+          sendJson(response, 401, {
+            error: { kind: "unauthenticated", message: "a receiver route takes a receiver token" },
+          });
+          return undefined;
+        }
         return host === undefined ? refuse(404, "not-found", "") : { kind: "receiver", host };
       }
       case "mcp":

@@ -22,6 +22,10 @@ let server: RunningServer;
 const config = (extra?: string) =>
   hostConfig({
     allowRepos: [repoName(store.dir)],
+    auth: {
+      hosts: ["127.0.0.1", "localhost", "member.example.test"],
+      origins: ["https://apps.example.test"],
+    },
     extra: `[web]\nbase_path = "/beads"\n${extra ?? ""}`,
   });
 
@@ -234,6 +238,8 @@ it("refuses member dispatch without an allowlisted identity", clauses("WA-3"), a
         "content-type": "application/json",
         "sec-fetch-site": "same-origin",
         "x-magist": "1",
+        host: "member.example.test",
+        origin: "https://apps.example.test",
         ...(identity === undefined ? {} : { "tailscale-user-login": identity }),
       },
       body: "{}",
@@ -242,7 +248,7 @@ it("refuses member dispatch without an allowlisted identity", clauses("WA-3"), a
   const absent = await dispatch();
   expect(absent.status).toBe(403);
   expect(absent.json()).toMatchObject({
-    error: { message: "a tailnet identity is required to dispatch" },
+    error: { message: "a tailnet identity is required" },
   });
   expect((await dispatch("outside@example.test")).status).toBe(403);
   expect((await dispatch("owner@example.com")).status).toBe(204);
