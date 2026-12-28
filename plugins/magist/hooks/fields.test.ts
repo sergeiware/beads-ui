@@ -87,7 +87,7 @@ describe("fields drawn whole when the pane has room (BU-mg2.3.14)", () => {
     expect(heading.endsWith("⋯")).toBe(true);
     expect([...heading].length).toBe(46);
     expect(await textOf(ui, "field:metadata")).toBe(
-      'Metadata: {"display_id":"BU-magist-claude-co⋯',
+      'Metadata: {"display_id":"BU-magist-claude-code⋯',
     );
     expect(await textOf(ui, "field:id")).toBe("Id: BU-mg2.3");
   });
