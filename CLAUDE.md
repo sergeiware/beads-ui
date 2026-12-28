@@ -12,7 +12,7 @@
 ## Terminology
 
 - **Session config** — `CLAUDE.md`, `MEMORY.md`, memory files, `.claude/settings.json`, `.claude/hooks/`, `.claude/skills/`, `docs/procedures/`
-- **Orchestration config** — `.claude/agents/*.md`, `.githooks/`, aido orchestration files
+- **Orchestration config** — `.claude/agents/*.md`, `.githooks/`, mezzi orchestration files
 - **`AI_HOST`** — env var identifying the host machine (`hetzner`, `mac`, etc.). Set in `~/.zshenv` (sourced by all zsh sessions including non-interactive). Use to branch on host-specific behavior. **Machine self-awareness rule:** always check `AI_HOST` before running SSH or any remote command. `AI_HOST=hetzner` means you are already on the dev server — do not SSH to the server from within a remote session.
 
 ## Test Commands
