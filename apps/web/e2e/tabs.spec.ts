@@ -82,7 +82,7 @@ test.describe("live updates across tabs", () => {
   });
 });
 
-test.describe("the app as an app-portal member", () => {
+test.describe("the app as a portal member", () => {
   test("should load the Board under /beads with every asset and API call under it, and register no service worker", async ({
     page,
     isMobile,

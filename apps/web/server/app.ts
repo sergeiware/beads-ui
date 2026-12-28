@@ -25,7 +25,7 @@ export interface AppOptions {
   clientDir: string;
   routes?: readonly Route[];
   heartbeatMs?: number;
-  /** The path the app is mounted under, `/beads/` behind app-portal; `/` by default. */
+  /** The path the app is mounted under, `/beads/` behind a portal shell; `/` by default. */
   basePath?: string;
 }
 
