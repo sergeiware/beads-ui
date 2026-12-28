@@ -116,7 +116,16 @@ export function evaluate({ cwd, base, head = "HEAD", messages = [], worktree = f
       ...messages,
     ];
     const result = { name: plugin.name, manifest: plugin.manifest, shipped, approved };
-    const baseText = manifestVersion(cwd, base, plugin.manifest);
+    let baseText = manifestVersion(cwd, base, plugin.manifest);
+    if (baseText === null) {
+      const basePolicyText = tryGit(cwd, ["show", `${base}:plugin-release.json`]);
+      if (basePolicyText !== null) {
+        const basePlugins = JSON.parse(basePolicyText).plugins ?? [];
+        if (basePlugins.length === 1 && basePlugins[0]?.manifest) {
+          baseText = manifestVersion(cwd, base, basePlugins[0].manifest);
+        }
+      }
+    }
     const headText = manifestVersion(cwd, worktree ? null : head, plugin.manifest);
     result.baseVersion = baseText;
     result.headVersion = headText;
