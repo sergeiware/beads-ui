@@ -280,6 +280,31 @@ it.each(["x-forwarded-for", "x-forwarded-proto", "forwarded"])(
   },
 );
 
+it("should admit a loopback write only from the exact address the page was served at", async () => {
+  const from = async (host: string, headers: Record<string, string>) =>
+    (
+      await send("/api/issues/example/priority", {
+        method: "POST",
+        headers: {
+          host,
+          "x-magist": "1",
+          "content-type": "application/json",
+          "sec-fetch-site": "same-origin",
+          ...headers,
+        },
+        body: "{",
+      })
+    ).status;
+  const page = "http://127.0.0.1:43119";
+  expect(await from("127.0.0.1:43119", { origin: page })).not.toBe(FORBIDDEN);
+  expect(await from("127.0.0.1:43119", { origin: "http://127.0.0.1:43120" })).toBe(FORBIDDEN);
+  expect(await from("127.0.0.1:43119", { origin: "http://attacker.example" })).toBe(FORBIDDEN);
+  expect(await from("127.0.0.1:43119", { origin: page, "x-forwarded-for": "100.64.0.9" })).toBe(
+    FORBIDDEN,
+  );
+  expect(await from("apps.example.test", { origin: "http://apps.example.test" })).toBe(FORBIDDEN);
+});
+
 it("should preserve remote MCP and receiver credentials without gateway identity or Origin", async () => {
   const settings = await loadAuth(env.configEnv);
   const mcp = (await readFile(settings.mcpToken, "utf8")).trim();

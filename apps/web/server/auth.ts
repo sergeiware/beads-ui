@@ -357,6 +357,24 @@ export function hostAllowed(value: string | undefined, hosts: readonly string[])
   });
 }
 
+function isLocal(request: IncomingMessage): boolean {
+  const proxied = Object.keys(request.headers).some(
+    (name) => name === "forwarded" || name.startsWith("x-forwarded-"),
+  );
+  return !proxied && hostAllowed(header(request, "host"), ["127.0.0.1", "localhost", "[::1]"]);
+}
+
+function originAllowed(
+  request: IncomingMessage,
+  origin: string,
+  origins: readonly string[],
+): boolean {
+  return (
+    origins.includes(origin) ||
+    (isLocal(request) && origin === `http://${header(request, "host")?.toLowerCase()}`)
+  );
+}
+
 /**
  * Why a browser write is refused, or undefined when it passes: it must carry X-Magist, and
  * Sec-Fetch-Site must say same-origin; with no Sec-Fetch-Site, Origin must equal an allowed origin.
@@ -368,7 +386,7 @@ export function writeRefusal(
   if (header(request, WRITE_HEADER) === undefined) return "a write needs the X-Magist header";
   const site = header(request, "sec-fetch-site");
   const origin = header(request, "origin");
-  if (origin !== undefined && !origins.includes(origin))
+  if (origin !== undefined && !originAllowed(request, origin, origins))
     return "the request Origin is refused; add this Origin to [auth] origins";
   if (site !== undefined) {
     return site === "same-origin" ? undefined : `a write from Sec-Fetch-Site: ${site} is refused`;
@@ -421,20 +439,13 @@ export class AuthLayer {
     if (caller.kind !== "browser") return undefined;
     const identity = header(request, IDENTITY_HEADER);
     if (identity === undefined) {
-      return this.#requireTailnetIdentity && !this.#local(request)
+      return this.#requireTailnetIdentity && !isLocal(request)
         ? "a tailnet identity is required to dispatch"
         : undefined;
     }
     return this.#settings.dispatchIdentities.includes(identity)
       ? undefined
       : "the identity is not on [auth] dispatch_identities";
-  }
-
-  #local(request: IncomingMessage): boolean {
-    const proxied = Object.keys(request.headers).some(
-      (name) => name === "forwarded" || name.startsWith("x-forwarded-"),
-    );
-    return !proxied && hostAllowed(header(request, "host"), ["127.0.0.1", "localhost", "[::1]"]);
   }
 
   /**
@@ -468,7 +479,7 @@ export class AuthLayer {
     if (
       isWrite(request.method) &&
       origin !== undefined &&
-      !this.#settings.origins.includes(origin)
+      !originAllowed(request, origin, this.#settings.origins)
     ) {
       sendJson(response, 403, {
         error: {
@@ -480,7 +491,7 @@ export class AuthLayer {
     }
     if (
       probe ||
-      (kind !== "receiver" && kind !== "mcp" && isWrite(request.method) && !this.#local(request))
+      (kind !== "receiver" && kind !== "mcp" && isWrite(request.method) && !isLocal(request))
     ) {
       if (header(request, IDENTITY_HEADER) === undefined) {
         sendJson(response, 403, {
