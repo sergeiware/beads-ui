@@ -424,7 +424,7 @@ export interface ResolvedWeb {
   host?: string;
   port?: number;
   /**
-   * The path the app is mounted under, such as `/beads/` behind app-portal: always with a leading
+   * The path the app is mounted under, such as `/beads/` behind a portal shell: always with a leading
    * and a trailing slash. Unset is `/`.
    */
   basePath?: string;

@@ -10,7 +10,7 @@ export const BUILD_HEADER = "x-magist-build";
 /**
  * The path the server routes: a request under the base path (`/beads/x` for `/beads/`) has it
  * removed, and any other request is routed as it came, since `tailscale serve` strips the mount
- * path before proxying (app-portal's architecture, § Re-measured, item 3).
+ * path before proxying (the portal shell architecture, § Re-measured, item 3).
  */
 export function mountedPath(pathname: string, basePath: string): string {
   if (basePath === "/") return pathname;
