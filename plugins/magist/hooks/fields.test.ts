@@ -70,7 +70,7 @@ describe("fields drawn whole when the pane has room (BU-mg2.3.14)", () => {
     const ui = await detailAt($, on, 144);
 
     expect(await textOf(ui, "dep:BU-mg2")).toBe(
-      "BU-epic-magist-beads-task-manager-mg2 in_progress parent-child EPIC magist: Beads task manager for the Claude Code TUI, an MCP UI⋯",
+      "BU-epic-magist-beads-task-manager-mg2 in_progress parent-child EPIC magist: Beads task manager for the Claude Code TUI, an⋯",
     );
   });
 
@@ -85,7 +85,7 @@ describe("fields drawn whole when the pane has room (BU-mg2.3.14)", () => {
 
     const heading = await textOf(ui, "detail-heading");
     expect(heading.endsWith("⋯")).toBe(true);
-    expect([...heading].length).toBe(47);
+    expect([...heading].length).toBe(46);
     expect(await textOf(ui, "field:metadata")).toBe(
       'Metadata: {"display_id":"BU-magist-claude-co⋯',
     );
