@@ -51,7 +51,7 @@ export function useLauncherApps(): LauncherApp[] {
   useEffect(() => {
     let live = true;
     const load = () =>
-      fetch(APPS_URL, { headers: { accept: "application/json" } })
+      fetch(APPS_URL, { headers: { accept: "application/json" }, redirect: "manual" })
         .then((response) => (response.ok ? response.json() : []))
         .then((body: unknown) => {
           if (live) setApps(orderApps(asApps(body)));
