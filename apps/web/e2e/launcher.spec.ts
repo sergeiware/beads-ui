@@ -55,6 +55,29 @@ test.describe("launcher and theme", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   });
 
+  test("should not follow the app list to another address", async ({ page }) => {
+    const other = "https://front.example/api/apps";
+    const requested: string[] = [];
+    const errors: string[] = [];
+    page.on("request", (request) => requested.push(request.url()));
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+    await page.unroute("**/api/apps");
+    let asked = 0;
+    await page.route(new URL("/api/apps", served.url).href, (route) => {
+      asked += 1;
+      return route.fulfill({ status: 302, headers: { location: other } });
+    });
+    await page.reload();
+    await expect.poll(() => asked).toBeGreaterThan(0);
+    await expect(page.locator(".app-main li.bu-card")).toHaveCount(1);
+    await page.getByRole("button", { name: "Apps" }).click();
+    await expect(page.getByRole("menu", { name: "Apps" }).getByRole("menuitem")).toHaveCount(0);
+    expect(requested).not.toContain(other);
+    expect(errors).toEqual([]);
+  });
+
   test("should offer no refresh button", async ({ page }) => {
     await expect(page.getByRole("button", { name: /refresh/i })).toHaveCount(0);
   });
