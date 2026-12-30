@@ -52,8 +52,12 @@ describe("the Content Security Policy", () => {
 
       expect(policy.get("script-src") ?? policy.get("default-src")).toEqual(["'self'"]);
       expect(policy.get("default-src")).toEqual(["'self'"]);
+      expect(policy.get("base-uri")).toEqual(["'self'"]);
       expect(policy.get("object-src")).toEqual(["'none'"]);
       expect(policy.get("frame-ancestors")).toEqual(["'self'"]);
+      expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(response.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+      expect(response.headers.get("cache-control")).toBe("no-store");
       if (response.headers.get("content-type")?.startsWith("text/html")) {
         expect(body).toContain(
           "require-trusted-types-for 'script'; trusted-types default dompurify",
@@ -62,9 +66,26 @@ describe("the Content Security Policy", () => {
     },
   );
 
-  it("should be sent on a Host refusal", async () => {
-    const response = await send(server, "/", { headers: { host: "attacker.example" } });
-    expect(response.status).toBe(403);
-    expect(response.headers["content-security-policy"]).toContain("default-src 'self'");
+  it("should send all security headers on a Host refusal and on a foreign Origin write refusal", async () => {
+    const hostRefusal = await send(server, "/", { headers: { host: "attacker.example" } });
+    expect(hostRefusal.status).toBe(403);
+    expect(hostRefusal.headers["content-security-policy"]).toContain("default-src 'self'");
+    expect(hostRefusal.headers["x-content-type-options"]).toBe("nosniff");
+    expect(hostRefusal.headers["cache-control"]).toBe("no-store");
+
+    const originRefusal = await send(server, "/api/board", {
+      method: "POST",
+      headers: {
+        "x-magist": "1",
+        origin: "http://attacker.example",
+        "content-type": "application/json",
+      },
+      body: "{}",
+    });
+    expect(originRefusal.status).toBe(403);
+    expect(originRefusal.headers["content-security-policy"]).toContain("default-src 'self'");
+    expect(originRefusal.headers["x-content-type-options"]).toBe("nosniff");
+    expect(originRefusal.headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(originRefusal.headers["cache-control"]).toBe("no-store");
   });
 });
