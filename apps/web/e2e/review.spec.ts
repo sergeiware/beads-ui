@@ -115,6 +115,12 @@ const reviewTest = test.extend<{ review: ReviewApp }>({
         running: await store.create("Running work", { status: "in_progress", priority: 2 }),
       };
       await store.bd("update", ids.blocked, "--assignee", "worker");
+      await store.bd(
+        "comments",
+        "add",
+        ids.blocked,
+        "[blocked 2026-11-09T10:00:00Z] from: in_progress\nwhy: Waiting on owner\nwaits on: party:owner",
+      );
       await store.bd("update", ids.running, "--assignee", "worker", "--type", "bug");
       const repo = basename(store.dir);
       const held = join(configHome, "held");

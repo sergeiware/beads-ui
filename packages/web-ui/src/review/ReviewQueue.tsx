@@ -114,7 +114,11 @@ function saveOrder(keys: string[]) {
 function filterLabel(key: ReviewQueueFilterKey, value: string) {
   if (value === "unrated" && (key === "priority" || key === "impact")) return "Unrated";
   if (key === "priority") return `P${value}`;
-  if (key === "blocked-state") return value === "blocked" ? "Blocked" : "Unblocked";
+  if (key === "blocked-state") {
+    if (value === "blocked") return "Blocked";
+    if (value === "other-blocked") return "Blocked (waiting on others)";
+    return "Unblocked";
+  }
   return value;
 }
 
@@ -210,8 +214,8 @@ function Filters({
   const active = activeCount > 0;
   return (
     <fieldset className="bu-review-filters" data-open={open ? "true" : "false"}>
-      <legend className="bu-dim bu-review-filters-legend">Filters</legend>
-      <div className="bu-review-filters-mobile-bar">
+      <legend className="sr-only">Filters</legend>
+      <div className="bu-review-filters-bar">
         <button
           type="button"
           className="bu-button bu-review-filters-toggle"
@@ -271,15 +275,6 @@ function Filters({
             <option value="manual">Manual order</option>
           </select>
         </label>
-        {active && (
-          <button
-            type="button"
-            className="bu-button bu-review-filters-clear-desktop"
-            onClick={() => onFilters({})}
-          >
-            Clear filters
-          </button>
-        )}
       </div>
     </fieldset>
   );
@@ -657,16 +652,16 @@ export function ReviewQueue({
 
   return (
     <div className="bu-review" data-showing={selected === undefined || unpicked ? "list" : showing}>
+      <Filters
+        state={state}
+        onFilters={setFilters}
+        sort={sort}
+        onSort={(next) => {
+          setSort(next);
+          setPages({});
+        }}
+      />
       <div className="bu-review-list">
-        <Filters
-          state={state}
-          onFilters={setFilters}
-          sort={sort}
-          onSort={(next) => {
-            setSort(next);
-            setPages({});
-          }}
-        />
         {heldUnset !== undefined && <p className="bu-dim">{heldUnset}</p>}
         {view.failureLines.map((line) => (
           <p key={line} className="bu-read-error" role="alert">

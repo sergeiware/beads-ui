@@ -55,7 +55,16 @@ async function withReview(
 ) {
   const { store, served, held } = await unbudgeted(async () => {
     const store = await createStore("e2e");
-    await store.create("Blocked on the space", { status: "blocked", priority: 1 });
+    const blockedId = await store.create("Blocked on the space", {
+      status: "blocked",
+      priority: 1,
+    });
+    await store.bd(
+      "comments",
+      "add",
+      blockedId,
+      "[blocked 2026-11-09T10:00:00Z] from: in_progress\nwhy: Waiting on owner\nwaits on: party:owner",
+    );
     await store.create("Running work", { status: "in_progress", priority: 2 });
     const held = join(configHome, "held");
     await mkdir(join(held, "bodies"), { recursive: true });

@@ -4,6 +4,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 import {
   CLOSED_STATUS,
+  type Comment,
   type DeliveryState,
   type DispatchKind,
   type DispatchTarget,
@@ -11,9 +12,11 @@ import {
   deliveryLabel,
   GOAL_PAUSED,
   heldBase,
+  heldPathOf,
   type Issue,
   isCurationFlagged,
   isFinalDelivery,
+  latestBlocked,
   parseReviewOutput,
   parseToml,
   REVIEW_TIMEOUT_MS,
@@ -175,6 +178,8 @@ export interface DispatchSettings {
   /** `[dispatch] unblock_command`. */
   unblockCommand: string[];
   decisionAnswer?: { command: string[]; cwd: string; answeredBy: string };
+  /** Lower-cased names that identify the human owner in `waits on: party:<name>`. */
+  ownerNames: Set<string>;
   problems: string[];
 }
 
@@ -184,6 +189,7 @@ export async function readDispatchSettings(context: ApiContext): Promise<Dispatc
   const review = resolveReview(text);
   const settings: DispatchSettings = {
     unblockCommand: [...DEFAULT_UNBLOCK_COMMAND],
+    ownerNames: new Set(["owner"]),
     problems: [...review.problems],
   };
   if (review.command !== undefined) settings.held = review.command;
@@ -210,11 +216,17 @@ export async function readDispatchSettings(context: ApiContext): Promise<Dispatc
         cwd: answer.cwd,
         answeredBy: answer.answered_by,
       };
+      settings.ownerNames.add(answer.answered_by.trim().toLowerCase());
     } else {
       settings.problems.push(
         "decision_answer needs a command argument list, absolute cwd and answered_by",
       );
     }
+  }
+  const authTable = parsed.value.auth;
+  if (isTable(authTable) && typeof authTable.configured_user === "string") {
+    const user = authTable.configured_user.trim().toLowerCase();
+    if (user !== "") settings.ownerNames.add(user);
   }
   const table = parsed.value[DISPATCH_TABLE];
   if (!isTable(table)) return settings;
@@ -528,24 +540,107 @@ async function openStores(context: ApiContext): Promise<OpenStore[]> {
   return context.stores.open();
 }
 
+const BLOCKED_WAITS_SQL =
+  "SELECT c.issue_id, c.text FROM comments c JOIN issues i ON i.id = c.issue_id WHERE i.status = 'blocked' AND (c.text LIKE '[blocked %' OR c.text LIKE '[unblocked %') ORDER BY c.created_at ASC";
+
+/**
+ * Reads each open store's latest `[blocked ...]` transition `waits on` value per blocked issue.
+ * Returns `undefined` for a store when `bd sql` is unavailable (e.g. a scripted mock bd in tests).
+ */
+async function readBlockedWaits(
+  open: readonly OpenStore[],
+): Promise<Map<string, Map<string, string | undefined>>> {
+  const byRepo = new Map<string, Map<string, string | undefined>>();
+  await inTurn(
+    open.map((store) => async () => {
+      const outcome = await run(["bd", "sql", "--json", BLOCKED_WAITS_SQL], {
+        cwd: store.path,
+        timeoutMs: 10_000,
+      });
+      if (outcome.kind !== "exited" || outcome.exitCode !== 0) return;
+      let rows: unknown;
+      try {
+        rows = JSON.parse(outcome.stdout);
+      } catch {
+        return;
+      }
+      if (!Array.isArray(rows)) return;
+      const commentsByIssue = new Map<string, Comment[]>();
+      for (const row of rows) {
+        if (typeof row !== "object" || row === null) continue;
+        const issueId = (row as { issue_id?: unknown }).issue_id;
+        const text = (row as { text?: unknown }).text;
+        if (typeof issueId !== "string" || typeof text !== "string") continue;
+        const list = commentsByIssue.get(issueId) ?? [];
+        list.push({ id: "", issueId, author: "", text, createdAt: "" });
+        commentsByIssue.set(issueId, list);
+      }
+      const waits = new Map<string, string | undefined>();
+      for (const [issueId, comments] of commentsByIssue) {
+        waits.set(issueId, latestBlocked(comments)?.waitsOn);
+      }
+      byRepo.set(store.repository, waits);
+    }),
+    CONCURRENT_STORES,
+  );
+  return byRepo;
+}
+
+function waitsOnNamedOwner(waitsOn: string | undefined, ownerNames: ReadonlySet<string>): boolean {
+  if (waitsOn === undefined) return false;
+  const match = /^party:\s*([^\s(]+)/i.exec(waitsOn.trim());
+  return match?.[1] !== undefined && ownerNames.has(match[1].toLowerCase());
+}
+
+function waitsOnOpenHeld(waitsOn: string | undefined, openHeldRefs: ReadonlySet<string>): boolean {
+  const target = heldPathOf(waitsOn);
+  if (target === undefined) return false;
+  for (const ref of openHeldRefs) {
+    if (ref === target || ref.endsWith(target) || target.endsWith(ref)) return true;
+  }
+  return false;
+}
+
 /** The Review view's read: held items with their options, blocked and in-progress tasks. */
 async function reviewRoute(_request: ApiRequest, context: ApiContext): Promise<ApiReply> {
   const at = Date.now();
   const [settings, open] = await Promise.all([readDispatchSettings(context), openStores(context)]);
-  const [tasks, { held, options, readAt }] = await Promise.all([
+  const [tasks, { held, options, readAt }, blockedWaits] = await Promise.all([
     readTasks(open, context.feed),
     reviewHeld(context, settings, open),
+    readBlockedWaits(open),
   ]);
+  const openHeldTaskIds = new Set<string>();
+  const openHeldRefs = new Set<string>();
   if (held.state === "ok") {
     joinHeld(held.rows, tasks.issues);
+    for (const row of held.rows) {
+      if (row.item.task !== "" && row.item.task !== "none") openHeldTaskIds.add(row.item.task);
+      if (row.item.path !== "") openHeldRefs.add(row.item.path);
+      if (row.item.relpath !== "") openHeldRefs.add(row.item.relpath);
+      if (row.item.id !== undefined && row.item.id !== "") openHeldRefs.add(`held:${row.item.id}`);
+    }
     const previous = cache.get(context);
     if (previous === undefined || previous.at <= at) {
       cache.set(context, { at, rows: new Map(held.rows.map((row) => [row.item.path, row])) });
     }
   }
-  const shownTasks = tasks.issues.filter(({ issue }) =>
-    (REVIEW_TASK_STATUSES as readonly string[]).includes(issue.status),
-  );
+  const shownTasks = tasks.issues
+    .filter(({ issue }) => (REVIEW_TASK_STATUSES as readonly string[]).includes(issue.status))
+    .map(({ repo, issue }) => {
+      if (issue.status !== "blocked") return { repo, issue };
+      const storeWaits = blockedWaits.get(repo);
+      if (storeWaits === undefined) return { repo, issue };
+      const hasOpenHeld =
+        openHeldTaskIds.has(issue.id) ||
+        (issue.displayId !== undefined && openHeldTaskIds.has(issue.displayId));
+      const waitsOn = storeWaits.get(issue.id);
+      const waitsOnOwner =
+        hasOpenHeld ||
+        waitsOnNamedOwner(waitsOn, settings.ownerNames) ||
+        waitsOnOpenHeld(waitsOn, openHeldRefs);
+      return { repo, issue, waitsOnOwner };
+    });
   return {
     status: 200,
     body: {

@@ -113,6 +113,17 @@ describe("the Review queue", () => {
       .map((row) => row.querySelector(".bu-review-priority")?.textContent);
     expect(priorities).toEqual(["P1", "P4", "P-"]);
   });
+
+  it("should exclude blocked tasks not waiting on the owner from Unblock by default and expose them via the Blocked state filter", () => {
+    const ownerTask = { ...taskOf(issue("w-owner", { status: "blocked" })), waitsOnOwner: true };
+    const peerTask = { ...taskOf(issue("w-peer", { status: "blocked" })), waitsOnOwner: false };
+    renderReview({ state: loaded([ownerTask, peerTask]) });
+    expect(sectionRows("Unblock")).toEqual(["task:work-repo:w-owner"]);
+    fireEvent.change(screen.getByLabelText("Blocked state"), {
+      target: { value: "other-blocked" },
+    });
+    expect(sectionRows("Unblock")).toEqual(["task:work-repo:w-peer"]);
+  });
 });
 
 const pickTask = () =>
