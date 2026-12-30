@@ -292,7 +292,7 @@ export function planReceipt(
     return { ok: false, problem: "rejected", detail: rejected?.problem ?? "rejected" };
   }
   const planned: DispatchEntry[] = [entry];
-  if (isFinalDelivery(after.state)) {
+  if (isFinalDelivery(after.state) && before.tombstone === undefined) {
     planned.push({
       op: "tombstone",
       id: record.id,
@@ -309,10 +309,10 @@ export function planExpiry(
   entries: readonly DispatchEntry[],
   now: string,
 ): DispatchEntry[] {
-  const { state } = foldDispatch(record, entries);
-  if (isFinalDelivery(state) || record.expires_at > now) return [];
+  const dispatch = foldDispatch(record, entries);
+  if (!isOutstanding(dispatch) || record.expires_at > now) return [];
   return [
-    { op: "expired", id: record.id, at: now },
+    ...(dispatch.state === "taken" ? [] : [{ op: "expired" as const, id: record.id, at: now }]),
     { op: "tombstone", id: record.id, at: now, cause: "expired" },
   ];
 }

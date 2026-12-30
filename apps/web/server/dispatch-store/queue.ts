@@ -295,7 +295,8 @@ export class QueueDispatchStore implements DispatchStore {
       if (!plan.ok) return plan;
       if (receipt.state === "taken")
         await this.post(`/api/queue/prompts/${found.promptId}/ack`, {});
-      else await this.post(`/api/queue/prompts/${found.promptId}/consumed`, {});
+      else if (this.fold(found).tombstone?.cause !== "expired")
+        await this.post(`/api/queue/prompts/${found.promptId}/consumed`, {});
       await this.appendEntries(found, plan.entries);
       return { ok: true, dispatch: await this.finish(found) };
     });
