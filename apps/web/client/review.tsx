@@ -248,11 +248,22 @@ export function ReviewPage({
           Unlabelled work is not included.
         </p>
       )}
-      {(payload?.problems ?? []).map((problem) => (
-        <p key={problem} className="app-problem">
-          magist.toml: {problem}
-        </p>
-      ))}
+      {(payload?.problems ?? []).length > 0 && (
+        <details className="app-notices">
+          <summary className="app-notices-summary">
+            {(payload?.problems ?? []).length === 1
+              ? "1 configuration notice"
+              : `${(payload?.problems ?? []).length} configuration notices`}
+          </summary>
+          <div className="app-notices-body">
+            {(payload?.problems ?? []).map((problem) => (
+              <p key={problem} className="app-problem">
+                magist.toml: {problem}
+              </p>
+            ))}
+          </div>
+        </details>
+      )}
       {payload === undefined ? (
         error === undefined && (
           <p className="app-review-loading" role="status">

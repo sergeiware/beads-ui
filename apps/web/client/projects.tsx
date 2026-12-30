@@ -165,11 +165,22 @@ export function ProjectsView({
                 </li>
               ))}
             </ul>
-            {data.health.map((line) => (
-              <p key={line} className={`app-problem ${WRAP}`}>
-                {line}
-              </p>
-            ))}
+            {data.health.length > 0 && (
+              <details className="app-notices">
+                <summary className="app-notices-summary">
+                  {data.health.length === 1
+                    ? "1 configuration notice"
+                    : `${data.health.length} configuration notices`}
+                </summary>
+                <div className="app-notices-body">
+                  {data.health.map((line) => (
+                    <p key={line} className={`app-problem ${WRAP}`}>
+                      {line}
+                    </p>
+                  ))}
+                </div>
+              </details>
+            )}
           </Section>
           <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor={filterId} className="text-sm font-medium">

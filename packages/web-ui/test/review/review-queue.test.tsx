@@ -65,6 +65,10 @@ describe("the Review queue", () => {
     renderReview({ state });
     expect(sectionRows("Unblock")).toEqual(["task:work-repo:w-2"]);
     expect((screen.getByLabelText("Owner") as HTMLSelectElement).value).toBe("session-b");
+    const toggle = screen.getByRole("button", { name: "Filters (1)" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
   });
 
   it("should show the task items, name the failed held read and its exit code, and not say nothing to review", () => {

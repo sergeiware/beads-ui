@@ -202,59 +202,85 @@ function Filters({
   sort: ReviewQueueSort;
   onSort: (sort: ReviewQueueSort) => void;
 }) {
-  const active = REVIEW_QUEUE_FILTER_KEYS.some((key) => (state.filters[key] ?? []).length > 0);
+  const [open, setOpen] = useState(false);
+  const activeCount = REVIEW_QUEUE_FILTER_KEYS.reduce(
+    (sum, key) => sum + ((state.filters[key] ?? []).length > 0 ? 1 : 0),
+    0,
+  );
+  const active = activeCount > 0;
   return (
-    <fieldset className="bu-review-filters">
-      <legend className="bu-dim">Filters</legend>
-      {REVIEW_QUEUE_FILTER_KEYS.map((key) => {
-        const values = valuesFor(state.entries, key);
-        const chosen = state.filters[key] ?? [];
-        for (const value of chosen) if (!values.includes(value)) values.push(value);
-        return (
-          <label
-            key={key}
-            className="bu-review-filter"
-            title={key === "impact" ? "Beads curation value from the associated task" : undefined}
-          >
-            <span>{FILTER_LABELS[key]}</span>
-            <select
-              className="bu-select"
-              value={chosen[0] ?? ""}
-              onChange={(event) =>
-                onFilters({
-                  ...state.filters,
-                  [key]: event.target.value === "" ? [] : [event.target.value],
-                })
-              }
-            >
-              <option value="">any</option>
-              {values.map((value) => (
-                <option key={value} value={value}>
-                  {filterLabel(key, value)}
-                </option>
-              ))}
-            </select>
-          </label>
-        );
-      })}
-      <label className="bu-review-filter">
-        <span>Sort review queue</span>
-        <select
-          className="bu-select"
-          value={sort}
-          onChange={(event) => onSort(event.target.value as ReviewQueueSort)}
+    <fieldset className="bu-review-filters" data-open={open ? "true" : "false"}>
+      <legend className="bu-dim bu-review-filters-legend">Filters</legend>
+      <div className="bu-review-filters-mobile-bar">
+        <button
+          type="button"
+          className="bu-button bu-review-filters-toggle"
+          aria-expanded={open}
+          onClick={() => setOpen((was) => !was)}
         >
-          <option value="priority">Priority first</option>
-          <option value="impact">Impact first</option>
-          <option value="blocked">Blocked first</option>
-          <option value="manual">Manual order</option>
-        </select>
-      </label>
-      {active && (
-        <button type="button" className="bu-button" onClick={() => onFilters({})}>
-          Clear filters
+          {activeCount > 0 ? `Filters (${activeCount})` : "Filters"}
         </button>
-      )}
+        {active && (
+          <button type="button" className="bu-button" onClick={() => onFilters({})}>
+            Clear filters
+          </button>
+        )}
+      </div>
+      <div className="bu-review-filters-fields">
+        {REVIEW_QUEUE_FILTER_KEYS.map((key) => {
+          const values = valuesFor(state.entries, key);
+          const chosen = state.filters[key] ?? [];
+          for (const value of chosen) if (!values.includes(value)) values.push(value);
+          return (
+            <label
+              key={key}
+              className="bu-review-filter"
+              title={key === "impact" ? "Beads curation value from the associated task" : undefined}
+            >
+              <span>{FILTER_LABELS[key]}</span>
+              <select
+                className="bu-select"
+                value={chosen[0] ?? ""}
+                onChange={(event) =>
+                  onFilters({
+                    ...state.filters,
+                    [key]: event.target.value === "" ? [] : [event.target.value],
+                  })
+                }
+              >
+                <option value="">any</option>
+                {values.map((value) => (
+                  <option key={value} value={value}>
+                    {filterLabel(key, value)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          );
+        })}
+        <label className="bu-review-filter">
+          <span>Sort review queue</span>
+          <select
+            className="bu-select"
+            value={sort}
+            onChange={(event) => onSort(event.target.value as ReviewQueueSort)}
+          >
+            <option value="priority">Priority first</option>
+            <option value="impact">Impact first</option>
+            <option value="blocked">Blocked first</option>
+            <option value="manual">Manual order</option>
+          </select>
+        </label>
+        {active && (
+          <button
+            type="button"
+            className="bu-button bu-review-filters-clear-desktop"
+            onClick={() => onFilters({})}
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
     </fieldset>
   );
 }

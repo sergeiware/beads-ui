@@ -56,6 +56,25 @@ body {
   color: var(--bu-warning);
 }
 
+.app-notices {
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8rem;
+  color: var(--bu-text-muted);
+}
+
+.app-notices-summary {
+  cursor: pointer;
+  user-select: none;
+}
+
+.app-notices-body {
+  padding-top: 0.25rem;
+}
+
+.app-notices-body > .app-problem {
+  padding: 0.25rem 0;
+}
+
 .app-review-loading {
   display: grid;
   gap: 0.25rem;
