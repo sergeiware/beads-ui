@@ -474,6 +474,31 @@ export class AuthLayer {
     if (!hostAllowed(header(request, "host"), this.#settings.hosts)) {
       return refuse(403, "forbidden", "this Host is not on [auth] hosts");
     }
+    const gatewayKeyFile = process.env.AIH_GATEWAY_KEY_FILE?.trim();
+    if (
+      gatewayKeyFile &&
+      kind !== "health" &&
+      kind !== "receiver" &&
+      kind !== "mcp" &&
+      url.pathname !== "/.well-known/tailnet-app-kit/receipts.json"
+    ) {
+      let expected = "";
+      try {
+        expected = (await readFile(gatewayKeyFile, "utf8")).trim();
+      } catch {
+        expected = "";
+      }
+      const provided = (header(request, "x-aih-gateway") ?? "").trim();
+      const expectedBuf = Buffer.from(expected, "utf8");
+      const providedBuf = Buffer.from(provided, "utf8");
+      if (
+        !expected ||
+        expectedBuf.length !== providedBuf.length ||
+        !timingSafeEqual(expectedBuf, providedBuf)
+      ) {
+        return refuse(403, "forbidden", "gateway key is required");
+      }
+    }
     const probe = url.pathname === "/api/auth/write";
     const origin = header(request, "origin");
     if (
