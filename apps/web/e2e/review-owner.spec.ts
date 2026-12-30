@@ -167,7 +167,9 @@ test("should say nothing waits, then show an error and not that when a read fail
       page.getByRole("heading", { name: "Weekly progress review", exact: true }),
     ).toBeVisible();
     await shot(page, "5-other-document");
+  });
 
+  await withReview(configHome, async ({ url, write }) => {
     await write(RECORDS, 3);
     await page.goto(url);
     await expect(page.getByRole("alert")).toContainText("held review could not be read (exit 3)");
