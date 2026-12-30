@@ -198,7 +198,7 @@ const issuePath = (ref: IssueRef, action = "") =>
 export interface CurationListPayload {
   asOf: string;
   /** Every open issue flagged for curation, whatever its status. */
-  tasks: { repo: string; issue: Issue }[];
+  tasks: { repo: string; issue: Issue; waitsOnOwner?: boolean }[];
   failures: ReviewPayload["failures"];
 }
 
@@ -288,7 +288,7 @@ export interface ReviewPayload {
     | { state: "unset" }
     | { state: "ok"; stdout: string }
     | { state: "failed"; failure: HeldReadFailure };
-  tasks: { repo: string; issue: Issue }[];
+  tasks: { repo: string; issue: Issue; waitsOnOwner?: boolean }[];
   /** Every goal issue's id, for the goal filter. */
   goals: string[];
   failures: HeldReadFailure[];

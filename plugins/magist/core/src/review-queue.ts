@@ -15,6 +15,8 @@ export const CURATION_SCALE: readonly number[] = [1, 2, 3, 5, 8, 13, 20];
 export interface QueueIssue {
   issue: Issue;
   repo: string;
+  /** Whether a blocked task waits on the owner (recorded wait or open held item); undefined when unknown. */
+  waitsOnOwner?: boolean;
 }
 
 export interface ReviewQueueEntry {
@@ -47,6 +49,8 @@ export interface ReviewQueueEntry {
   task?: string;
   item?: ReviewItem;
   issue?: Issue;
+  /** Whether a blocked task waits on the owner; false hides it from the default Unblock queue. */
+  waitsOnOwner?: boolean;
 }
 
 /** `metadata[key]` as the curation scorer writes it, a number or its decimal spelling. */
@@ -146,6 +150,7 @@ export function taskEntry(
   };
   if (issue.createdAt !== "") entry.createdAt = issue.createdAt;
   if (issue.assignee !== undefined && issue.assignee !== "") entry.owner = issue.assignee;
+  if (task.waitsOnOwner !== undefined) entry.waitsOnOwner = task.waitsOnOwner;
   return entry;
 }
 
@@ -230,6 +235,9 @@ export type QueueFilters = Partial<Record<ReviewQueueFilterKey, string[]>>;
 const isFilterKey = (key: string): key is ReviewQueueFilterKey =>
   (REVIEW_QUEUE_FILTER_KEYS as readonly string[]).includes(key);
 
+const isOtherBlocked = (entry: ReviewQueueEntry): boolean =>
+  entry.action === "unblock" && entry.waitsOnOwner === false;
+
 export function isReviewBlocked(entry: ReviewQueueEntry): boolean {
   return (
     entry.action === "unblock" ||
@@ -260,11 +268,16 @@ export function reviewFilterValues(entry: ReviewQueueEntry, key: ReviewQueueFilt
     case "impact":
       return entry[key] === undefined ? ["unrated"] : [String(entry[key])];
     case "blocked-state":
-      return [isReviewBlocked(entry) ? "blocked" : "unblocked"];
+      return [
+        isOtherBlocked(entry) ? "other-blocked" : isReviewBlocked(entry) ? "blocked" : "unblocked",
+      ];
   }
 }
 
 export function matchesQueueFilters(entry: ReviewQueueEntry, filters: QueueFilters): boolean {
+  if (isOtherBlocked(entry) && !(filters["blocked-state"] ?? []).includes("other-blocked")) {
+    return false;
+  }
   return REVIEW_QUEUE_FILTER_KEYS.every((key) => {
     const wanted = filters[key];
     if (wanted === undefined || wanted.length === 0) return true;
@@ -438,21 +451,25 @@ export function reviewQueueView(
             : 0;
     return rank || compareQueueEntries(a, b);
   });
+  const queueEntries = state.entries.filter((entry) => !isOtherBlocked(entry));
   const view: ReviewQueueView = {
     sections: REVIEW_ACTIONS.map((action) => ({
       action,
       entries: sorted.filter((entry) => entry.action === action),
     })),
     shown: kept.length,
-    total: state.entries.length,
+    total: queueEntries.length,
     query: encodeQueueFilters(state.filters),
     failureLines: state.failures.map(failureLine),
   };
   if (kept.length === 0) {
     if (state.failures.length > 0) {
       view.emptyText = `nothing shown: ${state.failures.length} read(s) failed`;
-    } else if (state.entries.length > 0) {
-      view.emptyText = "no item matches the filters";
+    } else if (queueEntries.length > 0 || state.entries.length > 0) {
+      view.emptyText =
+        queueEntries.length === 0 && Object.keys(state.filters).length === 0
+          ? NOTHING_TO_REVIEW
+          : "no item matches the filters";
     } else {
       view.emptyText = NOTHING_TO_REVIEW;
     }
