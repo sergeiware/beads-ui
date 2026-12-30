@@ -238,6 +238,30 @@ describe.each(implementations)("the $name dispatch store (T-W0.5 contract)", (im
     expect(await store.expire("2026-11-09T05:30:00.000Z")).toEqual([]);
   });
 
+  it.each(["acted", "failed"] as const)(
+    "should expire a taken dispatch once and still record a late %s receipt",
+    async (state) => {
+      const made = await dispatch({ expires_at: "2026-11-09T05:30:00.000Z" });
+      await store.create(made.record, made.body);
+      await store.receipt(made.record.id, receipt("taken", "2026-11-09T05:01:00.000Z"));
+      expect(await store.expire("2026-11-09T05:30:00.000Z")).toEqual([made.record.id]);
+      expect(await store.expire("2026-11-09T05:30:00.000Z")).toEqual([]);
+      const restarted = await implementation.open(dir);
+      expect(await restarted.expire("2026-11-09T05:30:00.000Z")).toEqual([]);
+      expect((await restarted.get(made.record.id))?.machine.rejected).toEqual([]);
+      expect(await restarted.body(made.record.id)).toBeUndefined();
+      expect(await restarted.outstanding(TARGET)).toEqual([]);
+      const late = await restarted.receipt(
+        made.record.id,
+        receipt(state, "2026-11-09T05:31:00.000Z"),
+      );
+      expect(late).toMatchObject({
+        ok: true,
+        dispatch: { state, tombstone: { at: "2026-11-09T05:30:00.000Z", cause: "expired" } },
+      });
+    },
+  );
+
   it("should recover every outstanding dispatch and its receipts when the server restarts", async () => {
     const first = await dispatch({ created_at: "2026-11-09T05:00:00.000Z" });
     const second = await dispatch({ created_at: "2026-11-09T05:00:01.000Z" });
@@ -378,6 +402,25 @@ describe("the queue-backed dispatch store against the queue's routes", () => {
     await store.create(made.record, made.body);
     await store.expire("2026-11-09T06:00:00.000Z");
     expect(queue.prompts[0]?.status).toBe("consumed");
+  });
+
+  it("should record a late result without consuming an expired prompt twice", async () => {
+    const consumed: string[] = [];
+    const counting: typeof fetch = (input, init) => {
+      if (String(input).endsWith("/consumed")) consumed.push(String(input));
+      return fetch(input, init);
+    };
+    const store = await openQueueDispatchStore({ url: queue.url, dir, fetch: counting });
+    const made = await dispatch({ expires_at: "2026-11-09T05:30:00.000Z" });
+    await store.create(made.record, made.body);
+    await store.receipt(made.record.id, receipt("taken", "2026-11-09T05:01:00.000Z"));
+    expect(await store.expire("2026-11-09T05:30:00.000Z")).toEqual([made.record.id]);
+    const late = await store.receipt(made.record.id, receipt("acted", "2026-11-09T05:31:00.000Z"));
+    expect(late).toMatchObject({
+      ok: true,
+      dispatch: { state: "acted", tombstone: { cause: "expired" } },
+    });
+    expect(consumed).toHaveLength(1);
   });
 
   it("should refuse the dispatch with the queue's reason when the queue refuses the prompt", async () => {
