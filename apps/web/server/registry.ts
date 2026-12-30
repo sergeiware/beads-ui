@@ -36,6 +36,8 @@ export interface RepositoryIdentity {
   remote?: readonly string[];
   /** The main working tree (a linked worktree counts as its repository), else the store's own directory. */
   dir: string;
+  /** True when the store lives in a subdirectory of another git repository (a hosted store). */
+  hosted?: boolean;
 }
 
 /**
@@ -95,16 +97,31 @@ const realOrSelf = async (path: string): Promise<string> => {
 
 /** The identity of the repository whose store is at `path`. */
 export async function repositoryIdentity(path: string): Promise<RepositoryIdentity> {
+  const storeDir = await realOrSelf(path);
   const common = await git(path, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
-  const dir =
-    common === undefined
-      ? await realOrSelf(path)
+  const toplevel =
+    common === undefined ? undefined : await git(path, ["rev-parse", "--show-toplevel"]);
+  const toplevelReal = toplevel === undefined ? undefined : await realOrSelf(toplevel);
+  const hosted = common !== undefined && toplevelReal !== undefined && storeDir !== toplevelReal;
+  const dir = hosted
+    ? storeDir
+    : common === undefined
+      ? storeDir
       : basename(common) === ".git"
         ? dirname(common)
         : common;
   const url =
     common === undefined ? undefined : await git(path, ["config", "--get", "remote.origin.url"]);
   const remote = url === undefined ? undefined : remoteSegments(url);
+  if (hosted) {
+    return {
+      key: `path:${storeDir}`,
+      name: storeName(storeDir).replace(/\.git$/, ""),
+      ...(remote === undefined ? {} : { remote }),
+      dir: storeDir,
+      hosted: true,
+    };
+  }
   if (remote !== undefined) {
     return { key: `remote:${remote.join("/")}`, name: remote.at(-1) ?? "", remote, dir };
   }
@@ -113,8 +130,9 @@ export async function repositoryIdentity(path: string): Promise<RepositoryIdenti
 
 /**
  * Whether an `allow_repos` entry names this repository: an absolute or `~/` path names its
- * directory; `name` its repository name; `owner/name` (or `host/owner/name`) the trailing
- * segments of its origin remote, so a repository with no remote never matches an owner.
+ * exact directory; `name` its repository or hosted-store name; `owner/name` (or `host/owner/name`)
+ * the trailing segments of its origin remote (never matching a hosted store inside a subdirectory),
+ * so a repository with no remote never matches an owner.
  */
 export function entryMatches(
   entry: string,
@@ -133,6 +151,7 @@ export function entryMatches(
   }
   const parts = trimmed.split("/").filter((part) => part !== "");
   if (parts.length === 1) return parts[0] === identity.name;
+  if (identity.hosted) return false;
   const remote = identity.remote;
   if (remote === undefined || parts.length > remote.length) return false;
   const tail = remote.slice(remote.length - parts.length);

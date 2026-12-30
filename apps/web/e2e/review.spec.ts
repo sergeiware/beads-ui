@@ -269,15 +269,27 @@ reviewTest.describe("the Review view", () => {
     "should carry its filters in the URL and draw the same list when the URL is opened",
     async ({ review }) => {
       const { page, ids } = review;
+      const openFiltersIfMobile = async () => {
+        const toggle = page.locator("button.bu-review-filters-toggle");
+        if ((await toggle.isVisible()) && (await toggle.getAttribute("aria-expanded")) !== "true") {
+          await toggle.click();
+        }
+      };
       if ((page.viewportSize()?.width ?? 0) < 600) {
         await page.getByRole("button", { name: /Back to the list/ }).click();
       }
       await openOthers(page);
+      await openFiltersIfMobile();
       await page.getByLabel("Type").selectOption("bug");
       await expect(page).toHaveURL(/[?&]type=bug/);
       await expect(page.locator(`[data-entry$=":${ids.running}"]`).first()).toBeVisible();
       await expect(page.locator(`button[data-entry$=":${ids.blocked}"]`)).toHaveCount(0);
       await page.reload();
+      if ((page.viewportSize()?.width ?? 0) < 600) {
+        const back = page.getByRole("button", { name: /Back to the list/ });
+        if (await back.isVisible()) await back.click();
+      }
+      await openFiltersIfMobile();
       await expect(page.getByLabel("Type")).toHaveValue("bug");
       await expect(page.locator(`button[data-entry$=":${ids.blocked}"]`)).toHaveCount(0);
     },

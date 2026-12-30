@@ -40,18 +40,56 @@
 }
 
 .bu-review-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
   border: 0;
   padding: 0;
   margin: 0 0 0.5rem;
 }
 
+.bu-review-filters-mobile-bar {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.bu-review-filters-fields {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.4rem 0.5rem;
+  align-items: end;
+}
+
 .bu-review-filter {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   font-size: 0.85rem;
+}
+
+.bu-review-filter > .bu-select {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .bu-review-filters-legend,
+  .bu-review-filters-clear-desktop {
+    display: none;
+  }
+
+  .bu-review-filters-mobile-bar {
+    display: flex;
+  }
+
+  .bu-review-filters[data-open="false"] > .bu-review-filters-fields {
+    display: none;
+  }
+
+  .bu-review-filters[data-open="true"] > .bu-review-filters-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem 0.5rem;
+  }
 }
 
 .bu-review-heading {

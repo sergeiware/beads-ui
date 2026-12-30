@@ -1184,16 +1184,29 @@ export function App() {
             {read.repository}: {read.error.source ?? "the read"} failed: {read.error.message}
           </p>
         ))}
-        {(meta?.problems ?? []).map((problem) => (
-          <p key={problem} className="app-problem">
-            magist.toml: {problem}
-          </p>
-        ))}
-        {(meta?.health ?? []).map((line) => (
-          <p key={line} className="app-problem">
-            {line}
-          </p>
-        ))}
+        {(() => {
+          const notices = [
+            ...(meta?.problems ?? []).map((problem) => `magist.toml: ${problem}`),
+            ...(meta?.health ?? []),
+          ];
+          if (notices.length === 0) return null;
+          return (
+            <details className="app-notices">
+              <summary className="app-notices-summary">
+                {notices.length === 1
+                  ? "1 configuration notice"
+                  : `${notices.length} configuration notices`}
+              </summary>
+              <div className="app-notices-body">
+                {notices.map((line) => (
+                  <p key={line} className="app-problem">
+                    {line}
+                  </p>
+                ))}
+              </div>
+            </details>
+          );
+        })()}
         <main
           className="app-main"
           aria-labelledby={destination === undefined ? undefined : DESTINATION_HEADING}

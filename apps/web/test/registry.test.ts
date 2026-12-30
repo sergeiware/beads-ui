@@ -397,4 +397,41 @@ describe("a repository's identity (D-18)", () => {
     expect(started.server.stores).toEqual([]);
     expect(started.server.storeClosed).toContain("not on [hosts] allow_repos");
   });
+
+  it("should match an exact path only to the store at that path when a hosted store lives inside another repository", async () => {
+    const parent = store("ours");
+    const hostedDir = join(parent.dir, "hosted-child");
+    const hosted = await repoStore(hostedDir, { prefix: "hchild" });
+    const hostedGit = join(hostedDir, ".git");
+    const { rm } = await import("node:fs/promises");
+    await rm(hostedGit, { recursive: true, force: true });
+
+    const pTask = await parent.create("Parent task");
+    const hTask = await hosted.create("Hosted child task");
+
+    await host.inventory([
+      { prefix: "ours", dir: parent.dir },
+      { prefix: "hchild", dir: hosted.dir },
+    ]);
+
+    await allow([parent.dir]);
+    const started = await start(elsewhere);
+    expect(started.server.stores).toEqual([parent.dir]);
+    const parentOnly = await get(started, "/api/board");
+    expect(parentOnly.status).toBe(200);
+    expect(idsOf(parentOnly.body)).toContain(pTask);
+    expect(idsOf(parentOnly.body)).not.toContain(hTask);
+    expect(
+      parentOnly.body.health.some((line: string) => line.includes("names more than one")),
+    ).toBe(false);
+
+    await allow([parent.dir, hosted.dir]);
+    const both = await get(started, "/api/board");
+    expect(both.status).toBe(200);
+    expect(both.body.repositories).toEqual([parent.dir, hosted.dir]);
+    expect(idsOf(both.body)).toEqual(expect.arrayContaining([pTask, hTask]));
+    expect(both.body.health.some((line: string) => line.includes("names more than one"))).toBe(
+      false,
+    );
+  });
 });

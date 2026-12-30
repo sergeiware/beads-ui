@@ -60,6 +60,10 @@ test("should show every open store's cards naming their repository, and narrow t
   await expect(card(page, `alpha:${a}`).locator(".bu-repo")).toHaveText("alpha");
   await expect(card(page, `beta:${b}`).locator(".bu-repo")).toHaveText("beta");
   await expect(page.locator("li.bu-card", { hasText: "Gamma card" })).toHaveCount(0);
+  const notices = page.locator("details.app-notices");
+  await expect(notices.locator("summary")).toBeVisible();
+  await expect(page.getByText("from repositories not on this host's allowlist")).toBeHidden();
+  await notices.locator("summary").click();
   await expect(page.getByText("from repositories not on this host's allowlist")).toBeVisible();
 
   await page.getByLabel("Store").selectOption("beta");
