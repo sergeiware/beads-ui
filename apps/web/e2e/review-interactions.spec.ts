@@ -124,9 +124,16 @@ test("should announce the first load and paginate a live-sized queue", async ({ 
 });
 
 test("should sort and filter by priority, impact, and blocked state", async ({ page, app }) => {
+  const ensureFiltersOpen = async () => {
+    const toggle = page.locator("button.bu-review-filters-toggle");
+    if ((await toggle.isVisible()) && (await toggle.getAttribute("aria-expanded")) !== "true") {
+      await toggle.click();
+    }
+  };
   (await openReview(page, app.url))();
   await expect(page.getByRole("heading", { name: decisions[1] })).toBeVisible();
   await showQueue(page);
+  await ensureFiltersOpen();
   const unblock = page.getByRole("region", { name: "Unblock", exact: true });
   await expect(unblock.getByRole("listitem").first()).toContainText("Prepare the test matrix");
   await page.getByLabel("Sort review queue").selectOption("impact");
@@ -155,6 +162,7 @@ test("should sort and filter by priority, impact, and blocked state", async ({ p
   await page.reload();
   await expect(page.getByRole("heading", { name: decisions[1] })).toBeVisible();
   await showQueue(page);
+  await ensureFiltersOpen();
   await expect(page.getByLabel("Blocked state")).toHaveValue("blocked");
   await expect(answers.getByRole("listitem")).toHaveCount(1);
   await expect(documents.getByRole("listitem")).toContainText(heldBlocker);
