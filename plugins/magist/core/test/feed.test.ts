@@ -73,7 +73,7 @@ function heldItems(rows: Record<string, unknown>[]): ReviewItem[] {
       fingerprint: "f1",
       host: "host-a",
       pair: ["host-a", "host-b"],
-      scope: "pair",
+      scope: "group",
       read_at: "2026-11-09T00:00:00Z",
       items: rows.map((row) => ({
         store: STORE,

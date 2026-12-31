@@ -67,7 +67,7 @@ test.beforeAll(async () => {
       fingerprint: "f1",
       host: "host-a",
       pair: ["host-a", "host-b"],
-      scope: "pair",
+      scope: "group",
       read_at: "2026-11-09T12:00:00Z",
       stores: { [alpha.dir]: { path: `${alpha.dir}/docs/held`, status: "ok", error: null } },
       items: [here, heldItem("paired", "beta"), heldItem("denied", "gamma")],

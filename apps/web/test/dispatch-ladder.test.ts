@@ -551,7 +551,7 @@ describe("goal arming (T-W2.3)", () => {
         fingerprint: "f1",
         host: HOST,
         pair: [HOST],
-        scope: "pair",
+        scope: "group",
         read_at: "2026-11-09T12:00:00Z",
         stores: {
           [repoName(store.dir)]: { path: "/stores/held/docs/held", status: "ok", error: null },

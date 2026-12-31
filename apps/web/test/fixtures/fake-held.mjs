@@ -19,7 +19,7 @@ if (verb === "review") {
     const payload = JSON.parse(text);
     const missing = named.filter((path) => !payload.items.some((row) => row.item === path));
     if (missing.length > 0) {
-      process.stderr.write(`held: item: no review item in scope pair: ${missing.join(", ")}\n`);
+      process.stderr.write(`held: item: no review item in scope group: ${missing.join(", ")}\n`);
       process.exit(2);
     }
     payload.items = payload.items.filter((row) => named.includes(row.item));

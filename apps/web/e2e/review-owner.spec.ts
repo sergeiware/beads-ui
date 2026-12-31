@@ -87,7 +87,7 @@ async function withReview(
             fingerprint: `f${reads}`,
             host: "host-c",
             pair: ["host-c"],
-            scope: "pair",
+            scope: "group",
             read_at: "2026-11-09T12:00:00Z",
             stores: {
               [basename(store.dir)]: { path: "/stores/held/docs/held", status: "ok", error: null },

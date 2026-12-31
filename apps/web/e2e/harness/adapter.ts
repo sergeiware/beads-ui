@@ -280,7 +280,7 @@ async function heldFixture(dir: string, repo: string, store: string, title: stri
       fingerprint: "f1",
       host: "host-c",
       pair: ["host-c"],
-      scope: "pair",
+      scope: "group",
       read_at: "2026-11-09T12:00:00Z",
       stores: { [repo]: { path: "/stores/held/docs/held", status: "ok", error: null } },
       items: [item, detail],

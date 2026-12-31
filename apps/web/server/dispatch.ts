@@ -420,7 +420,7 @@ export async function readHeld(
   read: ReadCommand = runReviewCommand,
 ): Promise<HeldRead> {
   if (settings.held === undefined) return { state: "unset", message: REVIEW_UNSET };
-  const argv = [...heldBase(settings.held), "review", "--scope", "pair", "--json"];
+  const argv = [...heldBase(settings.held), "review", "--scope", "group", "--json"];
   const outcome = await read(argv);
   if (outcome.kind !== "exited") {
     return { state: "failed", failure: runFailure(HELD_REVIEW_SOURCE, outcome, REVIEW_TIMEOUT_MS) };
@@ -494,7 +494,7 @@ async function readOptions(
     };
   }
   const held = settings.held ?? [];
-  const argv = [...heldBase(held), "options", "--scope", "pair", "--", ...paths];
+  const argv = [...heldBase(held), "options", "--scope", "group", "--", ...paths];
   const outcome = await read(argv);
   if (outcome.kind !== "exited" || outcome.stdout.trim() === "") {
     return {

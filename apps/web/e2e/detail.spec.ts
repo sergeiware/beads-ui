@@ -224,7 +224,7 @@ test.describe("held item detail", () => {
         fingerprint: "f1",
         host: "host-a",
         pair: ["host-a"],
-        scope: "pair",
+        scope: "group",
         read_at: "2026-11-09T00:00:00Z",
         items: [
           {

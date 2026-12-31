@@ -1049,7 +1049,14 @@ async function run(options) {
         ran.error ??
         [exited, parsed?.ok === false ? parsed.error : "", ran.why].filter((one) => one).join(", ");
       next = {
-        ...(review ?? { fingerprint: "", host: "", pair: [], scope: "pair", items: [], readAt: 0 }),
+        ...(review ?? {
+          fingerprint: "",
+          host: "",
+          pair: [],
+          scope: "group",
+          items: [],
+          readAt: 0,
+        }),
         checkedAt,
         error: `the review command did not answer: ${why || "it printed nothing"}`,
       };

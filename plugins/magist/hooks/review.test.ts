@@ -35,7 +35,7 @@ const PYTHON = "/opt/fleet/.venv/bin/python";
 const HELD = "/opt/fleet/scripts/held_cli.py";
 const CONFIG = "/home/me/.config/magist/magist.toml";
 /** The install's own form: the whole review call, whose verb the mod replaces with its own. */
-const REVIEW_CONFIG = `[review]\ncommand = ["${PYTHON}", "${HELD}", "review", "--scope", "pair", "--json"]\n`;
+const REVIEW_CONFIG = `[review]\ncommand = ["${PYTHON}", "${HELD}", "review", "--scope", "group", "--json"]\n`;
 const SNAPSHOT = `${STATE_DIR}/review-${REFRESHER_TOKEN}.json`;
 const STORE = "/home/me/projects/ai-harness";
 const DISPLAY = "BU-magist-claude-code-aeyb";
@@ -91,7 +91,7 @@ const snapshotOf = (items: readonly unknown[]) =>
     fingerprint: "fp-1",
     host: "host-c",
     pair: ["host-a", "host-c"],
-    scope: "pair",
+    scope: "group",
     items,
     joins: [],
   });

@@ -1185,7 +1185,7 @@ process.stdout.write(JSON.stringify({ ...payload, fingerprint }) + "\\n");
       schema: 1,
       host: "host-c",
       pair: ["host-a", "host-c"],
-      scope: "pair",
+      scope: "group",
       read_at: "2026-10-25T11:00:00Z",
       stores: {},
       items,
@@ -1213,7 +1213,7 @@ process.stdout.write(JSON.stringify({ ...payload, fingerprint }) + "\\n");
       writeFileSync(
         configPath,
         config
-          ? `[review]\ncommand = ["${join(held, "held_cli")}", "review", "--scope", "pair", "--json"]\n`
+          ? `[review]\ncommand = ["${join(held, "held_cli")}", "review", "--scope", "group", "--json"]\n`
           : `[sync]\ncommand = ["publish"]\n`,
       );
       const heldCalls = () =>
@@ -1245,7 +1245,7 @@ process.stdout.write(JSON.stringify({ ...payload, fingerprint }) + "\\n");
       const written = await until(() => reviewOf(h));
 
       expect(h.heldCalls()[0]).toEqual({
-        args: ["review", "--scope", "pair", "--json"],
+        args: ["review", "--scope", "group", "--json"],
         cwd: h.home,
       });
       expect(written).toMatchObject({
@@ -1293,7 +1293,7 @@ process.stdout.write(JSON.stringify({ ...payload, fingerprint }) + "\\n");
       expect(h.heldCalls()[1]?.args).toEqual([
         "review",
         "--scope",
-        "pair",
+        "group",
         "--json",
         "--if-changed",
         "fp-1",
@@ -1347,7 +1347,7 @@ process.stdout.write(JSON.stringify({ ...payload, fingerprint }) + "\\n");
       expect(h.heldCalls()[1]?.args).toEqual([
         "review",
         "--scope",
-        "pair",
+        "group",
         "--json",
         "--if-changed",
         "fp-1",
