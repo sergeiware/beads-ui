@@ -1,7 +1,15 @@
 import { createHash } from "node:crypto";
 import { appendFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+
+/** A narrow list keeps the filter fields behind its Filters button. */
+async function openFilters(page: Page) {
+  const toggle = page.locator("button.bu-review-filters-toggle");
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+}
 
 test("an outcome opens only its labelled work in Review", async ({
   unopened,
@@ -62,6 +70,7 @@ test("an outcome opens only its labelled work in Review", async ({
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(page.getByRole("button", { name: /Other work/ })).toBeVisible();
   await page.screenshot({ path: info.outputPath("outcomes-cleared.png"), fullPage: true });
+  await openFilters(page);
   await page.getByLabel("Outcome label").selectOption("wake-on-every-host");
   await expect(page.getByRole("button", { name: /Wake delivery work/ })).toBeVisible();
   await page.screenshot({ path: info.outputPath("outcomes-filter-selected.png"), fullPage: true });
@@ -72,6 +81,7 @@ test("an outcome opens only its labelled work in Review", async ({
     .nth(1)
     .click();
   await expect(page.getByText("Unlabelled work is not included.")).toBeVisible();
+  await openFilters(page);
   await expect(page.getByLabel("Outcome label")).toBeVisible();
   await expect(page.getByLabel("Outcome label")).toHaveValue("outcome-2");
   await expect(page.getByText("Reading the review queue…")).toHaveCount(0);
