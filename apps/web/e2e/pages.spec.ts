@@ -154,6 +154,12 @@ test.describe("the pages of the board", () => {
         }
         const short = page.locator("tr[data-row-id]").filter({ hasText: "Second store task" });
         expect((await box(short.locator(".bu-id > *"))).height, "a short id").toBeLessThan(30);
+        const lines = await short.locator(".bu-repo > *").evaluate((path) => {
+          const range = document.createRange();
+          range.selectNodeContents(path);
+          return new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size;
+        });
+        if (size.width < 640) expect(lines, "lines of a long repository path").toBeLessThan(4);
         expect(await sideways(page.locator(".bu-backlog")), "the Backlog fits").toBeLessThanOrEqual(
           0,
         );
