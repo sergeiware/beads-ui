@@ -12,6 +12,7 @@ documentation.
 
 - A fresh Fleet outcomes answer that arrives late in a 15-minute slot is no longer called stale,
   and the board no longer moves when it arrives.
+- The Backlog on a phone shows a long repository path in readable lines instead of single letters.
 - The web Board no longer moves while it loads. It is drawn under the Fleet outcomes block once
   that block has answered, or after five seconds without an answer. Configuration notices moved
   from a line above the page into the top bar, and the outcomes block no longer shows its stale

@@ -584,6 +584,14 @@
     flex-basis: 100%;
   }
 
+  .bu-backlog .bu-repo {
+    flex: 1 1 14rem;
+  }
+
+  .bu-backlog .bu-cell-hold {
+    max-inline-size: 100%;
+  }
+
   .bu-backlog td .bu-owner-trigger {
     max-inline-size: 100%;
     white-space: normal;
