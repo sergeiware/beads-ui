@@ -52,7 +52,15 @@ import {
   useNotify,
   usePaletteChord,
 } from "@sergeiwallace/magist-web-ui";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import {
   SidebarInset,
@@ -693,13 +701,55 @@ function useOwnerChoices() {
 }
 
 /** What Roadmap, Analytics and Sessions say while several stores are open and none is chosen. */
-function PickStore({ needed }: { needed: boolean }) {
-  if (!needed) return null;
+function PickStore({
+  stores,
+  onPick,
+}: {
+  stores: readonly string[];
+  onPick: (store: string) => void;
+}) {
   return (
-    <p className="bu-dim app-pick-store" role="status">
-      This view reads one store: pick it in the store menu.
-    </p>
+    <div className="app-pick-store">
+      <p className="bu-dim" role="status">
+        This view reads one store.
+      </p>
+      <select
+        className="bu-select"
+        aria-label="Store to show"
+        value=""
+        onChange={(event) => onPick(event.target.value)}
+      >
+        <option value="" disabled>
+          Choose a store
+        </option>
+        {stores.map((store) => (
+          <option key={store} value={store}>
+            {store}
+          </option>
+        ))}
+      </select>
+    </div>
   );
+}
+
+/**
+ * A view that reads one store: the picker while several are open and none is chosen, which is a
+ * normal state, and nothing is read until the number of open stores is known.
+ */
+function SingleStore({
+  choices,
+  waiting,
+  onPick,
+  children,
+}: {
+  choices: readonly string[] | undefined;
+  waiting: boolean;
+  onPick: (store: string) => void;
+  children: ReactNode;
+}) {
+  if (choices !== undefined) return <PickStore stores={choices} onPick={onPick} />;
+  if (waiting) return <ReadState read={{ loading: true }} />;
+  return children;
 }
 
 function ReadState({ read }: { read: ViewRead<unknown> }) {
@@ -768,7 +818,22 @@ export function App() {
   const [detail, reloadDetail] = useIssue(
     route.view === "issue" ? { id: route.id, repository: route.store } : undefined,
   );
-  const viewStore = listStore ?? ((meta?.repositories ?? []).length > 1 ? null : undefined);
+  const board = useMemo(
+    () =>
+      boardView(state, {
+        columnWidth: NO_TRUNCATION,
+        rank,
+        ...(meta === undefined ? {} : { softWipLimit: meta.softWipLimit }),
+      }),
+    [state, rank, meta],
+  );
+  const openStores =
+    meta?.repositories ?? (reads.length > 1 ? reads.map((read) => read.repository) : undefined);
+  const storeChoices =
+    listStore === undefined && (openStores?.length ?? 0) > 1 ? openStores : undefined;
+  const storesUnknown =
+    listStore === undefined && openStores === undefined && board.errorLine === undefined;
+  const viewStore = storeChoices !== undefined || storesUnknown ? null : listStore;
   const storeKey = viewStore ?? "";
   const outcomes = useViewRead(route.view === "board", "outcomes", api.outcomes, 60_000);
   const [weeks, setWeeks] = useState(12);
@@ -824,15 +889,6 @@ export function App() {
     [listStore, refOf],
   );
 
-  const board = useMemo(
-    () =>
-      boardView(state, {
-        columnWidth: NO_TRUNCATION,
-        rank,
-        ...(meta === undefined ? {} : { softWipLimit: meta.softWipLimit }),
-      }),
-    [state, rank, meta],
-  );
   const backlog = useMemo(
     () =>
       backlogView(state.issues, {
@@ -1048,6 +1104,8 @@ export function App() {
   );
   const failedReads = reads.filter((read) => !read.ok);
 
+  const pickStore = (store: string) => navigate({ view: navView, store });
+
   const setQueueQuery = (query: string) =>
     navigate({ view: "queue", store: listStore, ...(query === "" ? {} : { query }) });
 
@@ -1186,8 +1244,11 @@ export function App() {
         ))}
         {(() => {
           const notices = [
-            ...(meta?.problems ?? []).map((problem) => `magist.toml: ${problem}`),
-            ...(meta?.health ?? []),
+            ...new Set([
+              ...(meta?.problems ?? []).map((problem) => `magist.toml: ${problem}`),
+              ...(meta?.health ?? []),
+              ...(route.view === "projects" ? (projects.data?.health ?? []) : []),
+            ]),
           ];
           if (notices.length === 0) return null;
           return (
@@ -1322,7 +1383,7 @@ export function App() {
             <ProjectsView data={projects.data} error={projects.error} links={projectLinks} />
           )}
           {route.view === "queue" && (
-            <>
+            <div className="app-page">
               <ReadState read={queue} />
               {(queue.data?.reads ?? []).map((read) =>
                 read.ok ? null : (
@@ -1348,66 +1409,69 @@ export function App() {
                   onOpen={(row) => navigate({ view: "issue", id: row.id, store: row.repository })}
                 />
               )}
-            </>
+            </div>
           )}
           {route.view === "roadmap" && (
-            <>
-              <PickStore needed={viewStore === null} />
-              <ReadState read={roadmap} />
-              {roadmap.data !== undefined && (
-                <Roadmap
-                  view={roadmap.data.view}
-                  issueHref={viewIssueHref}
-                  onOpen={(id) => navigate(viewIssueRoute(id))}
-                />
-              )}
-            </>
+            <div className="app-page">
+              <SingleStore choices={storeChoices} waiting={storesUnknown} onPick={pickStore}>
+                <ReadState read={roadmap} />
+                {roadmap.data !== undefined && (
+                  <Roadmap
+                    view={roadmap.data.view}
+                    issueHref={viewIssueHref}
+                    onOpen={(id) => navigate(viewIssueRoute(id))}
+                  />
+                )}
+              </SingleStore>
+            </div>
           )}
           {route.view === "analytics" && (
-            <>
-              <PickStore needed={viewStore === null} />
-              <ReadState read={analytics} />
-              {analytics.data !== undefined && (
-                <Analytics
-                  view={analytics.data.view}
-                  sprints={analytics.data.sprints}
-                  sprint={analytics.data.sprint}
-                  weeks={weeks}
-                  cost={analytics.data.cost}
-                  historyFailures={analytics.data.histories.failed}
-                  issueHref={viewIssueHref}
-                  onWeeks={setWeeks}
-                  onSprint={(name) => setSprint(name === "" ? undefined : name)}
-                />
-              )}
-            </>
+            <div className="app-page">
+              <SingleStore choices={storeChoices} waiting={storesUnknown} onPick={pickStore}>
+                <ReadState read={analytics} />
+                {analytics.data !== undefined && (
+                  <Analytics
+                    view={analytics.data.view}
+                    sprints={analytics.data.sprints}
+                    sprint={analytics.data.sprint}
+                    weeks={weeks}
+                    cost={analytics.data.cost}
+                    historyFailures={analytics.data.histories.failed}
+                    issueHref={viewIssueHref}
+                    onWeeks={setWeeks}
+                    onSprint={(name) => setSprint(name === "" ? undefined : name)}
+                  />
+                )}
+              </SingleStore>
+            </div>
           )}
           {route.view === "sessions" && (
-            <>
-              <PickStore needed={viewStore === null} />
-              <ReadState read={sessions} />
-              {sessions.data !== undefined && (
-                <Sessions
-                  view={sessions.data.view}
-                  queueError={
-                    sessions.data.queueError === undefined
-                      ? undefined
-                      : {
-                          source: sessions.data.queueError.source ?? "the work queue",
-                          message: sessions.data.queueError.message,
-                        }
-                  }
-                  issueHref={(row) => {
-                    const task = row.currentTask;
-                    if (task === undefined) return undefined;
-                    const here = task.repo === undefined || task.repo === sessions.data?.store;
-                    return here ? viewIssueHref(task.id) : undefined;
-                  }}
-                />
-              )}
+            <div className="app-page">
+              <SingleStore choices={storeChoices} waiting={storesUnknown} onPick={pickStore}>
+                <ReadState read={sessions} />
+                {sessions.data !== undefined && (
+                  <Sessions
+                    view={sessions.data.view}
+                    queueError={
+                      sessions.data.queueError === undefined
+                        ? undefined
+                        : {
+                            source: sessions.data.queueError.source ?? "the work queue",
+                            message: sessions.data.queueError.message,
+                          }
+                    }
+                    issueHref={(row) => {
+                      const task = row.currentTask;
+                      if (task === undefined) return undefined;
+                      const here = task.repo === undefined || task.repo === sessions.data?.store;
+                      return here ? viewIssueHref(task.id) : undefined;
+                    }}
+                  />
+                )}
+              </SingleStore>
               <ReadState read={hosted} />
               {hosted.data !== undefined && <HostedSessions view={hosted.data.view} />}
-            </>
+            </div>
           )}
           {route.view === "issue" && detail?.holders !== undefined && (
             <StoreChooser id={route.id} stores={detail.holders} />

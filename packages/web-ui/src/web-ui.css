@@ -479,6 +479,7 @@
 
 /* Backlog */
 .bu-backlog {
+  container: bu-backlog / inline-size;
   padding: 0.75rem;
   overflow-x: auto;
 }
@@ -515,6 +516,79 @@
 
 .bu-table a {
   color: var(--bu-text-default);
+}
+
+.bu-table .bu-repo {
+  white-space: normal;
+}
+
+/* As wide as its text up to a limit, past which a long id or path wraps without collapsing. */
+.bu-cell-hold {
+  display: inline-block;
+  inline-size: max-content;
+  max-inline-size: 12ch;
+  overflow-wrap: anywhere;
+}
+
+.bu-cell-title {
+  overflow-wrap: anywhere;
+}
+
+.bu-cell-title a {
+  display: inline-block;
+  min-inline-size: 9rem;
+}
+
+.bu-row-actions .bu-button {
+  padding-inline: 0.5rem;
+  white-space: nowrap;
+}
+
+/* Too narrow for the columns: each row stacks, its title first. */
+@container bu-backlog (width < 62rem) {
+  .bu-backlog thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .bu-backlog :is(table, tbody) {
+    display: block;
+  }
+
+  .bu-backlog tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.75rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--bu-border);
+  }
+
+  .bu-backlog td {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding: 0;
+    border: 0;
+  }
+
+  .bu-backlog td[data-label]::before {
+    content: attr(data-label);
+    color: var(--bu-text-dim);
+  }
+
+  .bu-backlog .bu-cell-title {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .bu-backlog td .bu-owner-trigger {
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 .bu-table tr[data-pending] {
@@ -727,6 +801,11 @@
 }
 
 /* Phase W1: the Sprint view, inline edits, the Queue view and the detail views. */
+.bu-sprint-picker,
+.bu-sprint-head {
+  padding-inline: 0.75rem;
+}
+
 .bu-sprint-picker {
   display: flex;
   flex-wrap: wrap;
@@ -785,6 +864,10 @@
   white-space: normal;
 }
 
+.bu-table .bu-owner-trigger {
+  max-inline-size: 9rem;
+}
+
 .bu-menu-note {
   margin: 0.25rem 0.5rem;
   font-size: 0.8rem;
@@ -811,6 +894,19 @@ tr[data-drop-edge="bottom"] {
   align-items: center;
 }
 
+.bu-queue-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.bu-queue-filter select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
 .bu-queue-rows {
   list-style: none;
   margin: 0;
@@ -820,12 +916,40 @@ tr[data-drop-edge="bottom"] {
 .bu-queue-row {
   padding: 0.4rem 0;
   border-bottom: 1px solid var(--bu-border);
+  overflow-wrap: anywhere;
 }
 
 .bu-blocker {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   margin: 0.2rem 0 0;
   color: var(--bu-warning);
   font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.bu-blocker[data-open] {
+  display: block;
+  white-space: pre-line;
+}
+
+.bu-block-record {
+  font-size: 0.8rem;
+  color: var(--bu-text-dim);
+}
+
+.bu-block-record summary {
+  min-height: var(--bu-target);
+  align-content: center;
+  cursor: pointer;
+}
+
+.bu-block-record pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .bu-markdown > :first-child {

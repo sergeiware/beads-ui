@@ -9,6 +9,7 @@ import {
 } from "@magist/core";
 import { useState } from "react";
 import { tokenVar } from "../tokens.ts";
+import { BlockReason } from "./BlockReason.tsx";
 
 /** One row of the Queue view, as the server's queue read returns it. */
 export interface QueueRowView {
@@ -174,18 +175,7 @@ export function QueueView(props: QueueViewProps) {
               {row.queueState === undefined ? "" : `, queue ${row.queueState}`}
               {row.assignee === undefined ? "" : `, ${row.assignee}`} ({row.repository})
             </span>
-            {row.blocked && (
-              <p className="bu-blocker">
-                Blocked by{" "}
-                {row.blockers.length > 0
-                  ? row.blockers
-                      .map((blocker) =>
-                        blocker.title === undefined ? blocker.id : `${blocker.id} ${blocker.title}`,
-                      )
-                      .join(", ")
-                  : (row.blockNote ?? "no recorded reason")}
-              </p>
-            )}
+            {row.blocked && <BlockReason row={row} />}
           </li>
         ))}
       </ol>

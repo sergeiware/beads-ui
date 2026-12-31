@@ -21,6 +21,12 @@ documentation.
 
 ### Fixed
 
+- Projects, Backlog, Queue, Roadmap, Analytics and Sessions fit a phone and a 1280 px window.
+  Projects shows stores as a grid without list bullets and shows the configuration notice once.
+  A narrow Backlog stacks each row with its title first. A block reason is clamped to two lines,
+  and a reason that is only a machine record reads "Blocked, no reason given", with the full text
+  one click away. With several stores open, Roadmap, Analytics and Sessions offer a store picker
+  in place of a server error. The phone Search button is 44 px with its icon centred.
 - The Review page on a phone: controls are 44 px high at a width of 600 px or less, also without a
   touch pointer. Tab reaches each option of a decision, and Enter chooses the one that has focus.
   The page no longer moves when the queue arrives.

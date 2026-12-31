@@ -36,6 +36,8 @@ const VIEW_LABELS: Readonly<Record<ProjectView["view"], string>> = {
 const LINK =
   "inline-flex min-h-6 items-center rounded-md border border-border px-2 text-sm underline-offset-2 hover:underline pointer-coarse:min-h-11";
 const WRAP = "min-w-0 [overflow-wrap:anywhere]";
+const CARD =
+  "box-border flex h-full min-w-0 flex-col gap-1 rounded-md border border-border bg-card px-2 py-1.5";
 
 const stamp = (iso: string) => clockStamp(Date.parse(iso), new Date().getTimezoneOffset());
 
@@ -138,7 +140,7 @@ export function ProjectsView({
   const review = data?.resources.find((entry) => entry.type === "view");
   const showAggregate = data !== undefined && matches(filter, data.aggregate.name);
   return (
-    <div className="flex min-w-0 flex-col gap-4 p-3">
+    <div className="app-projects flex min-w-0 flex-col gap-4 p-3">
       {error !== undefined && (
         <p className="bu-read-error" role="alert">
           <strong>{error.source}</strong> failed: {error.message}
@@ -165,22 +167,6 @@ export function ProjectsView({
                 </li>
               ))}
             </ul>
-            {data.health.length > 0 && (
-              <details className="app-notices">
-                <summary className="app-notices-summary">
-                  {data.health.length === 1
-                    ? "1 configuration notice"
-                    : `${data.health.length} configuration notices`}
-                </summary>
-                <div className="app-notices-body">
-                  {data.health.map((line) => (
-                    <p key={line} className={`app-problem ${WRAP}`}>
-                      {line}
-                    </p>
-                  ))}
-                </div>
-              </details>
-            )}
           </Section>
           <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor={filterId} className="text-sm font-medium">
@@ -195,18 +181,18 @@ export function ProjectsView({
             />
           </div>
           <Section title="Stores">
-            <ul className="flex min-w-0 flex-col gap-3">
+            <ul className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-2">
               {showAggregate && (
                 <li>
-                  <section aria-label={data.aggregate.name} className="flex flex-col gap-1">
+                  <section aria-label={data.aggregate.name} className={CARD}>
                     <h3 className="font-medium">{data.aggregate.name}</h3>
                     <Views views={data.aggregate.views} links={links} />
                   </section>
                 </li>
               )}
               {stores.map((store) => (
-                <li key={store.selector}>
-                  <section aria-label={store.selector} className="flex min-w-0 flex-col gap-1">
+                <li key={store.selector} className="min-w-0">
+                  <section aria-label={store.selector} className={CARD}>
                     <h3 className={`font-medium ${WRAP}`}>
                       {store.name}
                       {store.name === store.selector ? null : (
