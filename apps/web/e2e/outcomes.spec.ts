@@ -155,3 +155,35 @@ test("outcome evidence states remain clear", async ({ unopened, page }, info) =>
   await expect(page.getByText("Host target met", { exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath("outcomes-recovered.png"), fullPage: true });
 });
+
+test("a newer answer late in a slot is not called stale", async ({ unopened, page }) => {
+  const slotEnd = Date.parse("2027-01-04T12:15:00Z");
+  const first = new Date(slotEnd - 60_000);
+  const second = new Date(slotEnd - 50_000);
+  let checkedAt = first;
+  await page.clock.setFixedTime(first);
+  await page.route("**/api/outcomes", (route) =>
+    route.fulfill({
+      json: {
+        state: "ready",
+        outcomes: [],
+        signals: { state: "ready", reports: [] },
+        source_host: "example-host",
+        config_fingerprint: "0123456789abcdef".repeat(4),
+        checked_at: checkedAt.toISOString(),
+      },
+    }),
+  );
+  await page.goto(unopened.url);
+  const outcomes = page.getByRole("region", { name: "Fleet outcomes" });
+  const stale = outcomes.getByText("Outcome snapshot is stale or its clock is unverified.");
+  await expect(outcomes.getByText(first.toISOString())).toBeVisible();
+  await expect(stale).toHaveCount(0);
+
+  checkedAt = second;
+  await page.clock.setFixedTime(second);
+  await page.evaluate(() => window.dispatchEvent(new Event("magist:refresh")));
+
+  await expect(outcomes.getByText(second.toISOString())).toBeVisible();
+  await expect(stale).toHaveCount(0);
+});
