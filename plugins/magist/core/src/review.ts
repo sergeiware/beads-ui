@@ -16,7 +16,7 @@ export const REVIEW_TIMEOUT_MS = 20_000;
 
 /**
  * The held tool's own invocation from `[review] command`. The ai-harness install writes the whole
- * review call (`held_cli.py review --scope pair --json`), so a `review` argument and every argument
+ * review call (`held_cli.py review --scope group --json`), so a `review` argument and every argument
  * after it are dropped: what is left is the program every verb is run with.
  */
 export function heldBase(command: readonly string[]): string[] {
@@ -24,13 +24,13 @@ export function heldBase(command: readonly string[]): string[] {
   return at < 0 ? [...command] : command.slice(0, at);
 }
 
-/** The beat's read: every pair item, or only `unchanged` while `fingerprint` is still current. */
+/** The beat's read: every group item, or only `unchanged` while `fingerprint` is still current. */
 export function reviewArgv(command: readonly string[], fingerprint?: string): BdArgv {
   return [
     ...heldBase(command),
     "review",
     "--scope",
-    "pair",
+    "group",
     "--json",
     ...(fingerprint === undefined ? [] : ["--if-changed", fingerprint]),
   ];
@@ -217,7 +217,7 @@ export function parseReviewOutput(stdout: string): Result<ReviewOutput, string> 
     fingerprint,
     host: text(json.host) ?? "",
     pair: Array.isArray(json.pair) ? json.pair.filter((one) => typeof one === "string") : [],
-    scope: text(json.scope) ?? "pair",
+    scope: text(json.scope) ?? "group",
     readAt: text(json.read_at) ?? "",
     items,
   };
@@ -452,7 +452,7 @@ export function parseReviewSnapshot(raw: string): Result<ReviewSnapshot, string>
     pair: Array.isArray(json.pair)
       ? json.pair.filter((one): one is string => typeof one === "string")
       : [],
-    scope: text(json.scope) ?? "pair",
+    scope: text(json.scope) ?? "group",
     items: json.items.flatMap((row) => {
       const item = itemOf(row);
       return item === undefined ? [] : [item];

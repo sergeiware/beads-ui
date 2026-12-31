@@ -78,7 +78,7 @@ async function resetHeld() {
       fingerprint: "f1",
       host: "host-c",
       pair: ["host-c"],
-      scope: "pair",
+      scope: "group",
       read_at: "2026-11-09T12:00:00Z",
       stores: {
         [repoName(store.dir)]: { path: "/stores/held/docs/held", status: "ok", error: null },
@@ -458,7 +458,7 @@ describe("POST /api/dispatch/answer (T-W1.2)", () => {
         fingerprint: "f2",
         host: "host-c",
         pair: ["host-c"],
-        scope: "pair",
+        scope: "group",
         read_at: "2026-11-09T12:00:00Z",
         stores: {
           [repoName(store.dir)]: { path: "/stores/held/docs/held", status: "ok", error: null },
@@ -497,7 +497,7 @@ describe("POST /api/dispatch/answer (T-W1.2)", () => {
       });
       expect(answered.status).toBe(202);
       const calls = (await commandCalls()).filter(([verb]) => verb === "options");
-      expect(calls).toEqual([["options", "--scope", "pair", "--", itemPath("safe-path")]]);
+      expect(calls).toEqual([["options", "--scope", "group", "--", itemPath("safe-path")]]);
     } finally {
       await resetHeld();
     }
@@ -685,7 +685,7 @@ describe("GET /api/review for the owner's list", () => {
         fingerprint: "f2",
         host: "host-c",
         pair: ["host-c"],
-        scope: "pair",
+        scope: "group",
         read_at: "2026-11-09T12:00:00Z",
         stores: {
           [repoName(store.dir)]: { path: "/stores/held/docs/held", status: "ok", error: null },

@@ -183,7 +183,7 @@ it("should answer from the kept held output, and read it again behind the answer
         fingerprint: "first",
         host: "local",
         pair: ["local"],
-        scope: "pair",
+        scope: "group",
         read_at: readAt,
         stores: {},
         items: [row],

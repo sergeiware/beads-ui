@@ -65,7 +65,7 @@ async function heldFiles(dir: string, repo: string, task: string) {
       fingerprint: "f1",
       host: "host-c",
       pair: ["host-c"],
-      scope: "pair",
+      scope: "group",
       read_at: "2026-11-09T12:00:00Z",
       stores: { [repo]: { path: "/stores/held/docs/held", status: "ok", error: null } },
       items: [item("record", "How an answer is recorded")],

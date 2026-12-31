@@ -157,7 +157,7 @@ if (process.argv.includes("--live")) {
         fingerprint: "fixture",
         host: "local",
         pair: ["local"],
-        scope: "pair",
+        scope: "group",
         read_at: item.created_at,
         stores: {},
         items: [item],

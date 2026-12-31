@@ -34,7 +34,7 @@ import {
 const PYTHON = "/opt/fleet/.venv/bin/python";
 const HELD = "/opt/fleet/scripts/held_cli.py";
 const CONFIG = "/home/me/.config/magist/magist.toml";
-const REVIEW_CONFIG = `[review]\ncommand = ["${PYTHON}", "${HELD}", "review", "--scope", "pair", "--json"]\n`;
+const REVIEW_CONFIG = `[review]\ncommand = ["${PYTHON}", "${HELD}", "review", "--scope", "group", "--json"]\n`;
 const SNAPSHOT = `${STATE_DIR}/review-${REFRESHER_TOKEN}.json`;
 const HARNESS = "/home/me/projects/ai-harness";
 const FM = "ops-vm-firstmate-1";
@@ -138,7 +138,7 @@ const snapshotOf = (items: readonly unknown[]) =>
     fingerprint: "fp-1",
     host: "host-c",
     pair: ["host-a", "host-c"],
-    scope: "pair",
+    scope: "group",
     items,
     joins: [],
   });
