@@ -336,7 +336,7 @@ export function SearchButton({ onOpen }: { onOpen: (query: string) => void }) {
             variant="outline"
             size="sm"
             aria-keyshortcuts="Control+K Meta+K"
-            className="shrink-0 justify-start text-muted-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11 @3xl/bar:min-w-56"
+            className="shrink-0 justify-start text-muted-foreground @max-3xl/bar:size-11 @max-3xl/bar:justify-center @max-3xl/bar:p-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11 @3xl/bar:min-w-56"
             onClick={() => onOpen("")}
             onKeyDown={(event) => {
               if (event.key.length !== 1 || event.key === " ") return;

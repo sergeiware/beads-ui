@@ -43,6 +43,7 @@ export function FleetOutcomes({
   );
   const fresh = Number.isFinite(checkedAt) && now >= checkedAt && now < expiresAt;
   // Before the paint: a new snapshot read against the old clock would flash the stale line.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: late in a slot a newer answer has the same expiry, and the clock must still be read again.
   useLayoutEffect(() => {
     let timer: number | undefined;
     const refreshClock = () => {
@@ -61,7 +62,7 @@ export function FleetOutcomes({
       window.removeEventListener("focus", refreshClock);
       document.removeEventListener("visibilitychange", refreshClock);
     };
-  }, [expiresAt]);
+  }, [checkedAt, expiresAt]);
   return (
     <section className="fleet-outcomes" aria-labelledby="fleet-outcomes-heading">
       <header className="fleet-outcomes-header">

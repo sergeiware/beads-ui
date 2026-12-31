@@ -10,6 +10,37 @@ body {
   min-inline-size: 0;
 }
 
+.app-page {
+  padding: 0.75rem;
+}
+
+.app-page > :is(.bu-roadmap, .bu-analytics, .bu-sessions) {
+  padding: 0;
+}
+
+.app-pick-store {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: 0.75rem;
+}
+
+.app-pick-store select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.app-projects ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-projects :where(h2, h3, p) {
+  margin: 0;
+}
+
 .app-review {
   box-sizing: border-box;
   padding: 0.75rem;
