@@ -4,6 +4,10 @@ import type { JourneyInventoryRow } from "@sergeiwallace/frontend-test-harness";
 export const SPEC_TITLES: readonly (readonly [string, string])[] = [
   ["outcomes.spec.ts", "an outcome opens only its labelled work in Review"],
   ["outcomes.spec.ts", "outcome evidence states remain clear"],
+  ["backlog.spec.ts", "should open a long list with its first rows and add the rest on request"],
+  ["curation.spec.ts", "should keep the page off the window's edge and show its time as a clock"],
+  ["curation.spec.ts", "should list one kind of suggestion when that kind is chosen"],
+  ["launcher.spec.ts", "should not follow the app list to another address"],
   ["layout-shift.spec.ts", "should keep the page still when the outcomes answer is the late one"],
   ["layout-shift.spec.ts", "should keep the page still when the board answer is the late one"],
   ["layout-shift.spec.ts", "should draw the board when the outcomes never answer"],
