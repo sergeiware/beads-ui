@@ -8,6 +8,13 @@ documentation.
 
 ## [Unreleased]
 
+### Fixed
+
+- The web Board no longer moves while it loads. It is drawn under the Fleet outcomes block once
+  that block has answered, or after five seconds without an answer. Configuration notices moved
+  from a line above the page into the top bar, and the outcomes block no longer shows its stale
+  line for one frame when a fresh answer arrives.
+
 ### Changed
 
 - `beads_close` now requires a `reason` such as `done: verified the fix`. The web close API

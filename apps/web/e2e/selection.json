@@ -21,10 +21,13 @@
     { "match": "sprint|/views/|/views\\.ts$", "specs": ["views.spec.ts"] },
     { "match": "commandpalette|keymap|/commands\\.ts$", "specs": ["palette.spec.ts"] },
     { "match": "palette-pre", "specs": ["palette-preview.spec.ts"] },
-    { "match": "outcomes", "specs": ["outcomes.spec.ts"] },
+    { "match": "outcomes", "specs": ["outcomes.spec.ts", "layout-shift.spec.ts"] },
     { "match": "projects", "specs": ["projects.spec.ts"] },
     { "match": "launcher|portal", "specs": ["launcher.spec.ts"] },
-    { "match": "shell|/app\\.css$|theme", "specs": ["shell.spec.ts", "tabs.spec.ts"] },
+    {
+      "match": "shell|/app\\.css$|theme",
+      "specs": ["shell.spec.ts", "tabs.spec.ts", "layout-shift.spec.ts"]
+    },
     { "match": "allowlist|registry", "specs": ["stores.spec.ts"] },
     { "match": "mcp", "specs": ["mcp-app.spec.ts"] }
   ]
