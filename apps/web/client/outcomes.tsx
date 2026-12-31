@@ -1,8 +1,22 @@
 import "./outcomes.css";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import type { OutcomeReading, OutcomesSnapshot } from "../src/outcomes.ts";
 
 const SLOT_MILLISECONDS = 15 * 60_000;
+const BELOW_WAIT_MILLISECONDS = 5_000;
+
+/**
+ * Draws what sits under the outcomes block once the block has its final height, so its answer
+ * pushes nothing down. A read that never answers holds it back only for the wait.
+ */
+export function BelowOutcomes({ settled, children }: { settled: boolean; children: ReactNode }) {
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWaited(true), BELOW_WAIT_MILLISECONDS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return settled || waited ? children : null;
+}
 
 function isCurrentReading(reading: OutcomeReading, checkedAt: number, now: number): boolean {
   const observedAt = Date.parse(reading.at);
@@ -28,7 +42,8 @@ export function FleetOutcomes({
     (Math.floor(checkedAt / SLOT_MILLISECONDS) + 1) * SLOT_MILLISECONDS,
   );
   const fresh = Number.isFinite(checkedAt) && now >= checkedAt && now < expiresAt;
-  useEffect(() => {
+  // Before the paint: a new snapshot read against the old clock would flash the stale line.
+  useLayoutEffect(() => {
     let timer: number | undefined;
     const refreshClock = () => {
       const time = Date.now();

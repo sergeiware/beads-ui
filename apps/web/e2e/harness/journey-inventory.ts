@@ -4,6 +4,9 @@ import type { JourneyInventoryRow } from "@sergeiwallace/frontend-test-harness";
 export const SPEC_TITLES: readonly (readonly [string, string])[] = [
   ["outcomes.spec.ts", "an outcome opens only its labelled work in Review"],
   ["outcomes.spec.ts", "outcome evidence states remain clear"],
+  ["layout-shift.spec.ts", "should keep the page still when the outcomes answer is the late one"],
+  ["layout-shift.spec.ts", "should keep the page still when the board answer is the late one"],
+  ["layout-shift.spec.ts", "should draw the board when the outcomes never answer"],
   [
     "analytics.spec.ts",
     "should draw throughput, cycle time, cumulative flow, the sprint burndown and aging work",

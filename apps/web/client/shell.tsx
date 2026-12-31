@@ -5,6 +5,7 @@ import {
   CircleUser,
   Ellipsis,
   Inbox,
+  Info,
   LayoutGrid,
   ListOrdered,
   ListTodo,
@@ -431,5 +432,29 @@ export function StaleNotice({ text }: { text: string }) {
       <TriangleAlert aria-hidden="true" className="size-4 shrink-0 text-(--bu-warning)" />
       <span className="sr-only @5xl/bar:not-sr-only @5xl/bar:truncate">{text}</span>
     </span>
+  );
+}
+
+/**
+ * The host's configuration notices, in the bar so that their arrival moves nothing below it; the
+ * opened lines lie over the page.
+ */
+export function ConfigNotices({ lines }: { lines: readonly string[] }) {
+  if (lines.length === 0) return null;
+  const label = lines.length === 1 ? "configuration notice" : "configuration notices";
+  return (
+    <details className="app-notices app-bar-notices shrink-0">
+      <summary className="app-bar-notices-summary" title={`${lines.length} ${label}`}>
+        <Info aria-hidden="true" className="size-4 shrink-0 text-(--bu-warning)" />
+        {lines.length} <span className="sr-only @5xl/bar:not-sr-only">{label}</span>
+      </summary>
+      <div className="app-bar-notices-body">
+        {lines.map((line) => (
+          <p key={line} className="app-problem">
+            {line}
+          </p>
+        ))}
+      </div>
+    </details>
   );
 }
