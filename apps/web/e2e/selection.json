@@ -23,6 +23,10 @@
     { "match": "palette-pre", "specs": ["palette-preview.spec.ts"] },
     { "match": "outcomes", "specs": ["outcomes.spec.ts", "layout-shift.spec.ts"] },
     { "match": "projects", "specs": ["projects.spec.ts"] },
+    {
+      "match": "backlog|queue|projects|shell|/app\\.css$|web-ui\\.css$|/App\\.tsx$",
+      "specs": ["pages.spec.ts"]
+    },
     { "match": "launcher|portal", "specs": ["launcher.spec.ts"] },
     {
       "match": "shell|/app\\.css$|theme",

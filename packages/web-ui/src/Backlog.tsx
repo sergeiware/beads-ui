@@ -89,11 +89,15 @@ function Row({ row, props }: { row: BacklogRow; props: BacklogProps }) {
       data-pending={busy || undefined}
       data-drop-edge={edge ?? undefined}
     >
-      <td className="bu-id">{row.displayId}</td>
+      <td className="bu-id">
+        <span className="bu-cell-hold">{row.displayId}</span>
+      </td>
       {props.repositoryOf !== undefined && (
-        <td className="bu-repo">{props.repositoryOf(row.id)}</td>
+        <td className="bu-repo">
+          <span className="bu-cell-hold">{props.repositoryOf(row.id)}</span>
+        </td>
       )}
-      <td>
+      <td className="bu-cell-title">
         <a
           href={props.issueHref(row.id)}
           draggable={false}
@@ -109,7 +113,7 @@ function Row({ row, props }: { row: BacklogRow; props: BacklogProps }) {
         </a>
       </td>
       <td>{row.type}</td>
-      <td>
+      <td data-label="Status">
         <select
           className="bu-select"
           aria-label={`Status of ${row.displayId}`}
@@ -124,7 +128,7 @@ function Row({ row, props }: { row: BacklogRow; props: BacklogProps }) {
           ))}
         </select>
       </td>
-      <td>
+      <td data-label="Priority">
         <select
           className="bu-select"
           aria-label={`Priority of ${row.displayId}`}
@@ -140,42 +144,46 @@ function Row({ row, props }: { row: BacklogRow; props: BacklogProps }) {
           ))}
         </select>
       </td>
-      <td>{props.renderOwner === undefined ? row.assignee : props.renderOwner(row.id)}</td>
-      <td>{row.created}</td>
+      <td data-label="Assignee">
+        {props.renderOwner === undefined ? row.assignee : props.renderOwner(row.id)}
+      </td>
+      <td data-label="Created">{row.created}</td>
       {(ranked || props.onSprint !== undefined) && (
-        <td className="bu-row-actions">
-          {props.onStep !== undefined && (
-            <>
-              <button
-                type="button"
-                className="bu-button bu-step"
-                aria-label={`Move ${row.displayId} up one place`}
+        <td>
+          <div className="bu-row-actions">
+            {props.onStep !== undefined && (
+              <>
+                <button
+                  type="button"
+                  className="bu-button bu-step"
+                  aria-label={`Move ${row.displayId} up one place`}
+                  disabled={busy}
+                  onClick={() => props.onStep?.(row.id, -1)}
+                >
+                  Up
+                </button>
+                <button
+                  type="button"
+                  className="bu-button bu-step"
+                  aria-label={`Move ${row.displayId} down one place`}
+                  disabled={busy}
+                  onClick={() => props.onStep?.(row.id, 1)}
+                >
+                  Down
+                </button>
+              </>
+            )}
+            {props.onSprint !== undefined && (
+              <MoveToMenu
+                cardLabel={row.displayId}
+                targets={[]}
+                onMove={() => undefined}
+                sprintTargets={props.sprintTargets?.(row.id) ?? []}
+                onSprint={(to) => props.onSprint?.(row.id, to)}
                 disabled={busy}
-                onClick={() => props.onStep?.(row.id, -1)}
-              >
-                Up
-              </button>
-              <button
-                type="button"
-                className="bu-button bu-step"
-                aria-label={`Move ${row.displayId} down one place`}
-                disabled={busy}
-                onClick={() => props.onStep?.(row.id, 1)}
-              >
-                Down
-              </button>
-            </>
-          )}
-          {props.onSprint !== undefined && (
-            <MoveToMenu
-              cardLabel={row.displayId}
-              targets={[]}
-              onMove={() => undefined}
-              sprintTargets={props.sprintTargets?.(row.id) ?? []}
-              onSprint={(to) => props.onSprint?.(row.id, to)}
-              disabled={busy}
-            />
-          )}
+              />
+            )}
+          </div>
         </td>
       )}
     </tr>

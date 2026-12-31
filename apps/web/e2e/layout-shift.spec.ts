@@ -4,8 +4,8 @@ import { type App, expect, test } from "./fixtures.ts";
 const LATE_MS = 1_200;
 const NOTICE = "1 row from a repository not on this host's allowlist is hidden";
 
-const reading = () => ({
-  at: new Date().toISOString(),
+const reading = (at: string) => ({
+  at,
   value: "Offline wake test: pass",
   met: null,
   config_verified: true,
@@ -13,11 +13,12 @@ const reading = () => ({
   current: true,
 });
 
-const outcomesAnswer = () => ({
+/** One time for the whole answer: a reading dated after its check counts as another slot's. */
+const outcomesAnswer = (at = new Date().toISOString()) => ({
   state: "ready",
   source_host: "host-a",
   config_fingerprint: "a".repeat(64),
-  checked_at: new Date().toISOString(),
+  checked_at: at,
   signals: { state: "ready", reports: [] },
   outcomes: [1, 2, 3, 4, 5].map((rank) => ({
     id: `outcome-${rank}`,
@@ -27,8 +28,8 @@ const outcomesAnswer = () => ({
     due_date: "2027-01-15",
     measure_command: "wake",
     last_reading: "Offline wake test: pass",
-    latest_reading: reading(),
-    history: [reading()],
+    latest_reading: reading(at),
+    history: [reading(at)],
   })),
 });
 
