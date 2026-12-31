@@ -113,6 +113,53 @@ body {
   padding: 0.25rem 0;
 }
 
+.app-bar-notices {
+  padding: 0;
+  font-size: 0.75rem;
+  color: var(--bu-text-muted);
+}
+
+.app-bar-notices-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-block-size: var(--bar-control);
+  min-inline-size: var(--bar-control);
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.app-bar-notices-summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  .app-bar-notices-summary {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}
+
+.app-bar-notices-body {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  max-block-size: 60dvh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 0.25rem 0.75rem;
+  border-block-end: 1px solid var(--bu-border);
+  background: var(--bu-surface-card);
+  font-size: 0.8rem;
+}
+
+.app-bar-notices-body > .app-problem {
+  padding: 0.25rem 0;
+}
+
 .app-review-loading {
   display: grid;
   gap: 0.25rem;

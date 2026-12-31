@@ -83,13 +83,14 @@ import {
 } from "./api.ts";
 import { base } from "./base.ts";
 import { AppLauncher, ThemeButton, useLauncherApps, useThemeChoice } from "./launcher.tsx";
-import { FleetOutcomes } from "./outcomes.tsx";
+import { BelowOutcomes, FleetOutcomes } from "./outcomes.tsx";
 import { ProjectsView } from "./projects.tsx";
 import { ReviewPage, shortcutCommand, TaskComposer, TaskHandoff, useKeymap } from "./review.tsx";
 import {
   AccountMenu,
   AppSidebar,
   type BarAction,
+  ConfigNotices,
   DESTINATION_HEADING,
   focusDestination,
   OverflowActions,
@@ -1217,6 +1218,15 @@ export function App() {
           <SidebarTrigger className="shrink-0 pointer-coarse:size-11" />
           <SearchButton onOpen={openPalette} />
           {staleText !== undefined && <StaleNotice text={staleText} />}
+          <ConfigNotices
+            lines={[
+              ...new Set([
+                ...(meta?.problems ?? []).map((problem) => `magist.toml: ${problem}`),
+                ...(meta?.health ?? []),
+                ...(route.view === "projects" ? (projects.data?.health ?? []) : []),
+              ]),
+            ]}
+          />
           <OverflowActions actions={barActions} />
           <ThemeButton theme={themeChoice.theme} onToggle={themeChoice.toggle} />
           <AccountMenu
@@ -1242,32 +1252,6 @@ export function App() {
             {read.repository}: {read.error.source ?? "the read"} failed: {read.error.message}
           </p>
         ))}
-        {(() => {
-          const notices = [
-            ...new Set([
-              ...(meta?.problems ?? []).map((problem) => `magist.toml: ${problem}`),
-              ...(meta?.health ?? []),
-              ...(route.view === "projects" ? (projects.data?.health ?? []) : []),
-            ]),
-          ];
-          if (notices.length === 0) return null;
-          return (
-            <details className="app-notices">
-              <summary className="app-notices-summary">
-                {notices.length === 1
-                  ? "1 configuration notice"
-                  : `${notices.length} configuration notices`}
-              </summary>
-              <div className="app-notices-body">
-                {notices.map((line) => (
-                  <p key={line} className="app-problem">
-                    {line}
-                  </p>
-                ))}
-              </div>
-            </details>
-          );
-        })()}
         <main
           className="app-main"
           aria-labelledby={destination === undefined ? undefined : DESTINATION_HEADING}
@@ -1283,21 +1267,23 @@ export function App() {
                 snapshot={outcomes.error === undefined ? outcomes.data : { state: "unavailable" }}
                 reviewHref={hrefOf({ view: "review" })}
               />
-              <Board
-                view={board}
-                rank={rank}
-                selectedId={selectedId}
-                onSelect={setSelectedId}
-                issueHref={issueHref}
-                onOpen={openIssue}
-                onMove={move}
-                onReorder={(id, index) => reorder(id, index)}
-                sprintTargets={sprintTargets}
-                onSprint={moveToSprint}
-                renderPriority={renderPriority}
-                renderOwner={renderOwner}
-                {...(repositoryOf === undefined ? {} : { repositoryOf })}
-              />
+              <BelowOutcomes settled={outcomes.data !== undefined || outcomes.error !== undefined}>
+                <Board
+                  view={board}
+                  rank={rank}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                  issueHref={issueHref}
+                  onOpen={openIssue}
+                  onMove={move}
+                  onReorder={(id, index) => reorder(id, index)}
+                  sprintTargets={sprintTargets}
+                  onSprint={moveToSprint}
+                  renderPriority={renderPriority}
+                  renderOwner={renderOwner}
+                  {...(repositoryOf === undefined ? {} : { repositoryOf })}
+                />
+              </BelowOutcomes>
             </>
           )}
           {route.view === "backlog" && (
