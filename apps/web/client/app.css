@@ -67,6 +67,13 @@ body {
   user-select: none;
 }
 
+@media (pointer: coarse), (max-width: 640px) {
+  .app-notices-summary {
+    min-height: 44px;
+    line-height: 44px;
+  }
+}
+
 .app-notices-body {
   padding-top: 0.25rem;
 }

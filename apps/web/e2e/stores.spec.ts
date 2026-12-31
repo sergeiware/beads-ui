@@ -62,6 +62,11 @@ test("should show every open store's cards naming their repository, and narrow t
   await expect(page.locator("li.bu-card", { hasText: "Gamma card" })).toHaveCount(0);
   const notices = page.locator("details.app-notices");
   await expect(notices.locator("summary")).toBeVisible();
+  const desktop = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const phoneBox = await notices.locator("summary").boundingBox();
+  expect(phoneBox?.height).toBeGreaterThanOrEqual(44);
+  if (desktop !== null) await page.setViewportSize(desktop);
   await expect(page.getByText("from repositories not on this host's allowlist")).toBeHidden();
   await notices.locator("summary").click();
   await expect(page.getByText("from repositories not on this host's allowlist")).toBeVisible();
