@@ -69,7 +69,7 @@ import {
   sidebarCookiePinned,
 } from "@/components/ui/sidebar";
 import { pageFeed } from "../src/live/shared-feed.ts";
-import { HELD_PATH, ISSUE_PATH, VIEWS } from "../src/page-routes.ts";
+import { DIGEST_DOCUMENT_PATH, HELD_PATH, ISSUE_PATH, VIEWS } from "../src/page-routes.ts";
 import {
   ApiFailure,
   api,
@@ -1212,7 +1212,7 @@ export function App() {
           onChange: (store) => navigate({ view: navView, store }),
         }}
       />
-      <SidebarInset className="app min-w-0">
+      <SidebarInset className={route.view === "digest" ? "app min-w-0 h-svh" : "app min-w-0"}>
         <header className="app-bar @container/bar sticky top-0 z-20 flex h-12 shrink-0 flex-nowrap items-center gap-2 border-b border-border bg-secondary px-2 [--bar-control:2rem] pointer-coarse:h-14 pointer-coarse:[--bar-control:2.75rem]">
           <AppLauncher apps={launcherApps} />
           <SidebarTrigger className="shrink-0 pointer-coarse:size-11" />
@@ -1237,23 +1237,24 @@ export function App() {
             shortcut={shortcutCommand(keymap)}
           />
         </header>
-        {board.errorLine !== undefined && (
+        {route.view !== "digest" && board.errorLine !== undefined && (
           <p className="app-error" role="alert">
             {board.errorLine}
           </p>
         )}
-        {failedReads.map((read) => (
-          <p
-            key={read.repository}
-            className="app-error"
-            role="alert"
-            data-failed-store={read.repository}
-          >
-            {read.repository}: {read.error.source ?? "the read"} failed: {read.error.message}
-          </p>
-        ))}
+        {route.view !== "digest" &&
+          failedReads.map((read) => (
+            <p
+              key={read.repository}
+              className="app-error"
+              role="alert"
+              data-failed-store={read.repository}
+            >
+              {read.repository}: {read.error.source ?? "the read"} failed: {read.error.message}
+            </p>
+          ))}
         <main
-          className="app-main"
+          className={route.view === "digest" ? "app-main flex min-h-0 flex-1" : "app-main"}
           aria-labelledby={destination === undefined ? undefined : DESTINATION_HEADING}
         >
           {destination !== undefined && (
@@ -1367,6 +1368,24 @@ export function App() {
           )}
           {route.view === "projects" && (
             <ProjectsView data={projects.data} error={projects.error} links={projectLinks} />
+          )}
+          {route.view === "digest" && (
+            <iframe
+              className="min-h-0 w-full border-0"
+              title="Morning digest"
+              src={`${base}${DIGEST_DOCUMENT_PATH}?theme=${themeChoice.theme}`}
+              sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+              style={{ colorScheme: themeChoice.theme }}
+              onLoad={(event) => {
+                const links = event.currentTarget.contentDocument?.querySelectorAll(
+                  'a[href]:not([href^="#"])',
+                );
+                for (const link of links ?? []) {
+                  link.setAttribute("target", "_blank");
+                  link.setAttribute("rel", "noopener noreferrer");
+                }
+              }}
+            />
           )}
           {route.view === "queue" && (
             <div className="app-page">

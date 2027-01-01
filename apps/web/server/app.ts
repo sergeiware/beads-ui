@@ -3,10 +3,16 @@ import type { IncomingMessage, RequestListener, ServerResponse } from "node:http
 import { promisify } from "node:util";
 import { constants, gzip } from "node:zlib";
 import { DispatchStoreError } from "@magist/core";
-import { enforceSecurityHeaders, memberHandler } from "@tailnet-app-kit/core/member";
+import {
+  enforceSecurityHeaders,
+  memberHandler,
+  securityHeaders,
+} from "@tailnet-app-kit/core/member";
+import { DIGEST_DOCUMENT_PATH } from "../src/page-routes.ts";
 import { StoreClosed } from "./allowlist.ts";
 import { type AuthLayer, type Caller, routeClass } from "./auth.ts";
 import { declarationPath } from "./declaration.ts";
+import { sendDigest } from "./digest.ts";
 import { EVENTS_PATH, HEARTBEAT_MS, openEvents } from "./events.ts";
 import { BUILD_HEADER, HEALTH_PATH, healthy, mountedPath } from "./portal.ts";
 import { type ApiContext, failure, isObject, matchRoute, ROUTES, type Route } from "./routes.ts";
@@ -248,6 +254,12 @@ export function createApp(options: AppOptions): App {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
     const caller = await options.auth.admit(request, response, url);
     if (caller === undefined) return;
+    if (url.pathname === `/${DIGEST_DOCUMENT_PATH}` && request.method === "GET") {
+      const config = await options.context.config();
+      const now = Date.parse(options.context.now());
+      await sendDigest(response, config.digestHtmlPath, now, url.searchParams.get("theme"));
+      return;
+    }
     if (url.pathname === "/openapi.json" && request.method === "GET") {
       const paths = Object.fromEntries(
         (options.routes ?? ROUTES)
@@ -323,6 +335,13 @@ export function createApp(options: AppOptions): App {
     request.url = `${url.pathname}${url.search}`;
     if (options.candidate && (request.method !== "GET" || url.pathname !== HEALTH_PATH)) {
       enforceSecurityHeaders(response).writeHead(404).end();
+      return;
+    }
+    if (url.pathname === `/${DIGEST_DOCUMENT_PATH}` && request.method === "GET") {
+      for (const [header, value] of Object.entries(securityHeaders("html"))) {
+        response.setHeader(header, value);
+      }
+      await serve(request, response);
       return;
     }
     if (

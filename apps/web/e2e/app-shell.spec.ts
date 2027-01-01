@@ -441,6 +441,7 @@ const DESTINATIONS = [
   "Review",
   "Queue",
   "Sessions",
+  "Digest",
   "Board",
 ] as const;
 
@@ -697,7 +698,7 @@ test.describe("navigation and search", () => {
         ).toHaveText(["Board", "Backlog", "Sprints", "Roadmap", "Analytics"]);
         await expect(
           nav.getByRole("group", { name: "Work coordination" }).getByRole("link"),
-        ).toHaveText(["Review", "Queue", "Sessions"]);
+        ).toHaveText(["Review", "Queue", "Sessions", "Digest"]);
         await expect(viewLink(page, "Board")).toHaveAttribute("aria-current", "page");
         await expect(
           page.getByRole("banner").getByRole("combobox", { name: "Store" }),

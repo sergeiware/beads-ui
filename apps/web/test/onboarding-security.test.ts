@@ -1,12 +1,13 @@
 import { randomBytes } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, utimes, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { Duplex } from "node:stream";
 import { securityHeaders } from "@tailnet-app-kit/core/member";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { type App, createApp } from "../server/app.ts";
 import { AuthLayer, loadAuth, replaceCredential, sha256Hex } from "../server/auth.ts";
+import { readWebConfig } from "../server/config.ts";
 import { type ApiContext, ROUTES } from "../server/routes.ts";
 import { VIEWS } from "../src/page-routes.ts";
 import { type HostEnv, hostConfig, hostEnv } from "./auth-env.ts";
@@ -33,7 +34,10 @@ const CHANGED_PRIORITY = 1;
 const NO_CONTENT = 204;
 let priority = INITIAL_PRIORITY;
 let reportedGoals = 0;
+const now = Date.parse("2026-01-03T00:00:00Z");
 const context = {
+  config: () => readWebConfig(env.configHome, env.configEnv),
+  now: () => new Date(now).toISOString(),
   allowlist: async () => ({ ok: true }),
   stores: {
     read: async () => ({ open: [{}] }),
@@ -103,6 +107,7 @@ const send = async (
   const [head = "", content = ""] = text.split("\r\n\r\n");
   return {
     status: Number(head.split(" ")[1]),
+    text: content,
     headers: Object.fromEntries(
       head
         .split("\r\n")
@@ -130,7 +135,7 @@ beforeAll(async () => {
   await mkdir(clientDir);
   await writeFile(
     join(clientDir, "index.html"),
-    '<!doctype html><title>Tasks</title><script src="/beads/app.js"></script>',
+    '<!doctype html><head><title>Tasks</title><script src="/beads/app.js"></script></head>',
   );
   await writeFile(join(clientDir, "app.js"), "document.title = 'Tasks';");
   app = createApp({
@@ -391,6 +396,90 @@ it.each([...VIEWS.map((view) => `/${view.path}`), "/issues/example", "/held"])(
     expect((await send(path, { headers: { host: GATEWAY_HOST } })).status).toBe(OK);
   },
 );
+
+describe("the mounted Digest view", () => {
+  const endpoint = "/beads/api/digest";
+  const html = "<!doctype html><head><title>Sample</title></head><body>Sample document</body>";
+  const freshnessLimit = now - 36 * 60 * 60 * 1000;
+  const configure = (path?: string) =>
+    env.write(
+      hostConfig({
+        ...(path === undefined ? {} : { extra: `[digest]\nhtml_path = ${JSON.stringify(path)}` }),
+      }),
+    );
+
+  it("should serve the shell under the configured base path", async () => {
+    const reply = await send("/beads/digest");
+    expect(reply.status).toBe(OK);
+    expect(reply.text).toContain('<base href="/beads/"');
+  });
+
+  it("should explain when the file path is unset", async () => {
+    await configure();
+    await writeFile(
+      join(env.configHome, "magist.toml"),
+      `[digest]\nhtml_path = ${JSON.stringify(join(env.configHome, "client", "index.html"))}`,
+    );
+    const reply = await send(endpoint);
+    expect(reply.status).toBe(OK);
+    expect(reply.text).toContain("Digest file path is not configured.");
+  });
+
+  it.each([
+    ["missing.html", "Digest file is missing."],
+    ["client", "Digest file could not be read."],
+  ])("should report the state of an unavailable path %s", async (path, message) => {
+    await configure(join(env.configHome, path));
+    const reply = await send(endpoint);
+    expect(reply.status).toBe(OK);
+    expect(reply.text).toContain(message);
+    expect(reply.text).not.toContain(env.configHome);
+  });
+
+  it.each([false, true])("should show the configured file when stale is %s", async (stale) => {
+    const path = join(env.configHome, "latest.html");
+    const mtime = new Date(freshnessLimit - (stale ? 1000 : 0));
+    await configure(path);
+    await writeFile(path, html);
+    await utimes(path, mtime, mtime);
+    const reply = await send(endpoint);
+    expect(reply.status).toBe(OK);
+    expect(reply.headers["content-type"]).toBe("text/html; charset=utf-8");
+    expect(reply.headers["cache-control"]).toBe("no-store");
+    expect(reply.headers["content-security-policy"]).toContain("style-src 'unsafe-inline'");
+    expect(reply.headers["content-security-policy"]).toContain("default-src 'none'");
+    expect(reply.headers["content-security-policy"]).toContain("sandbox");
+    expect(reply.headers["content-security-policy"]).not.toContain("allow-scripts");
+    if (stale) {
+      expect(reply.text).toContain("Sample document");
+      expect(reply.text).toContain("Stale digest");
+      expect(reply.text).toContain("2026-01-01 11:59 UTC");
+    } else {
+      expect(reply.text).toBe(html);
+    }
+  });
+
+  it("should enforce the gateway credential for the page and document when configured", async () => {
+    const keyFile = join(env.configHome, "gateway-key");
+    const path = join(env.configHome, "latest.html");
+    await writeFile(keyFile, "fixture");
+    await configure(path);
+    await writeFile(path, html);
+    vi.stubEnv("AIH_GATEWAY_KEY_FILE", keyFile);
+    try {
+      for (const url of ["/beads/digest", endpoint, "/api/digest"]) {
+        const refused = await send(url);
+        expect(refused.status).toBe(FORBIDDEN);
+        expect(refused.text).not.toContain("Sample document");
+      }
+      const admitted = await send(endpoint, { headers: { "x-aih-gateway": "fixture" } });
+      expect(admitted.status).toBe(OK);
+      expect(admitted.text).toContain("Sample document");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});
 
 it.each([
   ["/", OK],

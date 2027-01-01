@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { isAbsolute } from "node:path";
 import {
   configCandidates,
   type MagistConfig,
@@ -44,6 +45,7 @@ export interface WebConfig extends MagistConfig {
   handoffReceivers?: string[];
   /** `[review] command`, from the user's file alone: the held store's tool, for held items' detail. */
   reviewCommand?: string[];
+  digestHtmlPath?: string;
   /**
    * `[web] bd_queue_wait_seconds`: how long a bd call may wait for its store's earlier calls before
    * it answers a failure naming the wait (bd-queue.ts); DEFAULT_QUEUE_WAIT_SECONDS when unset.
@@ -173,6 +175,13 @@ export async function readWebConfig(repoRoot: string, env: ConfigEnv): Promise<W
     config.serviceProbeIntervalSeconds = probeInterval.seconds;
   }
   const userText = user.kind === "file" ? user.text : undefined;
+  const parsedUser = userText === undefined ? undefined : parseToml(userText);
+  const digest = parsedUser?.ok ? parsedUser.value.digest : undefined;
+  if (typeof digest === "object" && digest !== null && !Array.isArray(digest)) {
+    const path = (digest as Record<string, unknown>).html_path;
+    if (typeof path === "string" && isAbsolute(path)) config.digestHtmlPath = path;
+    else if (path !== undefined) config.problems.push("digest.html_path must be an absolute path");
+  }
   const handoff = resolveHandoff(userText);
   config.problems.push(...handoff.problems);
   if (handoff.receivers !== undefined) config.handoffReceivers = handoff.receivers;
