@@ -31,15 +31,18 @@ const sample = `<!doctype html>
 </body>
 </html>`;
 
-async function toggleTheme(page: Page, theme: "light" | "dark") {
-  const button = page.getByRole("button", { name: `Switch to ${theme} theme` });
-  if (await button.isVisible()) await button.click();
-  else {
-    await page.getByRole("button", { name: "Account" }).click();
-    await page
-      .getByRole("menuitem", { name: `${theme === "dark" ? "Dark" : "Light"} theme` })
-      .click();
+async function useTheme(page: Page, theme: "light" | "dark", isMobile: boolean) {
+  const name = `${theme === "dark" ? "Dark" : "Light"} theme`;
+  if (!isMobile) {
+    const button = page.getByRole("button", { name: `Switch to ${theme} theme` });
+    if (await button.isVisible()) await button.click();
+    return;
   }
+  await page.getByRole("button", { name: "Account" }).click();
+  await expect(page.getByRole("menu", { name: "Account" })).toBeVisible();
+  const item = page.getByRole("menuitem", { name });
+  if (await item.isVisible()) await item.click();
+  else await page.keyboard.press("Escape");
 }
 
 test("should read the Digest in both themes, scroll by keyboard and open links in a new tab", async ({
@@ -69,7 +72,6 @@ test("should read the Digest in both themes, scroll by keyboard and open links i
     );
     const entry = new URL("beads/", app.url);
     await page.setViewportSize({ width, height: 850 });
-    await page.emulateMedia({ colorScheme: "light" });
     await page.context().setExtraHTTPHeaders({ "x-aih-gateway": "fixture" });
     await page.goto(entry.href);
     await showViews(page);
@@ -100,6 +102,7 @@ test("should read the Digest in both themes, scroll by keyboard and open links i
     await page.reload();
     await expect(frame.getByRole("heading", { name: "Sample document" })).toBeVisible();
     const body = frame.locator("body");
+    await useTheme(page, "light", isMobile);
     await expect(body).toHaveCSS("background-color", "rgb(255, 255, 255)");
     expect(await body.evaluate(() => document.title)).toBe("Sample");
     expect(await body.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -110,10 +113,10 @@ test("should read the Digest in both themes, scroll by keyboard and open links i
     );
     await capture("light");
 
-    await toggleTheme(page, "dark");
+    await useTheme(page, "dark", isMobile);
     await expect(body).toHaveCSS("background-color", "rgb(20, 20, 20)");
     await capture("dark");
-    await toggleTheme(page, "light");
+    await useTheme(page, "light", isMobile);
     await expect(body).toHaveCSS("background-color", "rgb(255, 255, 255)");
 
     const link = frame.getByRole("link", { name: "Open Projects" });

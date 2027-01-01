@@ -256,7 +256,8 @@ export function createApp(options: AppOptions): App {
     if (caller === undefined) return;
     if (url.pathname === `/${DIGEST_DOCUMENT_PATH}` && request.method === "GET") {
       const config = await options.context.config();
-      await sendDigest(response, config.digestHtmlPath, Date.parse(options.context.now()));
+      const now = Date.parse(options.context.now());
+      await sendDigest(response, config.digestHtmlPath, now, url.searchParams.get("theme"));
       return;
     }
     if (url.pathname === "/openapi.json" && request.method === "GET") {

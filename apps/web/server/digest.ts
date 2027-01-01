@@ -32,12 +32,24 @@ async function documentHtml(path: string | undefined, now: number): Promise<stri
   }
 }
 
+function themed(html: string, theme: string | null): string {
+  if (theme !== "light" && theme !== "dark") return html;
+  const rules = html.replace(
+    /\(\s*prefers-color-scheme\s*:\s*(light|dark)\s*\)/gi,
+    (_, wanted: string) =>
+      wanted.toLowerCase() === theme ? "(min-width: 0px)" : "(max-width: 0px)",
+  );
+  const scheme = `<style>:root, body { color-scheme: ${theme} !important }</style>`;
+  return rules.replace(/<\/head>|<body\b|$/i, (found) => scheme + found);
+}
+
 export async function sendDigest(
   response: ServerResponse,
   path: string | undefined,
   now: number,
+  theme: string | null,
 ): Promise<void> {
-  const html = await documentHtml(path, now);
+  const html = themed(await documentHtml(path, now), theme);
   response.writeHead(200, {
     "content-type": "text/html; charset=utf-8",
     "content-length": Buffer.byteLength(html),

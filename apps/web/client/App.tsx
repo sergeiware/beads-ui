@@ -1373,7 +1373,7 @@ export function App() {
             <iframe
               className="min-h-0 w-full border-0"
               title="Morning digest"
-              src={`${base}${DIGEST_DOCUMENT_PATH}`}
+              src={`${base}${DIGEST_DOCUMENT_PATH}?theme=${themeChoice.theme}`}
               sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
               style={{ colorScheme: themeChoice.theme }}
               onLoad={(event) => {
