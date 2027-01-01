@@ -50,7 +50,8 @@ export async function sendDigest(
   now: number,
   theme: string | null,
 ): Promise<void> {
-  const html = themed(await documentHtml(path, now), theme);
+  const document = themed(await documentHtml(path, now), theme);
+  const html = document.replace(/<\/body\s*>/gi, "");
   response.writeHead(200, {
     "content-type": "text/html; charset=utf-8",
     "content-length": Buffer.byteLength(html),

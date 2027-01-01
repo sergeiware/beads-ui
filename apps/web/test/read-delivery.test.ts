@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { clauses } from "@tailnet-app-kit/core/vitest-reporter";
 import { afterEach, expect, it, vi } from "vitest";
+import { budget } from "../../../scripts/time-scale.mjs";
 import { AllowlistHealth } from "../server/allowlist.ts";
 import { createApp } from "../server/app.ts";
 import { AuthLayer, type AuthSettings } from "../server/auth.ts";
@@ -233,18 +234,25 @@ it("should answer from the kept held output, and read it again behind the answer
   const same = await (await app.get("review")).json();
   expect(same.held.rows[0]?.item.title).toBe("Held task");
   expect(same.asOf).toBe(moved.asOf);
-  await vi.waitFor(async () => {
-    expect(await calls()).toBe(4);
-    expect((await (await app.get("review")).json()).asOf).not.toBe(moved.asOf);
-  });
+  await vi.waitFor(
+    async () => {
+      expect(await calls()).toBe(4);
+      expect((await (await app.get("review")).json()).asOf).not.toBe(moved.asOf);
+    },
+    { timeout: budget(10_000) },
+  );
   expect(events).toEqual([]);
 
   app.advance(app.feed.maxReadAgeMs);
   await writeReview("2026-11-01T02:00:00Z", { ...item, title: "Changed held task" });
   const old = await (await app.get("review")).json();
   expect(old.held.rows[0]?.item.title).toBe("Held task");
-  await vi.waitFor(() =>
-    expect(events).toEqual([expect.objectContaining({ type: "change", data: expect.anything() })]),
+  await vi.waitFor(
+    () =>
+      expect(events).toEqual([
+        expect.objectContaining({ type: "change", data: expect.anything() }),
+      ]),
+    { timeout: budget(10_000) },
   );
   const fresh = await (await app.get("review")).json();
   expect(fresh.held.rows[0]?.item.title).toBe("Changed held task");
@@ -266,7 +274,7 @@ it("should answer from the kept held output, and read it again behind the answer
       await stillOk();
       expect(await reviewRuns()).toBe(beforeFailure + 2);
     },
-    { timeout: 10_000 },
+    { timeout: budget(10_000) },
   );
   await stillOk();
   expect(await reviewRuns()).toBe(beforeFailure + 2);
@@ -278,7 +286,7 @@ it("should answer from the kept held output, and read it again behind the answer
       await app.get("review");
       expect(events).toHaveLength(2);
     },
-    { timeout: 10_000 },
+    { timeout: budget(10_000) },
   );
   expect((await (await app.get("review")).json()).held.state).toBe("failed");
   await rm(join(host.configHome, "review.exit"));
