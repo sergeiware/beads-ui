@@ -84,6 +84,7 @@ The web app has a Node server and a React client, with these implemented views:
 | Sessions | Tasks grouped by Beads assignee; optional work-queue session liveness, heartbeats and claim age |
 | Review | Decisions and other held items when configured, blocked tasks, answers, unblock actions and prompt composition |
 | Queue | An ordered task list with filters; work-queue order when configured, otherwise Beads priority, rank and age |
+| Digest | The latest generated HTML digest, with its file date shown when stale |
 
 The app also has a Ctrl+K command palette, shareable view URLs, keyboard and touch controls, and
 guarded task writes with conflict handling. Board and Backlog can combine allowlisted stores;
@@ -94,6 +95,18 @@ app directly. Host and repository allowlists and browser write checks apply, and
 server-sent events with polling as a fallback. The server can run locally, as a Linux systemd user
 service, or through Docker Compose. See [web setup and usage](docs/procedures/web-run.md) and
 [remote access](docs/procedures/web-access.md).
+
+To enable **Digest** under **Work coordination**, add this to the serving account's
+`$XDG_CONFIG_HOME/magist/magist.toml` (usually `~/.config/magist/magist.toml`):
+
+```toml
+[digest]
+html_path = "/absolute/path/to/latest.html"
+```
+
+Use a readable, self-contained HTML file with inline styles. The serving process must be able to
+read the path. Refresh the Digest page after replacing the file. Files older than 36 hours are
+shown with a stale notice and their modification date.
 
 Fleet integrations are optional, not bundled services. A configured work queue adds session
 liveness, lease-aware task updates and queue-backed dispatch storage; a configured held-store

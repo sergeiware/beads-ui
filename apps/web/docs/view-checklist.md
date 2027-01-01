@@ -50,6 +50,11 @@ Every view routed by `apps/web/src/page-routes.ts` that the page tester must che
 ### Sessions (`/sessions`, view `sessions`)
 - Lists active/recent sessions and hosted session status cleanly at both `1280px` and `390px`.
 
+### Digest (`/digest`, view `digest`)
+- Opens from Work coordination under the app's base path.
+- Shows the document in the selected theme, with a single scrolling area and links that open in new tabs.
+- Explains an unset path or missing file, and shows the file date with a stale notice when it is older than 36 hours.
+
 ## Detail Routes
 
 ### Issue Detail (`/issues/:id`, pattern `issues/<id>`)

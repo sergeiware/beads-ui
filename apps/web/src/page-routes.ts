@@ -8,8 +8,10 @@ export const VIEWS = [
   { view: "review", label: "Review", path: "review", group: "Work coordination" },
   { view: "queue", label: "Queue", path: "queue", group: "Work coordination" },
   { view: "sessions", label: "Sessions", path: "sessions", group: "Work coordination" },
+  { view: "digest", label: "Digest", path: "digest", group: "Work coordination" },
 ] as const;
 
+export const DIGEST_DOCUMENT_PATH = "api/digest";
 export const ISSUE_PATH = /^issues\/[^/]+$/;
 export const HELD_PATH = "held";
 
