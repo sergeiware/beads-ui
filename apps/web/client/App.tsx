@@ -1377,7 +1377,9 @@ export function App() {
               sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
               style={{ colorScheme: themeChoice.theme }}
               onLoad={(event) => {
-                const links = event.currentTarget.contentDocument?.querySelectorAll("a[href]");
+                const links = event.currentTarget.contentDocument?.querySelectorAll(
+                  'a[href]:not([href^="#"])',
+                );
                 for (const link of links ?? []) {
                   link.setAttribute("target", "_blank");
                   link.setAttribute("rel", "noopener noreferrer");

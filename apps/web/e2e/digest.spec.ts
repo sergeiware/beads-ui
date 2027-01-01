@@ -20,10 +20,12 @@ const sample = `<!doctype html>
     }
   </style>
 </head>
-<body>
+<body data-note="a > b">
   <h1>Sample document</h1>
+  <a href="#rows">Jump to rows</a>
+  <p>Styled by (prefers-color-scheme: dark)</p>
   <a href="../projects" target="_self">Open Projects</a>
-  <section aria-label="Sample rows">
+  <section id="rows" aria-label="Sample rows">
     <table><thead><tr><th>Column</th></tr></thead><tbody><tr><td>Sample row</td></tr></tbody></table>
   </section>
   <p>End of sample</p>
@@ -119,6 +121,8 @@ test("should read the Digest in both themes, scroll by keyboard and open links i
     await useTheme(page, "light", isMobile);
     await expect(body).toHaveCSS("background-color", "rgb(255, 255, 255)");
 
+    await expect(frame.getByText("Styled by (prefers-color-scheme: dark)")).toBeVisible();
+    await expect(frame.getByRole("link", { name: "Jump to rows" })).not.toHaveAttribute("target");
     const link = frame.getByRole("link", { name: "Open Projects" });
     await expect(link).toHaveAttribute("target", "_blank");
     await heading.focus();
@@ -140,7 +144,7 @@ test("should read the Digest in both themes, scroll by keyboard and open links i
     const old = new Date("2026-01-01T00:00:00Z");
     await utimes(path, old, old);
     await page.reload();
-    await expect(frame.getByText("Stale digest", { exact: false })).toBeVisible();
+    await expect(frame.getByRole("note")).toContainText("Stale digest");
     await expect(frame.getByRole("heading", { name: "Sample document" })).toBeVisible();
     await capture("stale");
 
