@@ -455,8 +455,17 @@ describe("the mounted Digest view", () => {
       expect(reply.text).toContain("Stale digest");
       expect(reply.text).toContain("2026-01-01 11:59 UTC");
     } else {
-      expect(reply.text).toBe(html);
+      expect(reply.text).toBe(html.replace("</body>", ""));
     }
+  });
+
+  it("should leave a gateway no closing body tag to add a script before", async () => {
+    const path = join(env.configHome, "latest.html");
+    await configure(path);
+    await writeFile(path, "<!doctype html><body>Sample document</BODY ></html>");
+    const reply = await send(endpoint);
+    expect(reply.text).toContain("Sample document");
+    expect(reply.text).not.toMatch(/<\/body/i);
   });
 
   it("should enforce the gateway credential for the page and document when configured", async () => {
