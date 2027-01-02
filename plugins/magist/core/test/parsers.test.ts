@@ -1,5 +1,5 @@
 import { describe, expect, test } from "claude-code/testing";
-import { parseBdList, parseBdShow, parseBdStatuses } from "../src/index.js";
+import { parseBdList, parseBdShow, parseBdStatuses, parseHeads } from "../src/index.js";
 import BD_LIST from "./fixtures/bd-list.json.js";
 import BD_SHOW from "./fixtures/bd-show.json.js";
 import BD_STATUSES from "./fixtures/bd-statuses.json.js";
@@ -177,5 +177,13 @@ describe("parseBdStatuses", () => {
       source: "bd statuses",
       path: "$.custom_statuses[1].category",
     });
+  });
+});
+
+describe("parseHeads", () => {
+  test("keys each store on its head and working root, so an uncommitted row is a change", () => {
+    const row = (working: string) => JSON.stringify([{ h0: "aaa", w0: working }]);
+    expect(parseHeads(row("bbb"), 1)).not.toEqual(parseHeads(row("ccc"), 1));
+    expect(parseHeads(JSON.stringify([{ h0: "aaa" }]), 1)).toBeUndefined();
   });
 });

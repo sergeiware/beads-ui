@@ -378,7 +378,7 @@ export function boardRow(row: unknown): Record<string, unknown> | undefined {
 
 /**
  * The heads a headsArgv query returned, one per database in its order, or undefined when the
- * answer is not one row naming a commit for each.
+ * answer is not one row naming a commit and a working root for each.
  */
 export function parseHeads(text: string, count: number): string[] | undefined {
   let json: unknown;
@@ -392,8 +392,10 @@ export function parseHeads(text: string, count: number): string[] | undefined {
   const heads: string[] = [];
   for (let i = 0; i < count; i++) {
     const head = row[`h${i}`];
+    const working = row[`w${i}`];
     if (typeof head !== "string" || head === "") return undefined;
-    heads.push(head);
+    if (typeof working !== "string" || working === "") return undefined;
+    heads.push(`${head}:${working}`);
   }
   return heads;
 }
